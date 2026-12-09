@@ -1,0 +1,35 @@
+{
+  "kind": "lane_plan",
+  "platform": "ios",
+  "lane": "release",
+  "fastfile": "default_platform(:ios)\n\nplatform :ios do\n  before_all do\n    ensure_git_status_clean\n  end\n\n  before_each do |lane|\n    UI.message(\"start #{lane}\")\n  end\n\n  private_lane :bump do\n    increment_build_number(build_number: \"88\")\n    lane_context[SharedValues::RELEASE_TAG] = \"v-#{lane_context[SharedValues::BUILD_NUMBER]}\"\n  end\n\n  desc \"Full iOS release\"\n  lane :release do\n    bump\n    gym(scheme: \"App\", output_directory: \"build\", output_name: \"App\")\n    UI.success(\"ipa=#{lane_context[SharedValues::IPA_OUTPUT_PATH]} tag=#{lane_context[SharedValues::RELEASE_TAG]}\")\n  end\n\n  after_each do |lane|\n    UI.message(\"done #{lane}\")\n  end\n\n  after_all do |lane|\n    slack(message: \"shipped #{lane}\")\n  end\nend\n",
+  "expected_platform": "ios",
+  "expected_succeeded": true,
+  "expected_steps": [
+    "ensure_git_status_clean",
+    "UI.message",
+    "UI.message",
+    "increment_build_number",
+    "UI.message",
+    "gym",
+    "UI.success",
+    "UI.message",
+    "slack"
+  ],
+  "expected_phases": [
+    "before_all",
+    "before_each",
+    "before_each",
+    "lane:bump",
+    "after_each",
+    "lane:release",
+    "lane:release",
+    "after_each",
+    "after_all"
+  ],
+  "expected_lane_context": {
+    "BUILD_NUMBER": "88",
+    "RELEASE_TAG": "v-88",
+    "IPA_OUTPUT_PATH": "build/App.ipa"
+  }
+}

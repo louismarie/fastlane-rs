@@ -1,0 +1,6 @@
+{
+  "kind": "archive_security",
+  "traversal_entry": "Payload/../../etc/passwd",
+  "bomb_uncompressed_bytes": 524288,
+  "limit_bytes": 65536
+}

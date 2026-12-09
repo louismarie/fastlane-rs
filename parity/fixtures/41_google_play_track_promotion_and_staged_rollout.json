@@ -1,0 +1,57 @@
+{
+  "kind": "stateful_google_play_full",
+  "package_name": "com.example.android.rollout",
+  "seeded_tracks": {
+    "internal": {
+      "track": "internal",
+      "releases": [
+        {
+          "name": "5.1.0-internal",
+          "status": "completed",
+          "versionCodes": ["510"]
+        }
+      ]
+    }
+  },
+  "release_notes": {
+    "en-US": "Performance improvements and bug fixes",
+    "fr-FR": "Améliorations des performances et correctifs",
+    "ja-JP": "パフォーマンス向上とバグ修正"
+  },
+  "operations": [
+    {
+      "op": "promote",
+      "from_track": "internal",
+      "to_track": "beta",
+      "release_name": "5.1.0-beta",
+      "status": "draft",
+      "in_app_update_priority": 3
+    },
+    {
+      "op": "promote",
+      "from_track": "beta",
+      "to_track": "production",
+      "release_name": "5.1.0",
+      "status": "inProgress",
+      "user_fraction": "0.1",
+      "in_app_update_priority": 4
+    },
+    {
+      "op": "rollout",
+      "track": "production",
+      "release_name": "5.1.0",
+      "user_fraction": "0.5",
+      "in_app_update_priority": 4
+    },
+    {
+      "op": "rollout",
+      "track": "production",
+      "release_name": "5.1.0",
+      "user_fraction": "1.0",
+      "in_app_update_priority": 4
+    }
+  ],
+  "expected_statuses": ["draft", "inProgress", "inProgress", "completed"],
+  "expected_http_retries": 0,
+  "expected_conflict_retries": 0
+}

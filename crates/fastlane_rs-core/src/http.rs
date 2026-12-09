@@ -39,6 +39,7 @@ pub struct MockRouteResponse {
     pub status_code: u16,
     pub body: String,
     pub content_type: String,
+    pub headers: BTreeMap<String, String>,
 }
 
 impl MockRouteResponse {
@@ -47,6 +48,7 @@ impl MockRouteResponse {
             status_code: 200,
             body: body.to_string(),
             content_type: "application/json".to_string(),
+            headers: BTreeMap::new(),
         }
     }
 
@@ -55,6 +57,7 @@ impl MockRouteResponse {
             status_code: 201,
             body: body.to_string(),
             content_type: "application/json".to_string(),
+            headers: BTreeMap::new(),
         }
     }
 
@@ -63,8 +66,43 @@ impl MockRouteResponse {
             status_code,
             body: body.to_string(),
             content_type: "application/json".to_string(),
+            headers: BTreeMap::new(),
         }
     }
+
+    pub fn with_header(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
+        self.headers.insert(name.into(), value.into());
+        self
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct RetryPolicy {
+    pub max_retries: usize,
+    pub base_backoff_ms: u64,
+    pub max_backoff_ms: u64,
+    pub honor_retry_after: bool,
+    pub retry_statuses: Vec<u16>,
+}
+
+impl Default for RetryPolicy {
+    fn default() -> Self {
+        Self {
+            max_retries: 3,
+            base_backoff_ms: 5,
+            max_backoff_ms: 250,
+            honor_retry_after: true,
+            retry_statuses: vec![429, 502, 503, 504],
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct RetryOutcome {
+    pub response: HttpResponse,
+    pub attempts: usize,
+    pub retries: usize,
+    pub backoff_schedule_ms: Vec<u64>,
 }
 
 pub fn parse_http_host_port(base_url: &str) -> Result<String, FastlaneError> {
@@ -111,6 +149,67 @@ pub fn send_http_request(base_url: &str, req: &HttpRequest) -> Result<HttpRespon
         &req.headers,
         req.body.as_bytes(),
     )
+}
+
+pub fn send_http_request_with_retry(
+    base_url: &str,
+    req: &HttpRequest,
+    policy: &RetryPolicy,
+) -> Result<RetryOutcome, FastlaneError> {
+    send_http_request_binary_with_retry(
+        base_url,
+        &req.method,
+        &req.path,
+        &req.headers,
+        req.body.as_bytes(),
+        policy,
+    )
+}
+
+pub fn send_http_request_binary_with_retry(
+    base_url: &str,
+    method: &str,
+    path: &str,
+    headers: &BTreeMap<String, String>,
+    body: &[u8],
+    policy: &RetryPolicy,
+) -> Result<RetryOutcome, FastlaneError> {
+    let mut attempts = 0usize;
+    let mut backoff_schedule_ms = Vec::new();
+    loop {
+        attempts += 1;
+        let resp = send_http_request_binary(base_url, method, path, headers, body)?;
+        let should_retry =
+            policy.retry_statuses.contains(&resp.status_code) && attempts <= policy.max_retries;
+        if !should_retry {
+            return Ok(RetryOutcome {
+                response: resp,
+                attempts,
+                retries: attempts.saturating_sub(1),
+                backoff_schedule_ms,
+            });
+        }
+        let exp_delay = policy
+            .base_backoff_ms
+            .saturating_mul(1u64 << (attempts.saturating_sub(1).min(10)));
+        let delay_ms = if policy.honor_retry_after {
+            if let Some(ra_secs) = resp
+                .headers
+                .get("retry-after")
+                .and_then(|v| v.trim().parse::<u64>().ok())
+            {
+                ra_secs.saturating_mul(1000).min(policy.max_backoff_ms)
+            } else {
+                exp_delay.min(policy.max_backoff_ms)
+            }
+        } else {
+            exp_delay.min(policy.max_backoff_ms)
+        };
+        backoff_schedule_ms.push(delay_ms);
+        if delay_ms > 0 {
+            thread::sleep(Duration::from_millis(delay_ms));
+        }
+    }
 }
 
 pub fn send_http_request_binary(
@@ -214,6 +313,7 @@ impl RecordingMockServer {
                     status_code: 200,
                     body: r#"{"ok":true}"#.to_string(),
                     content_type: "application/json".to_string(),
+                    headers: BTreeMap::new(),
                 })
         })
     }
@@ -365,14 +465,25 @@ fn handle_connection<F>(
         404 => "Not Found",
         409 => "Conflict",
         422 => "Unprocessable Entity",
+        429 => "Too Many Requests",
+        500 => "Internal Server Error",
+        502 => "Bad Gateway",
+        503 => "Service Unavailable",
+        504 => "Gateway Timeout",
         _ => "OK",
     };
 
+    let mut extra_headers = String::new();
+    for (k, v) in &resp.headers {
+        extra_headers.push_str(&format!("{k}: {v}\r\n"));
+    }
+
     let wire = format!(
-        "HTTP/1.1 {} {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+        "HTTP/1.1 {} {}\r\nContent-Type: {}\r\n{}Content-Length: {}\r\nConnection: close\r\n\r\n{}",
         resp.status_code,
         reason,
         resp.content_type,
+        extra_headers,
         resp.body.len(),
         resp.body
     );

@@ -1,0 +1,83 @@
+{
+  "kind": "build_cmd_argv",
+  "commands": [
+    {
+      "tool": "gym",
+      "kwargs": {
+        "workspace": "MyApp.xcworkspace",
+        "scheme": "MyApp",
+        "configuration": "Release",
+        "sdk": "iphoneos",
+        "derived_data_path": "build/dd",
+        "output_directory": "build/out",
+        "clean": true,
+        "xcargs": ["-allowProvisioningUpdates", "CODE_SIGN_STYLE=Manual"]
+      },
+      "expected_program": "xcodebuild",
+      "expected_args": [
+        "-workspace",
+        "MyApp.xcworkspace",
+        "-scheme",
+        "MyApp",
+        "-configuration",
+        "Release",
+        "-sdk",
+        "iphoneos",
+        "-destination",
+        "generic/platform=iOS",
+        "-derivedDataPath",
+        "build/dd",
+        "-archivePath",
+        "build/out/MyApp.xcarchive",
+        "clean",
+        "archive",
+        "-allowProvisioningUpdates",
+        "CODE_SIGN_STYLE=Manual"
+      ],
+      "expected_export_args": [
+        "-exportArchive",
+        "-archivePath",
+        "build/out/MyApp.xcarchive",
+        "-exportOptionsPlist",
+        "build/out/ExportOptions.plist",
+        "-exportPath",
+        "build/out"
+      ]
+    },
+    {
+      "tool": "scan",
+      "kwargs": {
+        "workspace": "MyApp.xcworkspace",
+        "scheme": "MyAppTests",
+        "devices": ["iPhone 15 (17.5)", "iPad Pro"],
+        "derived_data_path": "build/test-dd",
+        "result_bundle_path": "build/Test.xcresult",
+        "code_coverage": true,
+        "only_testing": ["MyAppTests/AuthTests"],
+        "skip_testing": ["MyAppTests/SlowTests"],
+        "clean": true
+      },
+      "expected_program": "xcodebuild",
+      "expected_args": [
+        "-workspace",
+        "MyApp.xcworkspace",
+        "-scheme",
+        "MyAppTests",
+        "-destination",
+        "platform=iOS Simulator,name=iPhone 15,OS=17.5",
+        "-destination",
+        "platform=iOS Simulator,name=iPad Pro",
+        "-derivedDataPath",
+        "build/test-dd",
+        "-resultBundlePath",
+        "build/Test.xcresult",
+        "-enableCodeCoverage",
+        "YES",
+        "-only-testing:MyAppTests/AuthTests",
+        "-skip-testing:MyAppTests/SlowTests",
+        "clean",
+        "test"
+      ]
+    }
+  ]
+}

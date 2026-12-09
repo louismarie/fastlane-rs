@@ -4,8 +4,9 @@ use crate::crypto::{
 };
 use crate::error::FastlaneError;
 use crate::http::{
-    send_http_request, send_http_request_binary, split_http_url, HttpRequest, HttpResponse,
-    MockRouteResponse, RecordingMockServer,
+    send_http_request, send_http_request_binary, send_http_request_binary_with_retry,
+    send_http_request_with_retry, split_http_url, HttpRequest, HttpResponse, MockRouteResponse,
+    RecordingMockServer, RetryPolicy,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::json;
@@ -259,6 +260,7 @@ pub fn verify_rs256_jwt(token: &str, public_key_pem: &str) -> Result<DecodedJwt,
 pub struct AppStoreConnectClient {
     pub base_url: String,
     pub bearer_token: String,
+    pub retry_policy: RetryPolicy,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -303,6 +305,33 @@ pub struct ChunkedTestFlightResult {
     pub responses: Vec<HttpResponse>,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct FullTestFlightReleaseParams {
+    pub bundle_id: String,
+    pub build_version: String,
+    #[serde(default)]
+    pub external_groups: Vec<String>,
+    #[serde(default)]
+    pub localized_whats_new: BTreeMap<String, String>,
+    #[serde(default)]
+    pub distribute_external: bool,
+    #[serde(default)]
+    pub expire_previous_builds: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct FullTestFlightReleaseResult {
+    pub app_id: String,
+    pub build_id: String,
+    pub assigned_group_ids: Vec<String>,
+    pub synced_locales: Vec<String>,
+    pub expired_build_ids: Vec<String>,
+    pub submitted_for_external_review: bool,
+    pub pages_fetched: usize,
+    pub total_retries: usize,
+    pub responses: Vec<HttpResponse>,
+}
+
 fn ensure_http_2xx(step: &str, resp: &HttpResponse) -> Result<(), FastlaneError> {
     if (200..300).contains(&resp.status_code) {
         Ok(())
@@ -321,7 +350,18 @@ impl AppStoreConnectClient {
         Self {
             base_url: base_url.into(),
             bearer_token: bearer_token.into(),
+            retry_policy: RetryPolicy::default(),
         }
+    }
+
+    pub fn with_retry_policy(mut self, policy: RetryPolicy) -> Self {
+        self.retry_policy = policy;
+        self
+    }
+
+    fn send_with_retry(&self, req: &HttpRequest) -> Result<(HttpResponse, usize), FastlaneError> {
+        let outcome = send_http_request_with_retry(&self.base_url, req, &self.retry_policy)?;
+        Ok((outcome.response, outcome.retries))
     }
 
     fn default_headers(&self) -> BTreeMap<String, String> {
@@ -515,6 +555,306 @@ impl AppStoreConnectClient {
             headers: self.default_headers(),
             body: payload.to_string(),
         }
+    }
+
+    pub fn list_beta_groups_request(&self, app_id: &str) -> HttpRequest {
+        HttpRequest {
+            method: "GET".to_string(),
+            path: format!("/v1/apps/{app_id}/betaGroups?limit=50"),
+            headers: self.default_headers(),
+            body: String::new(),
+        }
+    }
+
+    pub fn list_app_builds_request(&self, app_id: &str) -> HttpRequest {
+        HttpRequest {
+            method: "GET".to_string(),
+            path: format!("/v1/apps/{app_id}/builds?limit=50"),
+            headers: self.default_headers(),
+            body: String::new(),
+        }
+    }
+
+    pub fn list_beta_build_localizations_request(&self, build_id: &str) -> HttpRequest {
+        HttpRequest {
+            method: "GET".to_string(),
+            path: format!("/v1/builds/{build_id}/betaBuildLocalizations"),
+            headers: self.default_headers(),
+            body: String::new(),
+        }
+    }
+
+    pub fn create_beta_localization_request(
+        &self,
+        build_id: &str,
+        locale: &str,
+        whats_new: &str,
+    ) -> HttpRequest {
+        let payload = json!({
+            "data": {
+                "attributes": {
+                    "locale": locale,
+                    "whatsNew": whats_new
+                },
+                "relationships": {
+                    "build": {
+                        "data": {
+                            "id": build_id,
+                            "type": "builds"
+                        }
+                    }
+                },
+                "type": "betaBuildLocalizations"
+            }
+        });
+        HttpRequest {
+            method: "POST".to_string(),
+            path: "/v1/betaBuildLocalizations".to_string(),
+            headers: self.default_headers(),
+            body: payload.to_string(),
+        }
+    }
+
+    pub fn expire_build_request(&self, build_id: &str) -> HttpRequest {
+        let payload = json!({
+            "data": {
+                "attributes": {
+                    "expired": true
+                },
+                "id": build_id,
+                "type": "builds"
+            }
+        });
+        HttpRequest {
+            method: "PATCH".to_string(),
+            path: format!("/v1/builds/{build_id}"),
+            headers: self.default_headers(),
+            body: payload.to_string(),
+        }
+    }
+
+    /// Follow App Store Connect `links.next` cursor pagination across all pages (with 429/503 retries).
+    pub fn fetch_paginated_collection(
+        &self,
+        initial_path: &str,
+    ) -> Result<(Vec<serde_json::Value>, Vec<HttpResponse>, usize, usize), FastlaneError> {
+        let mut items = Vec::new();
+        let mut responses = Vec::new();
+        let mut pages_fetched = 0usize;
+        let mut total_retries = 0usize;
+        let mut next_path: Option<String> = Some(initial_path.to_string());
+        let mut seen_paths = BTreeSet::new();
+
+        while let Some(path) = next_path.take() {
+            if pages_fetched >= 100 || !seen_paths.insert(path.clone()) {
+                break;
+            }
+            let req = HttpRequest {
+                method: "GET".to_string(),
+                path,
+                headers: self.default_headers(),
+                body: String::new(),
+            };
+            let (resp, retries) = self.send_with_retry(&req)?;
+            total_retries += retries;
+            ensure_http_2xx("fetch_paginated_collection", &resp)?;
+            let parsed: serde_json::Value = serde_json::from_str(&resp.body)?;
+            if let Some(arr) = parsed.get("data").and_then(serde_json::Value::as_array) {
+                items.extend(arr.iter().cloned());
+            }
+            if let Some(next_url) = parsed
+                .pointer("/links/next")
+                .and_then(serde_json::Value::as_str)
+            {
+                if !next_url.is_empty() {
+                    let resolved_path = if next_url.starts_with("http://") {
+                        split_http_url(next_url)?.1
+                    } else {
+                        next_url.to_string()
+                    };
+                    next_path = Some(resolved_path);
+                }
+            }
+            responses.push(resp);
+            pages_fetched += 1;
+        }
+
+        Ok((items, responses, pages_fetched, total_retries))
+    }
+
+    /// Execute a full production TestFlight (`pilot`) release flow:
+    /// 1. Lookup app & build (with 429/503 retries)
+    /// 2. Sync multi-locale `whatsNew` (PATCH existing locales, POST missing locales)
+    /// 3. Resolve External Beta Groups via paginated `links.next` and assign build to each group
+    /// 4. Submit for External Beta App Review if `distribute_external` is true
+    /// 5. Expire all older non-expired builds via paginated `links.next` if `expire_previous_builds` is true
+    pub fn run_full_testflight_release(
+        &self,
+        params: &FullTestFlightReleaseParams,
+    ) -> Result<FullTestFlightReleaseResult, FastlaneError> {
+        let mut responses = Vec::new();
+        let mut total_retries = 0usize;
+        let mut pages_fetched = 0usize;
+
+        // 1. Lookup app
+        let (app_resp, r) = self.send_with_retry(&self.lookup_app_request(&params.bundle_id))?;
+        total_retries += r;
+        ensure_http_2xx("lookup_app", &app_resp)?;
+        let app_json: serde_json::Value = serde_json::from_str(&app_resp.body)?;
+        let app_id = app_json
+            .pointer("/data/0/id")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| FastlaneError::ApiError {
+                message: "lookup_app response missing /data/0/id".to_string(),
+            })?
+            .to_string();
+        responses.push(app_resp);
+
+        // 2. Lookup target build
+        let (build_resp, r) =
+            self.send_with_retry(&self.list_builds_request(&app_id, &params.build_version))?;
+        total_retries += r;
+        ensure_http_2xx("list_builds", &build_resp)?;
+        let build_json: serde_json::Value = serde_json::from_str(&build_resp.body)?;
+        let build_id = build_json
+            .pointer("/data/0/id")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| FastlaneError::ApiError {
+                message: "list_builds response missing /data/0/id".to_string(),
+            })?
+            .to_string();
+        responses.push(build_resp);
+
+        // 3. Multi-locale whats_new sync (GET existing -> PATCH existing / POST new)
+        let mut synced_locales = Vec::new();
+        if !params.localized_whats_new.is_empty() {
+            let (locs_resp, r) =
+                self.send_with_retry(&self.list_beta_build_localizations_request(&build_id))?;
+            total_retries += r;
+            ensure_http_2xx("list_beta_build_localizations", &locs_resp)?;
+            let locs_json: serde_json::Value = serde_json::from_str(&locs_resp.body)?;
+            responses.push(locs_resp);
+
+            let mut existing_by_locale: BTreeMap<String, String> = BTreeMap::new();
+            if let Some(arr) = locs_json.get("data").and_then(serde_json::Value::as_array) {
+                for item in arr {
+                    if let (Some(id), Some(loc)) = (
+                        item.get("id").and_then(serde_json::Value::as_str),
+                        item.pointer("/attributes/locale")
+                            .and_then(serde_json::Value::as_str),
+                    ) {
+                        existing_by_locale.insert(loc.to_string(), id.to_string());
+                    }
+                }
+            }
+
+            for (locale, notes) in &params.localized_whats_new {
+                let req = if let Some(existing_id) = existing_by_locale.get(locale) {
+                    self.update_beta_localization_request(existing_id, notes)
+                } else {
+                    self.create_beta_localization_request(&build_id, locale, notes)
+                };
+                let (sync_resp, r) = self.send_with_retry(&req)?;
+                total_retries += r;
+                ensure_http_2xx("sync_beta_localization", &sync_resp)?;
+                responses.push(sync_resp);
+                synced_locales.push(locale.clone());
+            }
+        }
+
+        // 4. External Beta Groups resolution (paginated) & assignment
+        let mut assigned_group_ids = Vec::new();
+        if !params.external_groups.is_empty() {
+            let (group_items, group_resps, pages, r) =
+                self.fetch_paginated_collection(&format!("/v1/apps/{app_id}/betaGroups?limit=50"))?;
+            pages_fetched += pages;
+            total_retries += r;
+            responses.extend(group_resps);
+
+            let mut name_to_id: BTreeMap<String, String> = BTreeMap::new();
+            let mut known_ids: BTreeSet<String> = BTreeSet::new();
+            for g in &group_items {
+                if let Some(id) = g.get("id").and_then(serde_json::Value::as_str) {
+                    known_ids.insert(id.to_string());
+                    if let Some(name) = g
+                        .pointer("/attributes/name")
+                        .and_then(serde_json::Value::as_str)
+                    {
+                        name_to_id.insert(name.to_string(), id.to_string());
+                    }
+                }
+            }
+
+            for target in &params.external_groups {
+                let resolved_id = if known_ids.contains(target) {
+                    target.clone()
+                } else if let Some(id) = name_to_id.get(target) {
+                    id.clone()
+                } else {
+                    return Err(FastlaneError::ApiError {
+                        message: format!("TestFlight beta group not found: '{target}'"),
+                    });
+                };
+                let (add_resp, r) = self.send_with_retry(
+                    &self.add_build_to_beta_group_request(&resolved_id, &build_id),
+                )?;
+                total_retries += r;
+                ensure_http_2xx("add_build_to_beta_group", &add_resp)?;
+                responses.push(add_resp);
+                assigned_group_ids.push(resolved_id);
+            }
+        }
+
+        // 5. Distribute external -> submit for Beta App Review
+        let mut submitted_for_external_review = false;
+        if params.distribute_external {
+            let (sub_resp, r) =
+                self.send_with_retry(&self.submit_for_beta_review_request(&build_id))?;
+            total_retries += r;
+            ensure_http_2xx("submit_for_beta_review", &sub_resp)?;
+            responses.push(sub_resp);
+            submitted_for_external_review = true;
+        }
+
+        // 6. Expire previous builds (paginated)
+        let mut expired_build_ids = Vec::new();
+        if params.expire_previous_builds {
+            let (build_items, build_resps, pages, r) =
+                self.fetch_paginated_collection(&format!("/v1/apps/{app_id}/builds?limit=50"))?;
+            pages_fetched += pages;
+            total_retries += r;
+            responses.extend(build_resps);
+
+            for item in &build_items {
+                let Some(old_id) = item.get("id").and_then(serde_json::Value::as_str) else {
+                    continue;
+                };
+                let already_expired = item
+                    .pointer("/attributes/expired")
+                    .and_then(serde_json::Value::as_bool)
+                    .unwrap_or(false);
+                if old_id == build_id || already_expired {
+                    continue;
+                }
+                let (exp_resp, r) = self.send_with_retry(&self.expire_build_request(old_id))?;
+                total_retries += r;
+                ensure_http_2xx("expire_previous_build", &exp_resp)?;
+                responses.push(exp_resp);
+                expired_build_ids.push(old_id.to_string());
+            }
+        }
+
+        Ok(FullTestFlightReleaseResult {
+            app_id,
+            build_id,
+            assigned_group_ids,
+            synced_locales,
+            expired_build_ids,
+            submitted_for_external_review,
+            pages_fetched,
+            total_retries,
+            responses,
+        })
     }
 
     pub fn run_testflight_workflow(
@@ -958,6 +1298,49 @@ pub struct PlayTrackRelease {
     pub version_codes: Vec<String>,
     pub release_notes: BTreeMap<String, String>,
     pub rollout_fraction: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub in_app_update_priority: Option<u8>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PlayPromoteTrackParams {
+    pub package_name: String,
+    pub from_track: String,
+    pub to_track: String,
+    pub release_name: String,
+    pub status: String,
+    #[serde(default)]
+    pub version_codes: Vec<String>,
+    pub rollout_fraction: Option<String>,
+    #[serde(default)]
+    pub in_app_update_priority: Option<u8>,
+    #[serde(default)]
+    pub release_notes: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PlayPromoteTrackResult {
+    pub edit_id: String,
+    pub from_track: String,
+    pub to_track: String,
+    pub promoted_version_codes: Vec<String>,
+    pub final_status: String,
+    pub committed: bool,
+    pub conflict_retries: usize,
+    pub http_retries: usize,
+    pub responses: Vec<HttpResponse>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PlayStagedRolloutUpdateParams {
+    pub package_name: String,
+    pub track: String,
+    pub new_user_fraction: String,
+    pub release_name: Option<String>,
+    #[serde(default)]
+    pub in_app_update_priority: Option<u8>,
+    #[serde(default)]
+    pub release_notes: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
@@ -996,6 +1379,7 @@ pub struct PlayBinaryReleaseResult {
 pub struct GooglePlayClient {
     pub base_url: String,
     pub access_token: String,
+    pub retry_policy: RetryPolicy,
 }
 
 impl GooglePlayClient {
@@ -1003,7 +1387,18 @@ impl GooglePlayClient {
         Self {
             base_url: base_url.into(),
             access_token: access_token.into(),
+            retry_policy: RetryPolicy::default(),
         }
+    }
+
+    pub fn with_retry_policy(mut self, policy: RetryPolicy) -> Self {
+        self.retry_policy = policy;
+        self
+    }
+
+    fn send_with_retry(&self, req: &HttpRequest) -> Result<(HttpResponse, usize), FastlaneError> {
+        let outcome = send_http_request_with_retry(&self.base_url, req, &self.retry_policy)?;
+        Ok((outcome.response, outcome.retries))
     }
 
     fn default_headers(&self) -> BTreeMap<String, String> {
@@ -1069,14 +1464,21 @@ impl GooglePlayClient {
             .collect();
 
         let mut release_obj = serde_json::Map::new();
+        if let Some(prio) = release.in_app_update_priority {
+            release_obj.insert("inAppUpdatePriority".to_string(), json!(prio));
+        }
         release_obj.insert("name".to_string(), json!(release.name));
         if !notes.is_empty() {
             release_obj.insert("releaseNotes".to_string(), json!(notes));
         }
         release_obj.insert("status".to_string(), json!(release.status));
-        if let Some(ref frac) = release.rollout_fraction {
-            if let Ok(parsed) = frac.parse::<f64>() {
-                release_obj.insert("userFraction".to_string(), json!(parsed));
+        if release.status != "completed" {
+            if let Some(ref frac) = release.rollout_fraction {
+                if let Ok(parsed) = frac.parse::<f64>() {
+                    if parsed > 0.0 && parsed < 1.0 {
+                        release_obj.insert("userFraction".to_string(), json!(parsed));
+                    }
+                }
             }
         }
         release_obj.insert("versionCodes".to_string(), json!(release.version_codes));
@@ -1093,6 +1495,17 @@ impl GooglePlayClient {
             ),
             headers: self.default_headers(),
             body: payload.to_string(),
+        }
+    }
+
+    pub fn get_track_request(&self, package_name: &str, edit_id: &str, track: &str) -> HttpRequest {
+        HttpRequest {
+            method: "GET".to_string(),
+            path: format!(
+                "/androidpublisher/v3/applications/{package_name}/edits/{edit_id}/tracks/{track}"
+            ),
+            headers: self.default_headers(),
+            body: String::new(),
         }
     }
 
@@ -1208,13 +1621,15 @@ impl GooglePlayClient {
             "/upload/androidpublisher/v3/applications/{}/edits/{edit_id}/bundles?uploadType=media",
             params.package_name
         );
-        let upload_resp = send_http_request_binary(
+        let upload_outcome = send_http_request_binary_with_retry(
             &self.base_url,
             "POST",
             &upload_path,
             &upload_headers,
             &params.aab_bytes,
+            &self.retry_policy,
         )?;
+        let upload_resp = upload_outcome.response;
         ensure_http_2xx("bundles.upload", &upload_resp)?;
         let upload_json: serde_json::Value = serde_json::from_str(&upload_resp.body)?;
         let uploaded_version_code = upload_json
@@ -1232,23 +1647,30 @@ impl GooglePlayClient {
 
         // 3. tracks.update
         let mut release = params.release.clone();
+        if let Some(prio) = release.in_app_update_priority {
+            if prio > 5 {
+                return Err(FastlaneError::ApiError {
+                    message: format!("inAppUpdatePriority must be in 0..=5, got {prio}"),
+                });
+            }
+        }
         if release.version_codes.is_empty() {
             release
                 .version_codes
                 .push(uploaded_version_code.to_string());
         }
-        let track_resp = send_http_request(
-            &self.base_url,
-            &self.update_track_request(&params.package_name, &edit_id, &params.track, &release),
-        )?;
+        let (track_resp, _) = self.send_with_retry(&self.update_track_request(
+            &params.package_name,
+            &edit_id,
+            &params.track,
+            &release,
+        ))?;
         ensure_http_2xx("tracks.update", &track_resp)?;
         responses.push(track_resp);
 
         // 4. edits.commit
-        let commit_resp = send_http_request(
-            &self.base_url,
-            &self.commit_edit_request(&params.package_name, &edit_id),
-        )?;
+        let (commit_resp, _) =
+            self.send_with_retry(&self.commit_edit_request(&params.package_name, &edit_id))?;
         ensure_http_2xx("edits.commit", &commit_resp)?;
         responses.push(commit_resp);
 
@@ -1260,20 +1682,238 @@ impl GooglePlayClient {
             responses,
         })
     }
+
+    /// Promote a release from `from_track` (e.g. `internal`) to `to_track` (e.g. `beta` / `production`)
+    /// with full `inAppUpdatePriority` (0..=5), multi-locale release notes, draft/staged/completed status,
+    /// `429 Retry-After` backoff, and `409 Conflict` idempotent edit-reopen recovery.
+    pub fn promote_track(
+        &self,
+        params: &PlayPromoteTrackParams,
+    ) -> Result<PlayPromoteTrackResult, FastlaneError> {
+        if let Some(prio) = params.in_app_update_priority {
+            if prio > 5 {
+                return Err(FastlaneError::ApiError {
+                    message: format!("inAppUpdatePriority must be in 0..=5, got {prio}"),
+                });
+            }
+        }
+
+        let mut responses = Vec::new();
+        let mut http_retries = 0usize;
+        let mut conflict_retries = 0usize;
+
+        loop {
+            // 1. Open fresh edit
+            let (edit_resp, r) =
+                self.send_with_retry(&self.create_edit_request(&params.package_name))?;
+            http_retries += r;
+            ensure_http_2xx("edits.insert", &edit_resp)?;
+            let edit_json: serde_json::Value = serde_json::from_str(&edit_resp.body)?;
+            let edit_id = edit_json
+                .get("id")
+                .and_then(serde_json::Value::as_str)
+                .ok_or_else(|| FastlaneError::ApiError {
+                    message: "edits.insert response missing id".to_string(),
+                })?
+                .to_string();
+            responses.push(edit_resp);
+
+            // 2. Fetch source track versionCodes if not explicitly overridden
+            let mut version_codes = params.version_codes.clone();
+            if version_codes.is_empty() {
+                let (get_resp, r) = self.send_with_retry(&self.get_track_request(
+                    &params.package_name,
+                    &edit_id,
+                    &params.from_track,
+                ))?;
+                http_retries += r;
+                ensure_http_2xx("tracks.get", &get_resp)?;
+                let track_json: serde_json::Value = serde_json::from_str(&get_resp.body)?;
+                if let Some(vcs) = track_json
+                    .pointer("/releases/0/versionCodes")
+                    .and_then(serde_json::Value::as_array)
+                {
+                    for vc in vcs {
+                        if let Some(s) = vc.as_str() {
+                            version_codes.push(s.to_string());
+                        } else if let Some(n) = vc.as_i64() {
+                            version_codes.push(n.to_string());
+                        }
+                    }
+                }
+                responses.push(get_resp);
+            }
+
+            if version_codes.is_empty() {
+                return Err(FastlaneError::ApiError {
+                    message: format!(
+                        "source track '{}' has no versionCodes to promote",
+                        params.from_track
+                    ),
+                });
+            }
+
+            // Normalize status when rollout_fraction == 1.0
+            let (final_status, final_fraction) =
+                normalize_rollout_status(&params.status, params.rollout_fraction.as_deref());
+
+            let release = PlayTrackRelease {
+                name: params.release_name.clone(),
+                status: final_status.clone(),
+                version_codes: version_codes.clone(),
+                release_notes: params.release_notes.clone(),
+                rollout_fraction: final_fraction,
+                in_app_update_priority: params.in_app_update_priority,
+            };
+
+            // 3. Update target track
+            let (track_resp, r) = self.send_with_retry(&self.update_track_request(
+                &params.package_name,
+                &edit_id,
+                &params.to_track,
+                &release,
+            ))?;
+            http_retries += r;
+            if track_resp.status_code == 409 && conflict_retries < self.retry_policy.max_retries {
+                responses.push(track_resp);
+                conflict_retries += 1;
+                continue;
+            }
+            ensure_http_2xx("tracks.update", &track_resp)?;
+            responses.push(track_resp);
+
+            // 4. Commit edit (recover idempotently on 409 edit conflict)
+            let (commit_resp, r) =
+                self.send_with_retry(&self.commit_edit_request(&params.package_name, &edit_id))?;
+            http_retries += r;
+            if commit_resp.status_code == 409 && conflict_retries < self.retry_policy.max_retries {
+                responses.push(commit_resp);
+                conflict_retries += 1;
+                continue;
+            }
+            ensure_http_2xx("edits.commit", &commit_resp)?;
+            responses.push(commit_resp);
+
+            return Ok(PlayPromoteTrackResult {
+                edit_id,
+                from_track: params.from_track.clone(),
+                to_track: params.to_track.clone(),
+                promoted_version_codes: version_codes,
+                final_status,
+                committed: true,
+                conflict_retries,
+                http_retries,
+                responses,
+            });
+        }
+    }
+
+    /// Update an existing staged rollout on `track` (e.g. `0.1` -> `0.5` -> `1.0` completed).
+    pub fn update_staged_rollout(
+        &self,
+        params: &PlayStagedRolloutUpdateParams,
+    ) -> Result<PlayPromoteTrackResult, FastlaneError> {
+        let parsed_frac =
+            params
+                .new_user_fraction
+                .parse::<f64>()
+                .map_err(|_| FastlaneError::ApiError {
+                    message: format!("invalid rollout fraction '{}'", params.new_user_fraction),
+                })?;
+        if !(parsed_frac > 0.0 && parsed_frac <= 1.0) {
+            return Err(FastlaneError::ApiError {
+                message: format!("rollout fraction must be in (0.0, 1.0], got {parsed_frac}"),
+            });
+        }
+        let status = if (parsed_frac - 1.0).abs() < f64::EPSILON {
+            "completed".to_string()
+        } else {
+            "inProgress".to_string()
+        };
+        let rollout_fraction = if status == "completed" {
+            None
+        } else {
+            Some(params.new_user_fraction.clone())
+        };
+        self.promote_track(&PlayPromoteTrackParams {
+            package_name: params.package_name.clone(),
+            from_track: params.track.clone(),
+            to_track: params.track.clone(),
+            release_name: params
+                .release_name
+                .clone()
+                .unwrap_or_else(|| format!("rollout-{}", params.new_user_fraction)),
+            status,
+            version_codes: Vec::new(),
+            rollout_fraction,
+            in_app_update_priority: params.in_app_update_priority,
+            release_notes: params.release_notes.clone(),
+        })
+    }
+}
+
+fn normalize_rollout_status(status: &str, fraction: Option<&str>) -> (String, Option<String>) {
+    if status == "draft" || status == "halted" || status == "completed" {
+        return (status.to_string(), None);
+    }
+    if let Some(f_str) = fraction {
+        if let Ok(f) = f_str.parse::<f64>() {
+            if (f - 1.0).abs() < f64::EPSILON || f >= 1.0 {
+                return ("completed".to_string(), None);
+            }
+            if f > 0.0 && f < 1.0 {
+                return ("inProgress".to_string(), Some(f_str.to_string()));
+            }
+        }
+    }
+    (status.to_string(), fraction.map(String::from))
 }
 
 // ---------------------------------------------------------------------------
-// Stateful Local HTTP Mock Servers (TestFlight Chunked + Google Play OAuth/Edits)
+// Stateful Local HTTP Mock Servers (TestFlight Chunked/Paginated + Google Play)
 // ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct TransientFault {
+    pub method: String,
+    pub path_contains: String,
+    pub status_code: u16,
+    #[serde(default)]
+    pub retry_after: Option<String>,
+    pub remaining: usize,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct AscMockSeedBuild {
+    pub id: String,
+    pub version: String,
+    pub expired: bool,
+    pub localizations: BTreeMap<String, String>, // locale -> whatsNew
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct AscMockConfig {
+    pub expected_public_key_pem: Option<String>,
+    pub chunk_size: usize,
+    pub page_size: usize,
+    pub beta_groups: Vec<(String, String, bool)>, // (id, name, is_internal)
+    pub seeded_builds: Vec<AscMockSeedBuild>,
+    pub transient_faults: Vec<TransientFault>,
+}
 
 struct AscMockState {
     expected_public_key_pem: Option<String>,
     chunk_size: usize,
+    page_size: usize,
     apps: BTreeMap<String, String>,
     uploads: BTreeMap<String, String>,
     files: BTreeMap<String, AscMockFileState>,
     committed_builds: BTreeSet<String>,
+    builds: Vec<AscMockSeedBuild>,
+    beta_groups_catalog: Vec<(String, String, bool)>,
     beta_groups: BTreeMap<String, Vec<String>>,
+    localizations: BTreeMap<String, (String, String, String)>, // loc_id -> (build_id, locale, whats_new)
+    faults: Vec<TransientFault>,
     next_seq: u64,
 }
 
@@ -1285,6 +1925,51 @@ struct AscMockFileState {
     committed: bool,
 }
 
+fn check_transient_fault(
+    faults: &mut [TransientFault],
+    method: &str,
+    path: &str,
+) -> Option<MockRouteResponse> {
+    for f in faults.iter_mut() {
+        if f.remaining > 0 && f.method == method && path.contains(&f.path_contains) {
+            f.remaining -= 1;
+            let mut resp = MockRouteResponse::status_json(
+                f.status_code,
+                json!({ "error": format!("injected transient HTTP {}", f.status_code) }),
+            );
+            if let Some(ref ra) = f.retry_after {
+                resp = resp.with_header("Retry-After", ra.clone());
+            }
+            return Some(resp);
+        }
+    }
+    None
+}
+
+fn parse_query_usize(path: &str, key: &str) -> Option<usize> {
+    let (_, query) = path.split_once('?')?;
+    for pair in query.split('&') {
+        if let Some((k, v)) = pair.split_once('=') {
+            if k == key {
+                return v.parse::<usize>().ok();
+            }
+        }
+    }
+    None
+}
+
+fn parse_query_str<'a>(path: &'a str, key: &str) -> Option<&'a str> {
+    let (_, query) = path.split_once('?')?;
+    for pair in query.split('&') {
+        if let Some((k, v)) = pair.split_once('=') {
+            if k == key {
+                return Some(v);
+            }
+        }
+    }
+    None
+}
+
 /// Start a stateful local HTTP mock server implementing the App Store Connect chunked TestFlight
 /// upload protocol, optional real ES256 JWT cryptographic verification, per-chunk MD5/SHA-256
 /// verification, and full-file reassembly checksum validation on commit.
@@ -1292,18 +1977,50 @@ pub fn start_stateful_asc_mock(
     expected_public_key_pem: Option<String>,
     chunk_size: usize,
 ) -> Result<RecordingMockServer, FastlaneError> {
-    let mut state = AscMockState {
+    start_stateful_asc_mock_with_config(AscMockConfig {
         expected_public_key_pem,
-        chunk_size: chunk_size.max(1),
+        chunk_size,
+        page_size: 50,
+        ..AscMockConfig::default()
+    })
+}
+
+/// Start a configurable stateful App Store Connect mock server with paginated betaGroups & builds
+/// (`links.next`), multi-locale `betaBuildLocalizations`, build expiration, and `429`/`503` fault injection.
+pub fn start_stateful_asc_mock_with_config(
+    config: AscMockConfig,
+) -> Result<RecordingMockServer, FastlaneError> {
+    let mut committed_builds = BTreeSet::new();
+    let mut localizations = BTreeMap::new();
+    for b in &config.seeded_builds {
+        committed_builds.insert(b.id.clone());
+        for (loc, text) in &b.localizations {
+            let loc_id = format!("{}-{loc}", b.id);
+            localizations.insert(loc_id, (b.id.clone(), loc.clone(), text.clone()));
+        }
+    }
+
+    let mut state = AscMockState {
+        expected_public_key_pem: config.expected_public_key_pem,
+        chunk_size: config.chunk_size.max(1),
+        page_size: config.page_size.max(1),
         apps: BTreeMap::new(),
         uploads: BTreeMap::new(),
         files: BTreeMap::new(),
-        committed_builds: BTreeSet::new(),
+        committed_builds,
+        builds: config.seeded_builds,
+        beta_groups_catalog: config.beta_groups,
         beta_groups: BTreeMap::new(),
+        localizations,
+        faults: config.transient_faults,
         next_seq: 1,
     };
 
     RecordingMockServer::start_with_handler(move |rec| {
+        if let Some(fault_resp) = check_transient_fault(&mut state.faults, &rec.method, &rec.path) {
+            return fault_resp;
+        }
+
         // Chunk upload endpoints simulate Apple's pre-signed storage URLs (no Bearer token required)
         if rec.method == "PUT" && rec.path.starts_with("/upload-chunks/") {
             let tail = rec.path.strip_prefix("/upload-chunks/").unwrap_or("");
@@ -1326,7 +2043,6 @@ pub fn start_stateful_asc_mock(
                 );
             };
 
-            // Verify per-chunk MD5 & SHA-256 checksums
             let actual_md5_raw = md5_digest(&rec.raw_body);
             let actual_md5_b64 = base64_encode(&actual_md5_raw);
             let actual_sha_hex = hex_encode(&sha256(&rec.raw_body));
@@ -1364,7 +2080,7 @@ pub fn start_stateful_asc_mock(
             }));
         }
 
-        // All /v1/* endpoints require valid ES256 Bearer JWT
+        // All /v1/* endpoints require valid ES256 Bearer JWT if configured
         if let Some(ref pub_pem) = state.expected_public_key_pem {
             let auth = rec
                 .headers
@@ -1385,11 +2101,11 @@ pub fn start_stateful_asc_mock(
             }
         }
 
+        let path_no_q = rec.path.split('?').next().unwrap_or(&rec.path);
+
         // 1. GET /v1/apps?filter[bundleId]=...
-        if rec.method == "GET" && rec.path.starts_with("/v1/apps?filter[bundleId]=") {
-            let bundle_id = rec
-                .path
-                .strip_prefix("/v1/apps?filter[bundleId]=")
+        if rec.method == "GET" && path_no_q == "/v1/apps" {
+            let bundle_id = parse_query_str(&rec.path, "filter[bundleId]")
                 .unwrap_or("")
                 .to_string();
             let app_id = state
@@ -1406,8 +2122,138 @@ pub fn start_stateful_asc_mock(
             }));
         }
 
+        // 1b. GET /v1/apps/{app_id}/betaGroups (paginated with links.next)
+        if rec.method == "GET"
+            && path_no_q.starts_with("/v1/apps/")
+            && path_no_q.ends_with("/betaGroups")
+        {
+            let page = parse_query_usize(&rec.path, "page").unwrap_or(0);
+            let start = page.saturating_mul(state.page_size);
+            let end = (start + state.page_size).min(state.beta_groups_catalog.len());
+            let slice = state.beta_groups_catalog.get(start..end).unwrap_or(&[]);
+            let data: Vec<serde_json::Value> = slice
+                .iter()
+                .map(|(id, name, is_internal)| {
+                    json!({
+                        "id": id,
+                        "type": "betaGroups",
+                        "attributes": {
+                            "name": name,
+                            "isInternalGroup": is_internal
+                        }
+                    })
+                })
+                .collect();
+            let links = if end < state.beta_groups_catalog.len() {
+                json!({ "next": format!("{path_no_q}?page={}", page + 1) })
+            } else {
+                json!({})
+            };
+            return MockRouteResponse::ok_json(json!({ "data": data, "links": links }));
+        }
+
+        // 1c. GET /v1/apps/{app_id}/builds (paginated with links.next)
+        if rec.method == "GET"
+            && path_no_q.starts_with("/v1/apps/")
+            && path_no_q.ends_with("/builds")
+        {
+            let page = parse_query_usize(&rec.path, "page").unwrap_or(0);
+            let start = page.saturating_mul(state.page_size);
+            let end = (start + state.page_size).min(state.builds.len());
+            let slice = state.builds.get(start..end).unwrap_or(&[]);
+            let data: Vec<serde_json::Value> = slice
+                .iter()
+                .map(|b| {
+                    json!({
+                        "id": b.id,
+                        "type": "builds",
+                        "attributes": {
+                            "version": b.version,
+                            "expired": b.expired
+                        }
+                    })
+                })
+                .collect();
+            let links = if end < state.builds.len() {
+                json!({ "next": format!("{path_no_q}?page={}", page + 1) })
+            } else {
+                json!({})
+            };
+            return MockRouteResponse::ok_json(json!({ "data": data, "links": links }));
+        }
+
+        // 1d. GET /v1/builds?filter[app]=...&filter[version]=...
+        if rec.method == "GET" && path_no_q == "/v1/builds" {
+            let ver = parse_query_str(&rec.path, "filter[version]").unwrap_or("");
+            let matching: Vec<serde_json::Value> = state
+                .builds
+                .iter()
+                .filter(|b| ver.is_empty() || b.version == ver)
+                .map(|b| {
+                    json!({
+                        "id": b.id,
+                        "type": "builds",
+                        "attributes": {
+                            "version": b.version,
+                            "expired": b.expired
+                        }
+                    })
+                })
+                .collect();
+            return MockRouteResponse::ok_json(json!({ "data": matching }));
+        }
+
+        // 1e. GET /v1/builds/{build_id}/betaBuildLocalizations
+        if rec.method == "GET"
+            && path_no_q.starts_with("/v1/builds/")
+            && path_no_q.ends_with("/betaBuildLocalizations")
+        {
+            let build_id = path_no_q
+                .strip_prefix("/v1/builds/")
+                .and_then(|s| s.strip_suffix("/betaBuildLocalizations"))
+                .unwrap_or("");
+            let data: Vec<serde_json::Value> = state
+                .localizations
+                .iter()
+                .filter(|(_, (bid, _, _))| bid == build_id)
+                .map(|(loc_id, (_, locale, whats_new))| {
+                    json!({
+                        "id": loc_id,
+                        "type": "betaBuildLocalizations",
+                        "attributes": {
+                            "locale": locale,
+                            "whatsNew": whats_new
+                        }
+                    })
+                })
+                .collect();
+            return MockRouteResponse::ok_json(json!({ "data": data }));
+        }
+
+        // 1f. PATCH /v1/builds/{build_id} (expire build)
+        if rec.method == "PATCH" && path_no_q.starts_with("/v1/builds/") {
+            let build_id = path_no_q.strip_prefix("/v1/builds/").unwrap_or("");
+            let expired = rec
+                .json_body
+                .as_ref()
+                .and_then(|j| j.pointer("/data/attributes/expired"))
+                .and_then(serde_json::Value::as_bool)
+                .unwrap_or(false);
+            if let Some(b) = state.builds.iter_mut().find(|b| b.id == build_id) {
+                b.expired = expired;
+                return MockRouteResponse::ok_json(json!({
+                    "data": {
+                        "id": b.id,
+                        "type": "builds",
+                        "attributes": { "expired": b.expired }
+                    }
+                }));
+            }
+            return MockRouteResponse::status_json(404, json!({ "error": "build not found" }));
+        }
+
         // 2. POST /v1/buildUploads
-        if rec.method == "POST" && rec.path == "/v1/buildUploads" {
+        if rec.method == "POST" && path_no_q == "/v1/buildUploads" {
             let app_id = rec
                 .json_body
                 .as_ref()
@@ -1430,7 +2276,7 @@ pub fn start_stateful_asc_mock(
         }
 
         // 3. POST /v1/buildUploadFiles
-        if rec.method == "POST" && rec.path == "/v1/buildUploadFiles" {
+        if rec.method == "POST" && path_no_q == "/v1/buildUploadFiles" {
             let bu_id = rec
                 .json_body
                 .as_ref()
@@ -1504,8 +2350,10 @@ pub fn start_stateful_asc_mock(
         }
 
         // 4. PATCH /v1/buildUploadFiles/{file_id} (commit)
-        if rec.method == "PATCH" && rec.path.starts_with("/v1/buildUploadFiles/") {
-            let file_id = rec.path.strip_prefix("/v1/buildUploadFiles/").unwrap_or("");
+        if rec.method == "PATCH" && path_no_q.starts_with("/v1/buildUploadFiles/") {
+            let file_id = path_no_q
+                .strip_prefix("/v1/buildUploadFiles/")
+                .unwrap_or("");
             let Some(file_state) = state.files.get_mut(file_id) else {
                 return MockRouteResponse::status_json(404, json!({ "error": "unknown file_id" }));
             };
@@ -1557,12 +2405,58 @@ pub fn start_stateful_asc_mock(
             }));
         }
 
-        // 5. PATCH /v1/betaBuildLocalizations/{loc_id}
-        if rec.method == "PATCH" && rec.path.starts_with("/v1/betaBuildLocalizations/") {
-            let loc_id = rec
-                .path
+        // 5a. POST /v1/betaBuildLocalizations (create new locale)
+        if rec.method == "POST" && path_no_q == "/v1/betaBuildLocalizations" {
+            let build_id = rec
+                .json_body
+                .as_ref()
+                .and_then(|j| j.pointer("/data/relationships/build/data/id"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            let locale = rec
+                .json_body
+                .as_ref()
+                .and_then(|j| j.pointer("/data/attributes/locale"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("en-US")
+                .to_string();
+            let whats_new = rec
+                .json_body
+                .as_ref()
+                .and_then(|j| j.pointer("/data/attributes/whatsNew"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            let loc_id = format!("{build_id}-{locale}");
+            state.localizations.insert(
+                loc_id.clone(),
+                (build_id, locale.clone(), whats_new.clone()),
+            );
+            return MockRouteResponse::created_json(json!({
+                "data": {
+                    "id": loc_id,
+                    "type": "betaBuildLocalizations",
+                    "attributes": { "locale": locale, "whatsNew": whats_new }
+                }
+            }));
+        }
+
+        // 5b. PATCH /v1/betaBuildLocalizations/{loc_id}
+        if rec.method == "PATCH" && path_no_q.starts_with("/v1/betaBuildLocalizations/") {
+            let loc_id = path_no_q
                 .strip_prefix("/v1/betaBuildLocalizations/")
                 .unwrap_or("");
+            if let Some(wn) = rec
+                .json_body
+                .as_ref()
+                .and_then(|j| j.pointer("/data/attributes/whatsNew"))
+                .and_then(serde_json::Value::as_str)
+            {
+                if let Some(entry) = state.localizations.get_mut(loc_id) {
+                    entry.2 = wn.to_string();
+                }
+            }
             return MockRouteResponse::ok_json(json!({
                 "data": { "id": loc_id, "type": "betaBuildLocalizations" }
             }));
@@ -1570,11 +2464,10 @@ pub fn start_stateful_asc_mock(
 
         // 6. POST /v1/betaGroups/{group_id}/relationships/builds
         if rec.method == "POST"
-            && rec.path.starts_with("/v1/betaGroups/")
-            && rec.path.ends_with("/relationships/builds")
+            && path_no_q.starts_with("/v1/betaGroups/")
+            && path_no_q.ends_with("/relationships/builds")
         {
-            let group_id = rec
-                .path
+            let group_id = path_no_q
                 .strip_prefix("/v1/betaGroups/")
                 .and_then(|s| s.strip_suffix("/relationships/builds"))
                 .unwrap_or("")
@@ -1601,7 +2494,7 @@ pub fn start_stateful_asc_mock(
         }
 
         // 7. POST /v1/betaAppReviewSubmissions
-        if rec.method == "POST" && rec.path == "/v1/betaAppReviewSubmissions" {
+        if rec.method == "POST" && path_no_q == "/v1/betaAppReviewSubmissions" {
             let sub_id = format!("sub-{}", state.next_seq);
             state.next_seq += 1;
             return MockRouteResponse::created_json(json!({
@@ -1616,6 +2509,14 @@ pub fn start_stateful_asc_mock(
     })
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct GplayMockConfig {
+    pub expected_rsa_public_key_pem: Option<String>,
+    pub starting_version_code: i64,
+    pub seeded_tracks: BTreeMap<String, serde_json::Value>,
+    pub transient_faults: Vec<TransientFault>,
+}
+
 struct GplayEditState {
     package_name: String,
     uploaded_versions: BTreeSet<i64>,
@@ -1627,6 +2528,9 @@ struct GplayMockState {
     expected_rsa_public_key_pem: Option<String>,
     issued_tokens: BTreeSet<String>,
     edits: BTreeMap<String, GplayEditState>,
+    committed_tracks: BTreeMap<String, serde_json::Value>,
+    known_versions: BTreeSet<i64>,
+    faults: Vec<TransientFault>,
     next_edit_seq: u64,
     next_version_code: i64,
 }
@@ -1638,15 +2542,53 @@ pub fn start_stateful_gplay_mock(
     expected_rsa_public_key_pem: Option<String>,
     starting_version_code: i64,
 ) -> Result<RecordingMockServer, FastlaneError> {
-    let mut state = GplayMockState {
+    start_stateful_gplay_mock_with_config(GplayMockConfig {
         expected_rsa_public_key_pem,
+        starting_version_code,
+        ..GplayMockConfig::default()
+    })
+}
+
+/// Start a configurable stateful Google Play mock server supporting multi-track promotion,
+/// staged rollout updates (`0.1` -> `0.5` -> `1.0`), `inAppUpdatePriority` (0..=5),
+/// `draft`/`inProgress`/`completed` validation, and `409`/`429` transient fault injection.
+pub fn start_stateful_gplay_mock_with_config(
+    config: GplayMockConfig,
+) -> Result<RecordingMockServer, FastlaneError> {
+    let mut known_versions = BTreeSet::new();
+    for track_val in config.seeded_tracks.values() {
+        if let Some(vcs) = track_val
+            .pointer("/releases/0/versionCodes")
+            .and_then(serde_json::Value::as_array)
+        {
+            for vc in vcs {
+                if let Some(n) = vc
+                    .as_str()
+                    .and_then(|s| s.parse::<i64>().ok())
+                    .or_else(|| vc.as_i64())
+                {
+                    known_versions.insert(n);
+                }
+            }
+        }
+    }
+
+    let mut state = GplayMockState {
+        expected_rsa_public_key_pem: config.expected_rsa_public_key_pem,
         issued_tokens: BTreeSet::new(),
         edits: BTreeMap::new(),
+        committed_tracks: config.seeded_tracks,
+        known_versions,
+        faults: config.transient_faults,
         next_edit_seq: 1,
-        next_version_code: starting_version_code,
+        next_version_code: config.starting_version_code.max(1),
     };
 
     RecordingMockServer::start_with_handler(move |rec| {
+        if let Some(fault_resp) = check_transient_fault(&mut state.faults, &rec.method, &rec.path) {
+            return fault_resp;
+        }
+
         // 0. POST /token — OAuth2 JWT bearer exchange
         if rec.method == "POST" && rec.path == "/token" {
             let mut grant_type = None;
@@ -1721,7 +2663,7 @@ pub fn start_stateful_gplay_mock(
                 edit_id.clone(),
                 GplayEditState {
                     package_name: pkg,
-                    uploaded_versions: BTreeSet::new(),
+                    uploaded_versions: state.known_versions.clone(),
                     tracks_updated: BTreeMap::new(),
                     committed: false,
                 },
@@ -1744,7 +2686,6 @@ pub fn start_stateful_gplay_mock(
                 .strip_prefix("/upload/androidpublisher/v3/applications/")
                 .unwrap_or("");
             let parts: Vec<&str> = rest.split('/').collect();
-            // [pkg, "edits", edit_id, "bundles"]
             if parts.len() != 4 {
                 return MockRouteResponse::status_json(
                     400,
@@ -1789,6 +2730,37 @@ pub fn start_stateful_gplay_mock(
             }));
         }
 
+        // 2b. GET /androidpublisher/v3/applications/{pkg}/edits/{edit_id}/tracks/{track}
+        if rec.method == "GET"
+            && rec.path.starts_with("/androidpublisher/v3/applications/")
+            && rec.path.contains("/tracks/")
+        {
+            let rest = rec
+                .path
+                .strip_prefix("/androidpublisher/v3/applications/")
+                .unwrap_or("");
+            let parts: Vec<&str> = rest.split('/').collect();
+            if parts.len() != 5 {
+                return MockRouteResponse::status_json(
+                    400,
+                    json!({ "error": "invalid track path" }),
+                );
+            }
+            let edit_id = parts.get(2).copied().unwrap_or("");
+            let track = parts.get(4).copied().unwrap_or("");
+            let Some(edit) = state.edits.get(edit_id) else {
+                return MockRouteResponse::status_json(404, json!({ "error": "edit not found" }));
+            };
+            if let Some(t) = edit
+                .tracks_updated
+                .get(track)
+                .or_else(|| state.committed_tracks.get(track))
+            {
+                return MockRouteResponse::ok_json(t.clone());
+            }
+            return MockRouteResponse::ok_json(json!({ "track": track, "releases": [] }));
+        }
+
         // 3. PUT /androidpublisher/v3/applications/{pkg}/edits/{edit_id}/tracks/{track}
         if rec.method == "PUT"
             && rec.path.starts_with("/androidpublisher/v3/applications/")
@@ -1799,7 +2771,6 @@ pub fn start_stateful_gplay_mock(
                 .strip_prefix("/androidpublisher/v3/applications/")
                 .unwrap_or("");
             let parts: Vec<&str> = rest.split('/').collect();
-            // [pkg, "edits", edit_id, "tracks", track]
             if parts.len() != 5 {
                 return MockRouteResponse::status_json(
                     400,
@@ -1825,7 +2796,19 @@ pub fn start_stateful_gplay_mock(
                 );
             };
             if let Some(release) = body.pointer("/releases/0") {
-                if release.get("status").and_then(serde_json::Value::as_str) == Some("inProgress") {
+                if let Some(prio) = release
+                    .get("inAppUpdatePriority")
+                    .and_then(serde_json::Value::as_i64)
+                {
+                    if !(0..=5).contains(&prio) {
+                        return MockRouteResponse::status_json(
+                            400,
+                            json!({ "error": "inAppUpdatePriority must be 0..=5" }),
+                        );
+                    }
+                }
+                let status = release.get("status").and_then(serde_json::Value::as_str);
+                if status == Some("inProgress") {
                     let frac = release
                         .get("userFraction")
                         .and_then(serde_json::Value::as_f64);
@@ -1835,6 +2818,12 @@ pub fn start_stateful_gplay_mock(
                             json!({ "error": "inProgress rollout requires 0 < userFraction < 1" }),
                         );
                     }
+                }
+                if status == Some("completed") && release.get("userFraction").is_some() {
+                    return MockRouteResponse::status_json(
+                        400,
+                        json!({ "error": "completed release must not specify userFraction" }),
+                    );
                 }
                 if let Some(vcs) = release
                     .get("versionCodes")
@@ -1885,6 +2874,12 @@ pub fn start_stateful_gplay_mock(
                 );
             }
             edit.committed = true;
+            for vc in &edit.uploaded_versions {
+                state.known_versions.insert(*vc);
+            }
+            for (t, v) in &edit.tracks_updated {
+                state.committed_tracks.insert(t.clone(), v.clone());
+            }
             return MockRouteResponse::ok_json(json!({ "id": edit_id }));
         }
 

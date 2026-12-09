@@ -1,0 +1,16 @@
+{
+  "kind": "android_archive_inspect",
+  "archive_kind": "aab",
+  "package_name": "com.example.android.prod",
+  "version_code": 842,
+  "version_name": "6.3.1",
+  "min_sdk_version": 24,
+  "target_sdk_version": 35,
+  "bundletool_version": "1.17.1",
+  "include_rsa_signature": true,
+  "abis": ["arm64-v8a", "armeabi-v7a"],
+  "expected_manifest_format": "protobuf",
+  "expected_signed": true,
+  "expected_abis": ["arm64-v8a", "armeabi-v7a"],
+  "expected_bundletool_version": "1.17.1"
+}

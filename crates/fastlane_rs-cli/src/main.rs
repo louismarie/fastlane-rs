@@ -3,11 +3,13 @@
 use clap::{Parser, Subcommand};
 use fastlane_rs_core::{
     bump_gradle, bump_plist, decrypt_match_file_auto, encrypt_openssl_base64, encrypt_openssl_raw,
-    execute_fastfile, list_lanes, load_android_metadata, load_fastlane_dotenv, load_ios_metadata,
-    parse_appfile, parse_build_log, parse_deliverfile, parse_fastfile, parse_gymfile,
-    parse_matchfile, parse_mobileprovision, validate_android_metadata, validate_ios_metadata,
+    execute_fastfile, inspect_archive_file, list_lanes, load_android_metadata,
+    load_fastfile_with_imports, load_fastlane_dotenv, load_ios_metadata, parse_appfile,
+    parse_build_log, parse_deliverfile, parse_fastfile, parse_gymfile, parse_matchfile,
+    parse_mobileprovision, validate_android_metadata, validate_ios_metadata,
     AppStoreConnectJwtConfig, BuildNumberUpdate, BuildTool, ExecutionConfig,
-    GoogleServiceAccountJson, OpenSslKdf, Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate,
+    GoogleServiceAccountJson, MobileArchiveReport, OpenSslKdf, Value, VersionBumpKind,
+    VersionCodeUpdate, VersionUpdate, ZipLimits,
 };
 use std::collections::BTreeMap;
 use std::fs;
@@ -142,6 +144,19 @@ enum Command {
     InspectProfile {
         /// Path to .mobileprovision file
         path: PathBuf,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Inspect a binary mobile archive (`.ipa`, `.aab`, or `.apk`) with ZIP-bomb & path-traversal protection
+    Inspect {
+        /// Path to `.ipa`, `.aab`, or `.apk` archive
+        path: PathBuf,
+
+        /// Maximum uncompressed size cap in MiB (default 32 MiB)
+        #[arg(long, default_value_t = 32)]
+        max_mb: usize,
 
         /// Output as JSON
         #[arg(long)]
@@ -445,6 +460,80 @@ fn run(cli: Cli) -> Result<(), String> {
             }
             Ok(())
         }
+        Some(Command::Inspect { path, max_mb, json }) => {
+            let cap = max_mb.saturating_mul(1024 * 1024);
+            let limits = ZipLimits {
+                max_total_uncompressed_bytes: cap,
+                max_entry_uncompressed_bytes: cap,
+                ..ZipLimits::default()
+            };
+            let report = inspect_archive_file(&path, limits).map_err(|e| e.to_string())?;
+            if json {
+                let out = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+                println!("{out}");
+            } else {
+                match report {
+                    MobileArchiveReport::Ipa(ipa) => {
+                        println!("Archive: iOS IPA ({})", ipa.app_bundle_name);
+                        println!("Info.plist Format: {:?}", ipa.info_plist_format);
+                        println!(
+                            "Bundle ID: {}",
+                            ipa.bundle_identifier.as_deref().unwrap_or("<unknown>")
+                        );
+                        println!(
+                            "Version: {} ({})",
+                            ipa.short_version.as_deref().unwrap_or("?"),
+                            ipa.build_version.as_deref().unwrap_or("?")
+                        );
+                        println!(
+                            "Mach-O: {} {:?}",
+                            ipa.macho_kind.as_deref().unwrap_or("none"),
+                            ipa.architectures
+                        );
+                        if let Some(ref prof) = ipa.provisioning_profile {
+                            println!(
+                                "Provisioning Profile: {} ({:?}, team={:?}, expires={})",
+                                prof.name,
+                                prof.profile_type,
+                                prof.team_identifier,
+                                prof.expiration_date
+                            );
+                        }
+                        println!("SHA-256: {}", ipa.sha256);
+                    }
+                    MobileArchiveReport::Android(and) => {
+                        println!(
+                            "Archive: Android {:?} (manifest={:?})",
+                            and.kind, and.manifest_format
+                        );
+                        println!(
+                            "Package: {}",
+                            and.package_name.as_deref().unwrap_or("<unknown>")
+                        );
+                        println!(
+                            "Version: {} ({})",
+                            and.version_name.as_deref().unwrap_or("?"),
+                            and.version_code
+                                .map(|n| n.to_string())
+                                .unwrap_or_else(|| "?".to_string())
+                        );
+                        println!(
+                            "SDK: min={:?}, target={:?}",
+                            and.min_sdk_version, and.target_sdk_version
+                        );
+                        println!(
+                            "Signed: {} (files={:?}, v2_sig_block={})",
+                            and.signing.is_signed,
+                            and.signing.signature_files,
+                            and.signing.has_apk_sig_block_v2
+                        );
+                        println!("ABIs: {:?}", and.native_abis);
+                        println!("SHA-256: {}", and.sha256);
+                    }
+                }
+            }
+            Ok(())
+        }
         Some(Command::ValidateMetadata {
             platform,
             path,
@@ -578,11 +667,17 @@ fn run(cli: Cli) -> Result<(), String> {
             };
 
             let path = resolve_fastfile_path(cli.fastfile.as_deref())?;
-            let src = fs::read_to_string(&path)
-                .map_err(|e| format!("failed reading {}: {e}", path.display()))?;
-            let parsed = parse_fastfile(&src).map_err(|e| e.to_string())?;
-
             let work_dir = path.parent().map(Path::to_path_buf);
+            let parsed = if let (Some(dir), Some(file_name)) = (
+                work_dir.as_ref().filter(|d| !d.as_os_str().is_empty()),
+                path.file_name().and_then(|s| s.to_str()),
+            ) {
+                load_fastfile_with_imports(dir, file_name).map_err(|e| e.to_string())?
+            } else {
+                let src = fs::read_to_string(&path)
+                    .map_err(|e| format!("failed reading {}: {e}", path.display()))?;
+                parse_fastfile(&src).map_err(|e| e.to_string())?
+            };
             let (flavors, cli_overrides) = split_env_args(&cli.envs);
             let base_env: BTreeMap<String, String> = std::env::vars().collect();
 
@@ -814,5 +909,23 @@ mod tests {
         ])
         .expect("sign-jwt");
         assert!(matches!(c4.command, Some(Command::SignJwt { .. })));
+
+        let c5 = Cli::try_parse_from([
+            "fastlane-rs",
+            "inspect",
+            "build/MyApp.ipa",
+            "--max-mb",
+            "16",
+            "--json",
+        ])
+        .expect("inspect");
+        assert!(matches!(
+            c5.command,
+            Some(Command::Inspect {
+                max_mb: 16,
+                json: true,
+                ..
+            })
+        ));
     }
 }

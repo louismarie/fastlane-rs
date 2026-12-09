@@ -10,6 +10,7 @@ aes.workspace = true
 cbc.workspace = true
 hmac.workspace = true
 md-5.workspace = true
+miniz_oxide.workspace = true
 p256.workspace = true
 pbkdf2.workspace = true
 rand_core.workspace = true

@@ -1,0 +1,34 @@
+{
+  "kind": "build_cmd_argv",
+  "commands": [
+    {
+      "tool": "gradle",
+      "kwargs": {
+        "project_dir": "android",
+        "tasks": ["clean", "bundle"],
+        "flavor": "staging",
+        "build_type": "Release",
+        "properties": {
+          "android.injected.signing.store.file": "release.keystore",
+          "versionCode": 420
+        },
+        "system_properties": {
+          "org.gradle.daemon": "false"
+        },
+        "flags": "--stacktrace --no-configuration-cache"
+      },
+      "expected_program": "./gradlew",
+      "expected_args": [
+        "-p",
+        "android",
+        "clean",
+        "bundleStagingRelease",
+        "-Pandroid.injected.signing.store.file=release.keystore",
+        "-PversionCode=420",
+        "-Dorg.gradle.daemon=false",
+        "--stacktrace",
+        "--no-configuration-cache"
+      ]
+    }
+  ]
+}

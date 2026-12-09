@@ -25,8 +25,17 @@ pub enum FastlaneError {
     #[error("cyclic lane invocation detected: {}", stack.join(" -> "))]
     CyclicLaneCall { stack: Vec<String> },
 
+    #[error("cyclic Fastfile import detected: {}", stack.join(" -> "))]
+    CyclicImport { stack: Vec<String> },
+
+    #[error("import path violation: {message}")]
+    ImportPathError { message: String },
+
     #[error("action `{action}` failed: {message}")]
     ActionFailed { action: String, message: String },
+
+    #[error("archive error: {message}")]
+    ArchiveError { message: String },
 
     #[error("plist error: {message}")]
     PlistError { message: String },

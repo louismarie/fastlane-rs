@@ -1,0 +1,50 @@
+{
+  "kind": "stateful_google_play_full",
+  "package_name": "com.example.android.retry",
+  "seeded_tracks": {
+    "internal": {
+      "track": "internal",
+      "releases": [
+        {
+          "name": "6.0.0-rc1",
+          "status": "completed",
+          "versionCodes": ["600"]
+        }
+      ]
+    }
+  },
+  "transient_faults": [
+    {
+      "method": "PUT",
+      "path_contains": "/tracks/production",
+      "status_code": 429,
+      "retry_after": "0",
+      "remaining": 1
+    },
+    {
+      "method": "POST",
+      "path_contains": ":commit",
+      "status_code": 409,
+      "retry_after": null,
+      "remaining": 1
+    }
+  ],
+  "release_notes": {
+    "en-US": "Resilient production launch",
+    "fr-FR": "Lancement production résilient"
+  },
+  "operations": [
+    {
+      "op": "promote",
+      "from_track": "internal",
+      "to_track": "production",
+      "release_name": "6.0.0",
+      "status": "inProgress",
+      "user_fraction": "0.2",
+      "in_app_update_priority": 5
+    }
+  ],
+  "expected_statuses": ["inProgress"],
+  "expected_http_retries": 1,
+  "expected_conflict_retries": 1
+}

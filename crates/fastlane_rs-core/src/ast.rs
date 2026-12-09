@@ -101,6 +101,10 @@ pub enum Expr {
         index: Box<Expr>,
     },
     Ident(String),
+    ConstPath {
+        module: String,
+        name: String,
+    },
     BinaryOr {
         left: Box<Expr>,
         right: Box<Expr>,
@@ -132,6 +136,11 @@ pub enum Stmt {
     },
     EnvAssign {
         key: String,
+        value: Expr,
+        line: usize,
+    },
+    LaneContextAssign {
+        key: Expr,
         value: Expr,
         line: usize,
     },
@@ -168,6 +177,8 @@ pub struct PlatformBlock {
     pub name: String,
     pub before_all: Option<HookBlock>,
     pub after_all: Option<HookBlock>,
+    pub before_each: Option<HookBlock>,
+    pub after_each: Option<HookBlock>,
     pub error: Option<HookBlock>,
     pub lanes: BTreeMap<String, LaneDef>,
     pub lane_order: Vec<String>,
@@ -177,9 +188,13 @@ pub struct PlatformBlock {
 pub struct Fastfile {
     pub default_platform: Option<String>,
     pub fastlane_version: Option<String>,
+    #[serde(default)]
+    pub imports: Vec<String>,
     pub top_level_calls: Vec<CallExpr>,
     pub before_all: Option<HookBlock>,
     pub after_all: Option<HookBlock>,
+    pub before_each: Option<HookBlock>,
+    pub after_each: Option<HookBlock>,
     pub error: Option<HookBlock>,
     pub lanes: BTreeMap<String, LaneDef>,
     pub lane_order: Vec<String>,

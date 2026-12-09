@@ -1,0 +1,18 @@
+{
+  "kind": "fastfile_imports",
+  "entry": "Fastfile",
+  "platform": "ios",
+  "lane": "beta",
+  "files": {
+    "Fastfile": "import(\"./lanes/SharedFastfile\")\ndefault_platform(:ios)\nplatform :ios do\n  lane :beta do\n    shared_prep\n    pilot(skip_waiting_for_build_processing: true)\n  end\nend\n",
+    "lanes/SharedFastfile": "platform :ios do\n  private_lane :shared_prep do\n    match(type: \"appstore\", readonly: true)\n    gym(scheme: \"Demo\")\n  end\nend\n"
+  },
+  "cycle_files": {
+    "Fastfile": "import(\"./B\")\n",
+    "B": "import(\"./Fastfile\")\n"
+  },
+  "escape_files": {
+    "Fastfile": "import(\"../../etc/Fastfile\")\n"
+  },
+  "expected_steps": ["match", "gym", "pilot"]
+}

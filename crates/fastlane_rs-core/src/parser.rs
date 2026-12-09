@@ -5,13 +5,219 @@ use crate::ast::{
 use crate::error::FastlaneError;
 use crate::lexer::{tokenize, RawStringSegment, Token, TokenKind};
 use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
 
 const MAX_DEPTH: usize = 64;
+const MAX_IMPORT_DEPTH: usize = 32;
 
 pub fn parse_fastfile(input: &str) -> Result<Fastfile, FastlaneError> {
     let tokens = tokenize(input)?;
     let mut parser = Parser::new(tokens);
     parser.parse_fastfile()
+}
+
+/// Normalize a relative import path within a confined root directory (rejecting `..` escape,
+/// absolute paths, drive prefixes, and NUL bytes).
+pub fn resolve_confined_import_path(
+    current_file: &str,
+    import_target: &str,
+) -> Result<String, FastlaneError> {
+    if import_target.is_empty() {
+        return Err(FastlaneError::ImportPathError {
+            message: "import path must not be empty".to_string(),
+        });
+    }
+    if import_target.contains('\0') {
+        return Err(FastlaneError::ImportPathError {
+            message: "import path contains NUL byte".to_string(),
+        });
+    }
+    if import_target.starts_with('/') || import_target.starts_with('\\') {
+        return Err(FastlaneError::ImportPathError {
+            message: format!("absolute import path rejected: '{import_target}'"),
+        });
+    }
+    if import_target.len() >= 2 && import_target.as_bytes().get(1) == Some(&b':') {
+        return Err(FastlaneError::ImportPathError {
+            message: format!("drive-prefixed import path rejected: '{import_target}'"),
+        });
+    }
+
+    let mut stack: Vec<String> = Vec::new();
+    // Push parent directory segments of current_file
+    if let Some((parent, _)) = current_file.rsplit_once('/') {
+        for seg in parent.split('/') {
+            if !seg.is_empty() && seg != "." {
+                stack.push(seg.to_string());
+            }
+        }
+    }
+
+    for seg in import_target.split(['/', '\\']) {
+        match seg {
+            "" | "." => {}
+            ".." => {
+                if stack.pop().is_none() {
+                    return Err(FastlaneError::ImportPathError {
+                        message: format!(
+                            "import path '{import_target}' escapes confined Fastfile root"
+                        ),
+                    });
+                }
+            }
+            normal => stack.push(normal.to_string()),
+        }
+    }
+
+    if stack.is_empty() {
+        return Err(FastlaneError::ImportPathError {
+            message: format!("import path '{import_target}' resolves to root directory"),
+        });
+    }
+    Ok(stack.join("/"))
+}
+
+/// Parse a Fastfile and recursively resolve all `import("./...")` statements from an in-memory
+/// virtual file map, enforcing strict path confinement and circular-import detection.
+pub fn parse_fastfile_with_imports(
+    entry_path: &str,
+    files: &BTreeMap<String, String>,
+) -> Result<Fastfile, FastlaneError> {
+    let entry_norm = resolve_confined_import_path("", entry_path)?;
+    let mut stack = Vec::new();
+    resolve_imports_recursive(&entry_norm, &mut stack, &|rel| {
+        files
+            .get(rel)
+            .cloned()
+            .ok_or_else(|| FastlaneError::ImportPathError {
+                message: format!("imported Fastfile not found: '{rel}'"),
+            })
+    })
+}
+
+/// Load a Fastfile from disk (`root_dir/entry_rel_path`) and recursively resolve all `import("./...")`
+/// statements with strict symlink-aware path confinement and circular-import detection.
+pub fn load_fastfile_with_imports(
+    root_dir: &Path,
+    entry_rel_path: &str,
+) -> Result<Fastfile, FastlaneError> {
+    let canonical_root = fs::canonicalize(root_dir)?;
+    let entry_norm = resolve_confined_import_path("", entry_rel_path)?;
+    let mut stack = Vec::new();
+    resolve_imports_recursive(&entry_norm, &mut stack, &|rel| {
+        let candidate = canonical_root.join(rel);
+        let canonical_target =
+            fs::canonicalize(&candidate).map_err(|_| FastlaneError::ImportPathError {
+                message: format!("imported Fastfile not found: '{rel}'"),
+            })?;
+        if !canonical_target.starts_with(&canonical_root) {
+            return Err(FastlaneError::ImportPathError {
+                message: format!("imported Fastfile '{rel}' escapes confined root via symlink"),
+            });
+        }
+        Ok(fs::read_to_string(&canonical_target)?)
+    })
+}
+
+fn resolve_imports_recursive<F>(
+    current_rel: &str,
+    stack: &mut Vec<String>,
+    loader: &F,
+) -> Result<Fastfile, FastlaneError>
+where
+    F: Fn(&str) -> Result<String, FastlaneError>,
+{
+    if stack.iter().any(|p| p == current_rel) {
+        let mut cycle = stack.clone();
+        cycle.push(current_rel.to_string());
+        return Err(FastlaneError::CyclicImport { stack: cycle });
+    }
+    if stack.len() >= MAX_IMPORT_DEPTH {
+        return Err(FastlaneError::ImportPathError {
+            message: format!("maximum Fastfile import depth ({MAX_IMPORT_DEPTH}) exceeded"),
+        });
+    }
+
+    stack.push(current_rel.to_string());
+    let src = loader(current_rel)?;
+    let own = parse_fastfile(&src)?;
+
+    let mut merged = Fastfile::default();
+    for raw_imp in &own.imports {
+        let resolved = resolve_confined_import_path(current_rel, raw_imp)?;
+        let imported_ff = resolve_imports_recursive(&resolved, stack, loader)?;
+        merge_fastfiles(&mut merged, imported_ff);
+    }
+    merge_fastfiles(&mut merged, own);
+    stack.pop();
+    Ok(merged)
+}
+
+fn merge_fastfiles(base: &mut Fastfile, overlay: Fastfile) {
+    if overlay.default_platform.is_some() {
+        base.default_platform = overlay.default_platform;
+    }
+    if overlay.fastlane_version.is_some() {
+        base.fastlane_version = overlay.fastlane_version;
+    }
+    base.imports.extend(overlay.imports);
+    base.top_level_calls.extend(overlay.top_level_calls);
+    if overlay.before_all.is_some() {
+        base.before_all = overlay.before_all;
+    }
+    if overlay.after_all.is_some() {
+        base.after_all = overlay.after_all;
+    }
+    if overlay.before_each.is_some() {
+        base.before_each = overlay.before_each;
+    }
+    if overlay.after_each.is_some() {
+        base.after_each = overlay.after_each;
+    }
+    if overlay.error.is_some() {
+        base.error = overlay.error;
+    }
+    for name in overlay.lane_order {
+        if let Some(lane) = overlay.lanes.get(&name) {
+            if !base.lanes.contains_key(&name) {
+                base.lane_order.push(name.clone());
+            }
+            base.lanes.insert(name, lane.clone());
+        }
+    }
+    for pname in overlay.platform_order {
+        if let Some(pblock) = overlay.platforms.get(&pname) {
+            if let Some(existing) = base.platforms.get_mut(&pname) {
+                if pblock.before_all.is_some() {
+                    existing.before_all = pblock.before_all.clone();
+                }
+                if pblock.after_all.is_some() {
+                    existing.after_all = pblock.after_all.clone();
+                }
+                if pblock.before_each.is_some() {
+                    existing.before_each = pblock.before_each.clone();
+                }
+                if pblock.after_each.is_some() {
+                    existing.after_each = pblock.after_each.clone();
+                }
+                if pblock.error.is_some() {
+                    existing.error = pblock.error.clone();
+                }
+                for lname in &pblock.lane_order {
+                    if let Some(lane) = pblock.lanes.get(lname) {
+                        if !existing.lanes.contains_key(lname) {
+                            existing.lane_order.push(lname.clone());
+                        }
+                        existing.lanes.insert(lname.clone(), lane.clone());
+                    }
+                }
+            } else {
+                base.platform_order.push(pname.clone());
+                base.platforms.insert(pname, pblock.clone());
+            }
+        }
+    }
 }
 
 pub fn parse_appfile(input: &str) -> Result<Appfile, FastlaneError> {
@@ -157,6 +363,12 @@ impl Parser {
                     }
                     ff.platforms.insert(block.name.clone(), block);
                 }
+                TokenKind::Ident(ref name) if name == "import" => {
+                    pending_desc.clear();
+                    self.advance();
+                    let target = self.parse_single_symbol_or_string_arg()?;
+                    ff.imports.push(target);
+                }
                 TokenKind::Ident(ref name) if name == "before_all" => {
                     pending_desc.clear();
                     self.advance();
@@ -166,6 +378,16 @@ impl Parser {
                     pending_desc.clear();
                     self.advance();
                     ff.after_all = Some(self.parse_hook_block()?);
+                }
+                TokenKind::Ident(ref name) if name == "before_each" => {
+                    pending_desc.clear();
+                    self.advance();
+                    ff.before_each = Some(self.parse_hook_block()?);
+                }
+                TokenKind::Ident(ref name) if name == "after_each" => {
+                    pending_desc.clear();
+                    self.advance();
+                    ff.after_each = Some(self.parse_hook_block()?);
                 }
                 TokenKind::Ident(ref name) if name == "error" => {
                     pending_desc.clear();
@@ -218,6 +440,8 @@ impl Parser {
             name,
             before_all: None,
             after_all: None,
+            before_each: None,
+            after_each: None,
             error: None,
             lanes: BTreeMap::new(),
             lane_order: Vec::new(),
@@ -241,6 +465,16 @@ impl Parser {
                     pending_desc.clear();
                     self.advance();
                     block.after_all = Some(self.parse_hook_block()?);
+                }
+                TokenKind::Ident(ref kw) if kw == "before_each" => {
+                    pending_desc.clear();
+                    self.advance();
+                    block.before_each = Some(self.parse_hook_block()?);
+                }
+                TokenKind::Ident(ref kw) if kw == "after_each" => {
+                    pending_desc.clear();
+                    self.advance();
+                    block.after_each = Some(self.parse_hook_block()?);
                 }
                 TokenKind::Ident(ref kw) if kw == "error" => {
                     pending_desc.clear();
@@ -411,6 +645,34 @@ impl Parser {
                     };
                     Stmt::EnvAssign {
                         key,
+                        value: val,
+                        line: span.line,
+                    }
+                } else {
+                    self.pos = saved;
+                    let expr = self.parse_expr()?;
+                    Stmt::Call(CallExpr {
+                        receiver: None,
+                        name: "__expr__".to_string(),
+                        positional: vec![expr],
+                        kwargs: BTreeMap::new(),
+                        line: span.line,
+                    })
+                }
+            }
+            TokenKind::Ident(ref name)
+                if name == "lane_context" && matches!(self.peek_n(1), TokenKind::LBracket) =>
+            {
+                let saved = self.pos;
+                self.advance(); // lane_context
+                self.advance(); // [
+                let key_expr = self.parse_expr()?;
+                self.expect(&TokenKind::RBracket, "']'")?;
+                if matches!(self.peek(), TokenKind::Assign) {
+                    self.advance();
+                    let val = self.parse_expr()?;
+                    Stmt::LaneContextAssign {
+                        key: key_expr,
                         value: val,
                         line: span.line,
                     }
@@ -800,8 +1062,27 @@ impl Parser {
             TokenKind::LBrace => self.parse_hash_expr(),
             TokenKind::Ident(name) => {
                 self.advance();
-                // Check for receiver.method(...) or name(...)
-                if matches!(self.peek(), TokenKind::Dot) {
+                // Check for Module::CONST (e.g. `SharedValues::BUILD_NUMBER`)
+                if matches!(self.peek(), TokenKind::ColonColon) {
+                    self.advance();
+                    let const_name = match self.advance().kind {
+                        TokenKind::Ident(c) => c,
+                        other => {
+                            let s2 = self.current_span();
+                            return Err(FastlaneError::ParseError {
+                                line: s2.line,
+                                column: s2.column,
+                                message: format!(
+                                    "expected constant name after '::', found {other:?}"
+                                ),
+                            });
+                        }
+                    };
+                    Ok(Expr::ConstPath {
+                        module: name,
+                        name: const_name,
+                    })
+                } else if matches!(self.peek(), TokenKind::Dot) {
                     self.advance();
                     let method = match self.advance().kind {
                         TokenKind::Ident(m) => m,
@@ -1157,6 +1438,7 @@ pub(crate) fn static_eval_expr(expr: &Expr) -> Value {
         }
         Expr::EnvVar(k) => Value::String(format!("${{{k}}}")),
         Expr::Ident(id) => Value::String(id.clone()),
+        Expr::ConstPath { name, .. } => Value::String(name.clone()),
         Expr::BinaryOr { left, right } => {
             let lv = static_eval_expr(left);
             if lv.is_truthy() {

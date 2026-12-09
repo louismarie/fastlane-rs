@@ -1,0 +1,17 @@
+{
+  "kind": "cobertura_junit_agg",
+  "junit_xmls": [
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><testsuites><testsuite name=\"UnitTests\"><testcase classname=\"UnitTests\" name=\"testAuth\" time=\"0.01\"/><testcase classname=\"UnitTests\" name=\"testBilling\" time=\"0.02\"><failure message=\"assert failed\">assert failed</failure></testcase></testsuite></testsuites>",
+    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><testsuites><testsuite name=\"IntegrationTests\"><testcase classname=\"IntegrationTests\" name=\"testSync\" time=\"0.05\"/><testcase classname=\"IntegrationTests\" name=\"testOffline\" time=\"0.01\"><skipped/></testcase><testcase classname=\"IntegrationTests\" name=\"testUpload\" time=\"0.04\"/></testsuite></testsuites>"
+  ],
+  "cobertura_xmls": [
+    "<coverage><packages><package name=\"core\"><classes><class name=\"Auth\"><lines><line number=\"1\" hits=\"5\"/><line number=\"2\" hits=\"2\"/><line number=\"3\" hits=\"0\"/></lines></class></classes></package></packages></coverage>",
+    "<coverage><packages><package name=\"net\"><classes><class name=\"Client\"><lines><line number=\"1\" hits=\"1\"/><line number=\"2\" hits=\"1\"/></lines></class></classes></package></packages></coverage>"
+  ],
+  "expected_total_tests": 5,
+  "expected_total_failures": 1,
+  "expected_total_skipped": 1,
+  "expected_lines_covered": 4,
+  "expected_lines_valid": 5,
+  "expected_line_rate_pct_x100": 8000
+}

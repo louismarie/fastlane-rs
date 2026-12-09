@@ -1,0 +1,29 @@
+{
+  "kind": "stateful_testflight_full",
+  "bundle_id": "com.example.ios.resilient",
+  "build_version": "412",
+  "page_size": 2,
+  "beta_groups": [
+    { "id": "grp-ext-1", "name": "Beta Testers", "is_internal": false }
+  ],
+  "seeded_builds": [
+    { "id": "bld-411", "version": "411", "expired": false, "localizations": {} },
+    { "id": "bld-412", "version": "412", "expired": false, "localizations": { "en-US": "Draft" } }
+  ],
+  "transient_faults": [
+    { "method": "GET", "path_contains": "/v1/apps?", "status_code": 429, "retry_after": "0", "remaining": 1 },
+    { "method": "PATCH", "path_contains": "/v1/betaBuildLocalizations/", "status_code": 503, "retry_after": null, "remaining": 1 },
+    { "method": "POST", "path_contains": "/v1/betaAppReviewSubmissions", "status_code": 429, "retry_after": "0", "remaining": 1 }
+  ],
+  "external_groups": ["Beta Testers"],
+  "localized_whats_new": {
+    "en-US": "Resilient retry release"
+  },
+  "distribute_external": true,
+  "expire_previous_builds": true,
+  "expected_assigned_groups": ["grp-ext-1"],
+  "expected_synced_locales": ["en-US"],
+  "expected_expired_builds": ["bld-411"],
+  "expected_pages_fetched": 2,
+  "expected_retries": 3
+}

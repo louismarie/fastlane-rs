@@ -6,6 +6,7 @@ use crate::ast::{
     Appfile, CallExpr, Deliverfile, Expr, Fastfile, Gymfile, HookBlock, LaneDef, Matchfile, Stmt,
     StringPart, Value,
 };
+use crate::build_cmd::{compile_gradle_command, compile_gym_command, compile_scan_command};
 use crate::error::FastlaneError;
 use crate::gradle::{bump_gradle, VersionCodeUpdate};
 use crate::parser::parse_fastfile;
@@ -34,7 +35,9 @@ pub struct LaneSummary {
 #[serde(rename_all = "snake_case")]
 pub enum StepPhase {
     BeforeAll,
+    BeforeEach,
     Lane(String),
+    AfterEach,
     AfterAll,
     Error,
 }
@@ -348,8 +351,50 @@ impl<'a> Runner<'a> {
             locals.insert("options".to_string(), Value::Map(options.clone()));
         }
 
+        // Execute `before_each` hooks (top-level then platform-level) before every lane
+        if let Some(ref hook) = self.fastfile.before_each {
+            if let Err(err) = self.run_hook(hook, StepPhase::BeforeEach, &lane.name, options, None)
+            {
+                self.call_stack.pop();
+                return Err(err);
+            }
+        }
+        if let Some(pblock) = self.fastfile.platforms.get(&self.platform) {
+            if let Some(ref hook) = pblock.before_each {
+                if let Err(err) =
+                    self.run_hook(hook, StepPhase::BeforeEach, &lane.name, options, None)
+                {
+                    self.call_stack.pop();
+                    return Err(err);
+                }
+            }
+        }
+
         let phase = StepPhase::Lane(lane.name.clone());
         let res = self.exec_stmts(&lane.body, &phase, &mut locals);
+
+        // Execute `after_each` hooks (platform-level then top-level) on lane success
+        if res.is_ok() {
+            if let Some(pblock) = self.fastfile.platforms.get(&self.platform) {
+                if let Some(ref hook) = pblock.after_each {
+                    if let Err(err) =
+                        self.run_hook(hook, StepPhase::AfterEach, &lane.name, options, None)
+                    {
+                        self.call_stack.pop();
+                        return Err(err);
+                    }
+                }
+            }
+            if let Some(ref hook) = self.fastfile.after_each {
+                if let Err(err) =
+                    self.run_hook(hook, StepPhase::AfterEach, &lane.name, options, None)
+                {
+                    self.call_stack.pop();
+                    return Err(err);
+                }
+            }
+        }
+
         self.call_stack.pop();
         res
     }
@@ -369,6 +414,11 @@ impl<'a> Runner<'a> {
                 Stmt::EnvAssign { key, value, .. } => {
                     let evaluated = self.eval_expr(value, phase, locals)?;
                     self.env.insert(key.clone(), evaluated.to_display_string());
+                }
+                Stmt::LaneContextAssign { key, value, .. } => {
+                    let k = self.eval_expr(key, phase, locals)?.to_display_string();
+                    let evaluated = self.eval_expr(value, phase, locals)?;
+                    self.lane_context.insert(k, evaluated);
                 }
                 Stmt::Raise { message, .. } => {
                     let msg = self.eval_expr(message, phase, locals)?.to_display_string();
@@ -866,6 +916,10 @@ impl<'a> Runner<'a> {
                                 version_codes,
                                 release_notes,
                                 rollout_fraction: rollout,
+                                in_app_update_priority: kwargs
+                                    .get("in_app_update_priority")
+                                    .and_then(Value::as_i64)
+                                    .and_then(|v| u8::try_from(v).ok()),
                             },
                         })?;
                         detail = Some(format!(
@@ -874,6 +928,77 @@ impl<'a> Runner<'a> {
                             wf.responses.len()
                         ));
                     }
+                }
+            }
+            "build_app" => {
+                if let Ok(cmd) = compile_gym_command(&kwargs) {
+                    let out_dir = kwargs
+                        .get("output_directory")
+                        .and_then(Value::as_str)
+                        .unwrap_or(".");
+                    let out_name = kwargs
+                        .get("output_name")
+                        .or_else(|| kwargs.get("scheme"))
+                        .and_then(Value::as_str)
+                        .unwrap_or("App");
+                    let ipa_name = if out_name.ends_with(".ipa") {
+                        out_name.to_string()
+                    } else {
+                        format!("{out_name}.ipa")
+                    };
+                    let ipa_path = format!("{out_dir}/{ipa_name}");
+                    let dsym_path = format!(
+                        "{out_dir}/{}.app.dSYM.zip",
+                        out_name.trim_end_matches(".ipa")
+                    );
+                    self.lane_context
+                        .insert("IPA_OUTPUT_PATH".to_string(), Value::String(ipa_path));
+                    self.lane_context
+                        .insert("DSYM_OUTPUT_PATH".to_string(), Value::String(dsym_path));
+                    self.lane_context.insert(
+                        "GYM_COMMAND".to_string(),
+                        Value::String(cmd.to_display_command()),
+                    );
+                }
+            }
+            "run_tests" => {
+                if let Ok(cmd) = compile_scan_command(&kwargs) {
+                    self.lane_context.insert(
+                        "SCAN_COMMAND".to_string(),
+                        Value::String(cmd.to_display_command()),
+                    );
+                }
+            }
+            "gradle" => {
+                if let Ok(cmd) = compile_gradle_command(&kwargs) {
+                    let task = kwargs
+                        .get("task")
+                        .and_then(Value::as_str)
+                        .unwrap_or("assemble");
+                    let build_type = kwargs
+                        .get("build_type")
+                        .and_then(Value::as_str)
+                        .unwrap_or("Release")
+                        .to_ascii_lowercase();
+                    if task.starts_with("bundle") {
+                        self.lane_context.insert(
+                            "GRADLE_AAB_OUTPUT_PATH".to_string(),
+                            Value::String(format!(
+                                "app/build/outputs/bundle/{build_type}/app-{build_type}.aab"
+                            )),
+                        );
+                    } else if task.starts_with("assemble") {
+                        self.lane_context.insert(
+                            "GRADLE_APK_OUTPUT_PATH".to_string(),
+                            Value::String(format!(
+                                "app/build/outputs/apk/{build_type}/app-{build_type}.apk"
+                            )),
+                        );
+                    }
+                    self.lane_context.insert(
+                        "GRADLE_COMMAND".to_string(),
+                        Value::String(cmd.to_display_command()),
+                    );
                 }
             }
             "is_ci" => {
@@ -973,6 +1098,13 @@ impl<'a> Runner<'a> {
                     return Ok(val.clone());
                 }
                 Ok(Value::Null)
+            }
+            Expr::ConstPath { module, name } => {
+                if module == "SharedValues" {
+                    Ok(Value::String(name.clone()))
+                } else {
+                    Ok(Value::String(format!("{module}::{name}")))
+                }
             }
             Expr::BinaryOr { left, right } => {
                 let lv = self.eval_expr(left, phase, locals)?;

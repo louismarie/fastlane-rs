@@ -200,6 +200,90 @@
       "category": "stateful-http-upload",
       "description": "Stateful Google Play RS256 OAuth2 -> edits.insert -> binary bundles.upload -> staged rollout tracks.update -> commit",
       "fixture": "fixtures/33_stateful_http_google_play_staged_rollout.json"
+    },
+    {
+      "id": "34_ipa_inspect_bplist00_mobileprovision_macho",
+      "category": "binary-inspector",
+      "description": "Inspect real ZIP .ipa with Apple binary bplist00 Info.plist, CMS mobileprovision, and Fat Mach-O (arm64 + x86_64)",
+      "fixture": "fixtures/34_ipa_inspect_bplist00_mobileprovision_macho.json"
+    },
+    {
+      "id": "35_ipa_inspect_xml_plist_thin_arm64",
+      "category": "binary-inspector",
+      "description": "Inspect real ZIP .ipa with XML Info.plist, App Store mobileprovision, and Thin arm64 Mach-O binary",
+      "fixture": "fixtures/35_ipa_inspect_xml_plist_thin_arm64.json"
+    },
+    {
+      "id": "36_aab_inspect_proto_manifest_signing",
+      "category": "binary-inspector",
+      "description": "Inspect real .aab with protobuf AndroidManifest.xml, BundleConfig.pb, META-INF RSA signing, and native ABIs",
+      "fixture": "fixtures/36_aab_inspect_proto_manifest_signing.json"
+    },
+    {
+      "id": "37_apk_inspect_axml_manifest_v2_signing",
+      "category": "binary-inspector",
+      "description": "Inspect real .apk with binary AXML AndroidManifest.xml, APK Signature Scheme v2 block, and native ABIs",
+      "fixture": "fixtures/37_apk_inspect_axml_manifest_v2_signing.json"
+    },
+    {
+      "id": "38_archive_zip_bomb_and_traversal_rejected",
+      "category": "archive-security",
+      "description": "Reject ZIP path traversal (../), ZIP bomb exceeding uncompressed cap, and corrupt archives with typed errors",
+      "fixture": "fixtures/38_archive_zip_bomb_and_traversal_rejected.json"
+    },
+    {
+      "id": "39_testflight_external_groups_pagination_whatsnew_expire",
+      "category": "stateful-http-upload",
+      "description": "TestFlight full flow: paginated betaGroups/builds (links.next), multi-locale whats_new, distribute_external, expire_previous_builds",
+      "fixture": "fixtures/39_testflight_external_groups_pagination_whatsnew_expire.json"
+    },
+    {
+      "id": "40_testflight_429_retry_after_and_503_recovery",
+      "category": "stateful-http-upload",
+      "description": "TestFlight resilient 429 Retry-After and 503 Service Unavailable backoff + idempotent retry recovery",
+      "fixture": "fixtures/40_testflight_429_retry_after_and_503_recovery.json"
+    },
+    {
+      "id": "41_google_play_track_promotion_and_staged_rollout",
+      "category": "stateful-http-upload",
+      "description": "Google Play track promotion (internal -> beta draft -> production 0.1 -> 0.5 -> 1.0 completed), inAppUpdatePriority, multi-locale notes",
+      "fixture": "fixtures/41_google_play_track_promotion_and_staged_rollout.json"
+    },
+    {
+      "id": "42_google_play_409_and_429_retry_recovery",
+      "category": "stateful-http-upload",
+      "description": "Google Play 429 Retry-After backoff and 409 Conflict idempotent edit reopen & commit recovery",
+      "fixture": "fixtures/42_google_play_409_and_429_retry_recovery.json"
+    },
+    {
+      "id": "43_fastfile_before_each_after_each_shared_values",
+      "category": "fastfile-dsl",
+      "description": "Full Fastfile lifecycle hooks (before_all, before_each, after_each, after_all) and lane_context[SharedValues::*]",
+      "fixture": "fixtures/43_fastfile_before_each_after_each_shared_values.json"
+    },
+    {
+      "id": "44_fastfile_import_confinement_and_cycle_detection",
+      "category": "fastfile-dsl",
+      "description": "Fastfile import() merging with strict root path confinement and circular-import rejection",
+      "fixture": "fixtures/44_fastfile_import_confinement_and_cycle_detection.json"
+    },
+    {
+      "id": "45_build_cmd_gym_scan_xcodebuild_argv",
+      "category": "build-tooling",
+      "description": "Deterministic gym (archive + exportArchive) and scan (XCTest) xcodebuild argv translation",
+      "fixture": "fixtures/45_build_cmd_gym_scan_xcodebuild_argv.json"
+    },
+    {
+      "id": "46_build_cmd_gradle_gradlew_argv",
+      "category": "build-tooling",
+      "description": "Deterministic gradle flavor + build_type + -P/-D properties + flags ./gradlew argv translation",
+      "fixture": "fixtures/46_build_cmd_gradle_gradlew_argv.json"
+    },
+    {
+      "id": "47_cobertura_and_junit_aggregation",
+      "category": "build-log",
+      "description": "Multi-suite JUnit XML and Cobertura XML parsing & deterministic coverage/test aggregation",
+      "fixture": "fixtures/47_cobertura_and_junit_aggregation.json"
     }
   ]
 }

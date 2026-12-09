@@ -1,3 +1,4 @@
+use crate::error::FastlaneError;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -608,4 +609,409 @@ fn xml_escape_text(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
         .replace('>', "&gt;")
+}
+
+// ---------------------------------------------------------------------------
+// JUnit XML Parser & Multi-Suite Aggregator + Cobertura Coverage Aggregator
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct AggregatedTestReport {
+    pub suites: Vec<TestSuiteSummary>,
+    pub total_suites: usize,
+    pub total_tests: usize,
+    pub total_passed: usize,
+    pub total_failures: usize,
+    pub total_skipped: usize,
+    pub pass_rate_pct_x100: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CoberturaPackageSummary {
+    pub name: String,
+    pub lines_covered: usize,
+    pub lines_valid: usize,
+    pub branches_covered: usize,
+    pub branches_valid: usize,
+    pub line_rate_pct_x100: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CoberturaReport {
+    pub lines_covered: usize,
+    pub lines_valid: usize,
+    pub branches_covered: usize,
+    pub branches_valid: usize,
+    pub line_rate_pct_x100: u64,
+    pub branch_rate_pct_x100: u64,
+    pub packages: Vec<CoberturaPackageSummary>,
+}
+
+/// Parse a JUnit XML document (`<testsuites>` / `<testsuite>` / `<testcase>`) into a `BuildLogReport`.
+pub fn parse_junit_xml(xml: &str) -> Result<BuildLogReport, FastlaneError> {
+    if !xml.contains("<testsuite") {
+        return Err(FastlaneError::BuildLogError {
+            message: "JUnit XML missing <testsuite> element".to_string(),
+        });
+    }
+
+    let mut suites_by_name: BTreeMap<String, Vec<TestCaseResult>> = BTreeMap::new();
+    let mut suite_durations: BTreeMap<String, String> = BTreeMap::new();
+    let mut current_suite = "default".to_string();
+
+    let mut pos = 0usize;
+    while let Some(rel_lt) = xml.get(pos..).and_then(|s| s.find('<')) {
+        let start = pos + rel_lt;
+        let Some(rel_gt) = xml.get(start..).and_then(|s| s.find('>')) else {
+            break;
+        };
+        let end = start + rel_gt + 1;
+        let tag = xml.get(start..end).unwrap_or("");
+        pos = end;
+
+        if tag.starts_with("<testsuite ") || tag == "<testsuite>" {
+            if let Some(name) = extract_attr(tag, "name") {
+                current_suite = xml_unescape_basic(&name);
+                suites_by_name.entry(current_suite.clone()).or_default();
+            }
+            if let Some(time) = extract_attr(tag, "time") {
+                suite_durations.insert(current_suite.clone(), time);
+            }
+        } else if tag.starts_with("<testcase ") {
+            let classname = extract_attr(tag, "classname")
+                .map(|s| xml_unescape_basic(&s))
+                .unwrap_or_else(|| current_suite.clone());
+            let name = extract_attr(tag, "name")
+                .map(|s| xml_unescape_basic(&s))
+                .unwrap_or_else(|| "unnamed".to_string());
+            let duration_secs = extract_attr(tag, "time");
+            let self_closing = tag.ends_with("/>");
+
+            let mut status = TestStatus::Passed;
+            let mut failure_message = None;
+
+            if !self_closing {
+                if let Some(close_rel) = xml.get(pos..).and_then(|s| s.find("</testcase>")) {
+                    let inner = xml.get(pos..pos + close_rel).unwrap_or("");
+                    if inner.contains("<skipped") {
+                        status = TestStatus::Skipped;
+                    } else if let Some(fail_idx) =
+                        inner.find("<failure").or_else(|| inner.find("<error"))
+                    {
+                        status = TestStatus::Failed;
+                        let fail_tail = inner.get(fail_idx..).unwrap_or("");
+                        if let Some(gt) = fail_tail.find('>') {
+                            let ftag = fail_tail.get(..=gt).unwrap_or("");
+                            failure_message = extract_attr(ftag, "message")
+                                .map(|s| xml_unescape_basic(&s))
+                                .or_else(|| Some("Test failed".to_string()));
+                        }
+                    }
+                    pos += close_rel + "</testcase>".len();
+                }
+            }
+
+            suites_by_name
+                .entry(current_suite.clone())
+                .or_default()
+                .push(TestCaseResult {
+                    suite: classname,
+                    name,
+                    status,
+                    duration_secs,
+                    failure_message,
+                });
+        }
+    }
+
+    let report = finalize_report(
+        BuildTool::Xcodebuild,
+        None,
+        Vec::new(),
+        Vec::new(),
+        Vec::new(),
+        suites_by_name,
+        suite_durations,
+    );
+    Ok(report)
+}
+
+/// Deterministically aggregate multiple `BuildLogReport` / JUnit reports into a single CI summary.
+pub fn aggregate_junit_reports(reports: &[BuildLogReport]) -> AggregatedTestReport {
+    let mut merged: BTreeMap<String, Vec<TestCaseResult>> = BTreeMap::new();
+    let mut durations: BTreeMap<String, String> = BTreeMap::new();
+
+    for rep in reports {
+        for suite in &rep.test_suites {
+            merged
+                .entry(suite.name.clone())
+                .or_default()
+                .extend(suite.cases.iter().cloned());
+            if let Some(ref d) = suite.duration_secs {
+                durations
+                    .entry(suite.name.clone())
+                    .or_insert_with(|| d.clone());
+            }
+        }
+    }
+
+    let mut suites = Vec::new();
+    let mut total_tests = 0usize;
+    let mut total_failures = 0usize;
+    let mut total_skipped = 0usize;
+
+    for (name, cases) in merged {
+        let tests = cases.len();
+        let failures = cases
+            .iter()
+            .filter(|c| c.status == TestStatus::Failed)
+            .count();
+        let skipped = cases
+            .iter()
+            .filter(|c| c.status == TestStatus::Skipped)
+            .count();
+        total_tests += tests;
+        total_failures += failures;
+        total_skipped += skipped;
+        suites.push(TestSuiteSummary {
+            duration_secs: durations.get(&name).cloned(),
+            name,
+            tests,
+            failures,
+            skipped,
+            cases,
+        });
+    }
+
+    let total_passed = total_tests.saturating_sub(total_failures + total_skipped);
+    let pass_rate_pct_x100 = if total_tests == 0 {
+        10_000
+    } else {
+        ((total_passed as u64) * 10_000) / (total_tests as u64)
+    };
+
+    AggregatedTestReport {
+        total_suites: suites.len(),
+        suites,
+        total_tests,
+        total_passed,
+        total_failures,
+        total_skipped,
+        pass_rate_pct_x100,
+    }
+}
+
+/// Parse a Cobertura XML coverage report (`<coverage ...><packages><package ...><classes><class ...><lines><line .../>`)
+/// into a deterministic summary with line & branch coverage rates.
+pub fn parse_cobertura_xml(xml: &str) -> Result<CoberturaReport, FastlaneError> {
+    let cov_start = xml
+        .find("<coverage")
+        .ok_or_else(|| FastlaneError::BuildLogError {
+            message: "Cobertura XML missing <coverage> root element".to_string(),
+        })?;
+    let cov_tail = xml.get(cov_start..).unwrap_or("");
+    let cov_end = cov_tail
+        .find('>')
+        .ok_or_else(|| FastlaneError::BuildLogError {
+            message: "unterminated <coverage> opening tag".to_string(),
+        })?;
+    let cov_tag = cov_tail.get(..=cov_end).unwrap_or("");
+
+    let root_lines_covered = extract_attr(cov_tag, "lines-covered").and_then(|s| s.parse().ok());
+    let root_lines_valid = extract_attr(cov_tag, "lines-valid").and_then(|s| s.parse().ok());
+    let root_branches_covered =
+        extract_attr(cov_tag, "branches-covered").and_then(|s| s.parse().ok());
+    let root_branches_valid = extract_attr(cov_tag, "branches-valid").and_then(|s| s.parse().ok());
+
+    let mut pkg_stats: BTreeMap<String, (usize, usize, usize, usize)> = BTreeMap::new();
+    let mut current_pkg: Option<String> = None;
+    let mut pos = cov_start + cov_end + 1;
+
+    while let Some(rel_lt) = xml.get(pos..).and_then(|s| s.find('<')) {
+        let start = pos + rel_lt;
+        let Some(rel_gt) = xml.get(start..).and_then(|s| s.find('>')) else {
+            break;
+        };
+        let end = start + rel_gt + 1;
+        let tag = xml.get(start..end).unwrap_or("");
+        pos = end;
+
+        if tag.starts_with("<package ") {
+            let name = extract_attr(tag, "name").unwrap_or_else(|| "default".to_string());
+            pkg_stats.entry(name.clone()).or_insert((0, 0, 0, 0));
+            current_pkg = Some(name);
+        } else if tag.starts_with("</package>") {
+            current_pkg = None;
+        } else if tag.starts_with("<line ") {
+            let pkg_key = current_pkg.clone().unwrap_or_else(|| "default".to_string());
+            let entry = pkg_stats.entry(pkg_key).or_insert((0, 0, 0, 0));
+            let hits = extract_attr(tag, "hits")
+                .and_then(|s| s.parse::<u64>().ok())
+                .unwrap_or(0);
+            entry.1 += 1; // lines_valid
+            if hits > 0 {
+                entry.0 += 1; // lines_covered
+            }
+            if extract_attr(tag, "branch").as_deref() == Some("true") {
+                if let Some(cond) = extract_attr(tag, "condition-coverage") {
+                    if let Some((cov, valid)) = parse_condition_coverage(&cond) {
+                        entry.2 += cov;
+                        entry.3 += valid;
+                    }
+                }
+            }
+        }
+    }
+
+    let mut sum_lc = 0usize;
+    let mut sum_lv = 0usize;
+    let mut sum_bc = 0usize;
+    let mut sum_bv = 0usize;
+    let mut packages = Vec::new();
+
+    for (name, (lc, lv, bc, bv)) in pkg_stats {
+        sum_lc += lc;
+        sum_lv += lv;
+        sum_bc += bc;
+        sum_bv += bv;
+        let rate = if lv == 0 {
+            10_000
+        } else {
+            ((lc as u64) * 10_000) / (lv as u64)
+        };
+        packages.push(CoberturaPackageSummary {
+            name,
+            lines_covered: lc,
+            lines_valid: lv,
+            branches_covered: bc,
+            branches_valid: bv,
+            line_rate_pct_x100: rate,
+        });
+    }
+
+    let lines_covered = root_lines_covered.unwrap_or(sum_lc);
+    let lines_valid = root_lines_valid.unwrap_or(sum_lv);
+    let branches_covered = root_branches_covered.unwrap_or(sum_bc);
+    let branches_valid = root_branches_valid.unwrap_or(sum_bv);
+
+    let line_rate_pct_x100 = if lines_valid == 0 {
+        extract_attr(cov_tag, "line-rate")
+            .and_then(|s| s.parse::<f64>().ok())
+            .map(|r| (r * 10_000.0).round() as u64)
+            .unwrap_or(0)
+    } else {
+        ((lines_covered as u64) * 10_000) / (lines_valid as u64)
+    };
+    let branch_rate_pct_x100 = if branches_valid == 0 {
+        extract_attr(cov_tag, "branch-rate")
+            .and_then(|s| s.parse::<f64>().ok())
+            .map(|r| (r * 10_000.0).round() as u64)
+            .unwrap_or(0)
+    } else {
+        ((branches_covered as u64) * 10_000) / (branches_valid as u64)
+    };
+
+    Ok(CoberturaReport {
+        lines_covered,
+        lines_valid,
+        branches_covered,
+        branches_valid,
+        line_rate_pct_x100,
+        branch_rate_pct_x100,
+        packages,
+    })
+}
+
+/// Deterministically aggregate multiple Cobertura reports (e.g. unit + UI test coverage) into one.
+pub fn aggregate_cobertura_reports(reports: &[CoberturaReport]) -> CoberturaReport {
+    let mut merged_pkgs: BTreeMap<String, (usize, usize, usize, usize)> = BTreeMap::new();
+    let mut lines_covered = 0usize;
+    let mut lines_valid = 0usize;
+    let mut branches_covered = 0usize;
+    let mut branches_valid = 0usize;
+
+    for r in reports {
+        lines_covered += r.lines_covered;
+        lines_valid += r.lines_valid;
+        branches_covered += r.branches_covered;
+        branches_valid += r.branches_valid;
+        for p in &r.packages {
+            let e = merged_pkgs.entry(p.name.clone()).or_insert((0, 0, 0, 0));
+            e.0 += p.lines_covered;
+            e.1 += p.lines_valid;
+            e.2 += p.branches_covered;
+            e.3 += p.branches_valid;
+        }
+    }
+
+    let packages = merged_pkgs
+        .into_iter()
+        .map(|(name, (lc, lv, bc, bv))| CoberturaPackageSummary {
+            name,
+            lines_covered: lc,
+            lines_valid: lv,
+            branches_covered: bc,
+            branches_valid: bv,
+            line_rate_pct_x100: if lv == 0 {
+                10_000
+            } else {
+                ((lc as u64) * 10_000) / (lv as u64)
+            },
+        })
+        .collect();
+
+    let line_rate_pct_x100 = if lines_valid == 0 {
+        0
+    } else {
+        ((lines_covered as u64) * 10_000) / (lines_valid as u64)
+    };
+    let branch_rate_pct_x100 = if branches_valid == 0 {
+        0
+    } else {
+        ((branches_covered as u64) * 10_000) / (branches_valid as u64)
+    };
+
+    CoberturaReport {
+        lines_covered,
+        lines_valid,
+        branches_covered,
+        branches_valid,
+        line_rate_pct_x100,
+        branch_rate_pct_x100,
+        packages,
+    }
+}
+
+fn parse_condition_coverage(raw: &str) -> Option<(usize, usize)> {
+    // Format: `50% (1/2)`
+    let open = raw.find('(')?;
+    let rest = raw.get(open + 1..)?;
+    let close = rest.find(')')?;
+    let frac = rest.get(..close)?;
+    let (cov_s, valid_s) = frac.split_once('/')?;
+    Some((cov_s.trim().parse().ok()?, valid_s.trim().parse().ok()?))
+}
+
+fn extract_attr(tag: &str, name: &str) -> Option<String> {
+    let dq = format!("{name}=\"");
+    if let Some(idx) = tag.find(&dq) {
+        let rest = tag.get(idx + dq.len()..)?;
+        let end = rest.find('"')?;
+        return rest.get(..end).map(String::from);
+    }
+    let sq = format!("{name}='");
+    if let Some(idx) = tag.find(&sq) {
+        let rest = tag.get(idx + sq.len()..)?;
+        let end = rest.find('\'')?;
+        return rest.get(..end).map(String::from);
+    }
+    None
+}
+
+fn xml_unescape_basic(s: &str) -> String {
+    s.replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&quot;", "\"")
+        .replace("&apos;", "'")
+        .replace("&amp;", "&")
 }

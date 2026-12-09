@@ -1,0 +1,17 @@
+{
+  "kind": "ipa_inspect",
+  "app_bundle_name": "RocketApp.app",
+  "encode_as_bplist00": true,
+  "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.rocket</string><key>CFBundleDisplayName</key><string>Rocket</string><key>CFBundleShortVersionString</key><string>4.2.0</string><key>CFBundleVersion</key><string>901</string><key>CFBundleExecutable</key><string>RocketApp</string><key>MinimumOSVersion</key><string>16.0</string><key>UIDeviceFamily</key><array><integer>1</integer><integer>2</integer></array></dict></plist>",
+  "mobileprovision_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>AppIDName</key><string>Rocket App</string><key>ExpirationDate</key><date>2028-06-01T00:00:00Z</date><key>Name</key><string>Rocket Development</string><key>ProvisionedDevices</key><array><string>00008110-0001122334455667</string></array><key>TeamIdentifier</key><array><string>TEAM998877</string></array><key>UUID</key><string>11112222-3333-4444-5555-666677778888</string><key>Entitlements</key><dict><key>application-identifier</key><string>TEAM998877.com.example.rocket</string><key>get-task-allow</key><true/></dict></dict></plist>",
+  "executable_name": "RocketApp",
+  "macho_archs": ["arm64", "x86_64"],
+  "expected_plist_format": "binary",
+  "expected_bundle_id": "com.example.rocket",
+  "expected_short_version": "4.2.0",
+  "expected_build_version": "901",
+  "expected_macho_kind": "fat",
+  "expected_archs": ["arm64", "x86_64"],
+  "expected_team_id": "TEAM998877",
+  "expected_profile_type": "development"
+}

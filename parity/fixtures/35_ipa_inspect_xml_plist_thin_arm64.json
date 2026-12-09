@@ -1,0 +1,17 @@
+{
+  "kind": "ipa_inspect",
+  "app_bundle_name": "ShopApp.app",
+  "encode_as_bplist00": false,
+  "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.shop</string><key>CFBundleName</key><string>ShopApp</string><key>CFBundleShortVersionString</key><string>2.9.1</string><key>CFBundleVersion</key><string>344</string><key>CFBundleExecutable</key><string>ShopApp</string><key>DTPlatformName</key><string>iphoneos</string></dict></plist>",
+  "mobileprovision_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>AppIDName</key><string>Shop AppStore</string><key>ExpirationDate</key><date>2028-12-31T00:00:00Z</date><key>Name</key><string>Shop Distribution</string><key>TeamIdentifier</key><array><string>DIST112233</string></array><key>UUID</key><string>AAAA1111-2222-3333-4444-555566667777</string><key>Entitlements</key><dict><key>application-identifier</key><string>DIST112233.com.example.shop</string><key>beta-reports-active</key><true/><key>get-task-allow</key><false/></dict></dict></plist>",
+  "executable_name": "ShopApp",
+  "macho_archs": ["arm64"],
+  "expected_plist_format": "xml",
+  "expected_bundle_id": "com.example.shop",
+  "expected_short_version": "2.9.1",
+  "expected_build_version": "344",
+  "expected_macho_kind": "thin",
+  "expected_archs": ["arm64"],
+  "expected_team_id": "DIST112233",
+  "expected_profile_type": "app_store"
+}

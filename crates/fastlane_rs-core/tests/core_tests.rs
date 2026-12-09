@@ -1,20 +1,30 @@
 use fastlane_rs_core::{
-    base64_decode, base64_encode, base64url_decode, base64url_encode, bump_gradle, bump_plist,
-    bump_semver, canonical_action_name, decode_jwt, decrypt_match_file_auto,
-    decrypt_openssl_base64, decrypt_openssl_raw, encrypt_openssl_base64_with_salt,
-    encrypt_openssl_raw, encrypt_openssl_raw_with_salt, es256_generate_keypair_pem,
-    es256_public_key_pem_from_private, execute_fastfile, get_plist_string, hmac_sha256, list_lanes,
-    load_android_metadata, load_fastlane_dotenv, load_ios_metadata, parse_appfile,
-    parse_deliverfile, parse_dotenv, parse_fastfile, parse_gradle_log, parse_gradle_version,
-    parse_gymfile, parse_matchfile, parse_mobileprovision, parse_xcodebuild_log, plan_lane,
-    rs256_generate_keypair_pem, rs256_public_key_pem_from_private, sha256, start_stateful_asc_mock,
-    start_stateful_gplay_mock, validate_android_metadata, validate_ios_metadata, verify_es256_jwt,
-    verify_rs256_jwt, wrap_plist_in_cms_envelope, AppStoreConnectClient, AppStoreConnectJwtConfig,
-    BuildNumberUpdate, ChunkedTestFlightUploadParams, ExecutionConfig, FastlaneError,
-    GooglePlayClient, GooglePlayServiceAccountJwt, GoogleServiceAccountJson, MockRouteResponse,
-    OpenSslKdf, PlayBinaryReleaseParams, PlayTrackRelease, PlayUploadParams, PlistValue,
-    ProvisioningProfileType, RecordingMockServer, StepPhase, StepStatus, TestFlightUploadParams,
-    Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate,
+    aggregate_cobertura_reports, aggregate_junit_reports, base64_decode, base64_encode,
+    base64url_decode, base64url_encode, build_macho_fat, build_macho_thin, bump_gradle, bump_plist,
+    bump_semver, canonical_action_name, compile_gradle_command, compile_gym_command,
+    compile_scan_command, decode_jwt, decrypt_match_file_auto, decrypt_openssl_base64,
+    decrypt_openssl_raw, encode_android_axml_manifest, encode_android_proto_manifest,
+    encode_bplist, encode_bundle_config_pb, encrypt_openssl_base64_with_salt, encrypt_openssl_raw,
+    encrypt_openssl_raw_with_salt, es256_generate_keypair_pem, es256_public_key_pem_from_private,
+    execute_fastfile, get_plist_string, hmac_sha256, inspect_android_archive_bytes,
+    inspect_archive_bytes, inspect_ipa_bytes, list_lanes, load_android_metadata,
+    load_fastlane_dotenv, load_ios_metadata, parse_android_axml_manifest,
+    parse_android_proto_manifest, parse_appfile, parse_bplist, parse_cobertura_xml,
+    parse_deliverfile, parse_dotenv, parse_fastfile, parse_fastfile_with_imports, parse_gradle_log,
+    parse_gradle_version, parse_gymfile, parse_junit_xml, parse_matchfile, parse_mobileprovision,
+    parse_xcodebuild_log, plan_lane, rs256_generate_keypair_pem, rs256_public_key_pem_from_private,
+    sha256, start_stateful_asc_mock, start_stateful_asc_mock_with_config,
+    start_stateful_gplay_mock, start_stateful_gplay_mock_with_config, validate_android_metadata,
+    validate_ios_metadata, verify_es256_jwt, verify_rs256_jwt, wrap_plist_in_cms_envelope,
+    AndroidArchiveKind, AndroidManifestFormat, AppStoreConnectClient, AppStoreConnectJwtConfig,
+    AscMockConfig, AscMockSeedBuild, BuildNumberUpdate, ChunkedTestFlightUploadParams,
+    ExecutionConfig, FastlaneError, FullTestFlightReleaseParams, GooglePlayClient,
+    GooglePlayServiceAccountJwt, GoogleServiceAccountJson, GplayMockConfig, MockRouteResponse,
+    OpenSslKdf, ParsedAndroidManifest, PlayBinaryReleaseParams, PlayPromoteTrackParams,
+    PlayStagedRolloutUpdateParams, PlayTrackRelease, PlayUploadParams, PlistFormat, PlistValue,
+    ProvisioningProfileType, RecordingMockServer, RetryPolicy, StepPhase, StepStatus,
+    TestFlightUploadParams, TransientFault, Value, VersionBumpKind, VersionCodeUpdate,
+    VersionUpdate, ZipLimits, ZipWriter, MACHO_CPU_TYPE_ARM64, MACHO_CPU_TYPE_X86_64,
 };
 use proptest::prelude::*;
 use serde_json::json;
@@ -741,6 +751,7 @@ fn live_local_http_mock_server_records_google_play_release_upload() {
                 version_codes: Vec::new(),
                 release_notes: notes,
                 rollout_fraction: None,
+                in_app_update_priority: None,
             },
         })
         .expect("run play workflow");
@@ -1221,6 +1232,7 @@ fn stateful_google_play_binary_release_with_staged_rollout() {
                 version_codes: Vec::new(),
                 release_notes: notes,
                 rollout_fraction: Some("0.25".to_string()),
+                in_app_update_priority: Some(3),
             },
         })
         .expect("binary play release");
@@ -1334,4 +1346,611 @@ proptest! {
         let g = parse_gradle_log(&input);
         let _ = g.to_junit_xml();
     }
+
+    #[test]
+    fn fuzz_bplist00_never_panics_on_corrupt_bytes(
+        suffix in proptest::collection::vec(any::<u8>(), 0..512)
+    ) {
+        let mut data = b"bplist00".to_vec();
+        data.extend_from_slice(&suffix);
+        let _ = parse_bplist(&data);
+    }
+
+    #[test]
+    fn prop_bplist00_roundtrips_structured_dicts(
+        bundle_id in "[a-z]{2,8}\\.[a-z]{2,8}\\.[a-z]{2,8}",
+        version in "[0-9]{1,2}\\.[0-9]{1,2}\\.[0-9]{1,2}",
+        build_num in -100_000i64..100_000i64,
+        flag in any::<bool>(),
+        unicode_name in "[a-zA-Z0-9 éàü日本]{1,24}",
+    ) {
+        let mut dict = BTreeMap::new();
+        dict.insert("CFBundleIdentifier".to_string(), PlistValue::String(bundle_id));
+        dict.insert("CFBundleShortVersionString".to_string(), PlistValue::String(version));
+        dict.insert("CFBundleDisplayName".to_string(), PlistValue::String(unicode_name));
+        dict.insert("BuildInt".to_string(), PlistValue::Integer(build_num));
+        dict.insert("LSRequiresIPhoneOS".to_string(), PlistValue::Bool(flag));
+        dict.insert(
+            "UIDeviceFamily".to_string(),
+            PlistValue::Array(vec![PlistValue::Integer(1), PlistValue::Integer(2)]),
+        );
+        let root = PlistValue::Dict(dict);
+        let encoded = encode_bplist(&root).expect("encode bplist");
+        let decoded = parse_bplist(&encoded).expect("decode bplist");
+        prop_assert_eq!(decoded, root);
+    }
+
+    #[test]
+    fn fuzz_archive_inspector_and_android_manifests_never_panic(
+        data in proptest::collection::vec(any::<u8>(), 0..512)
+    ) {
+        let _ = inspect_archive_bytes(&data, Some("test.ipa"), ZipLimits::default());
+        let _ = inspect_archive_bytes(&data, Some("test.aab"), ZipLimits::default());
+        let _ = inspect_archive_bytes(&data, Some("test.apk"), ZipLimits::default());
+        let _ = parse_android_proto_manifest(&data);
+        let _ = parse_android_axml_manifest(&data);
+    }
+
+    #[test]
+    fn fuzz_match_vault_tampered_ciphertext_never_panics(
+        plaintext in proptest::collection::vec(any::<u8>(), 1..128),
+        flip_idx in 0usize..160,
+        flip_mask in 1u8..=255u8,
+    ) {
+        let kdf = OpenSslKdf::Pbkdf2Sha256 { iterations: 8 };
+        let mut ct = encrypt_openssl_raw_with_salt(&plaintext, "secret-key", [1, 2, 3, 4, 5, 6, 7, 8], kdf)
+            .expect("encrypt");
+        let idx = flip_idx % ct.len();
+        ct[idx] ^= flip_mask;
+        // Must never panic; if header or last block/padding is tampered it errors cleanly
+        let res = decrypt_openssl_raw(&ct, "secret-key", kdf);
+        if idx < 8 {
+            prop_assert!(res.is_err());
+        } else if let Ok((dec, _)) = res {
+            prop_assert_ne!(dec, plaintext);
+        }
+    }
+
+    #[test]
+    fn fuzz_fastfile_imports_never_panic_or_loop_forever(
+        target_a in "[a-zA-Z0-9./_\\-]{0,32}",
+        target_b in "[a-zA-Z0-9./_\\-]{0,32}",
+    ) {
+        let mut files = BTreeMap::new();
+        files.insert("Fastfile".to_string(), format!("import(\"{target_a}\")\nlane :a do\n  sh \"ok\"\nend\n"));
+        files.insert("OtherFastfile".to_string(), format!("import(\"{target_b}\")\nlane :b do\n  sh \"ok\"\nend\n"));
+        let _ = parse_fastfile_with_imports("Fastfile", &files);
+    }
+}
+
+#[test]
+fn inspect_real_ipa_with_bplist00_mobileprovision_and_fat_macho() {
+    let mut plist = BTreeMap::new();
+    plist.insert(
+        "CFBundleIdentifier".to_string(),
+        PlistValue::String("com.example.rocket".to_string()),
+    );
+    plist.insert(
+        "CFBundleDisplayName".to_string(),
+        PlistValue::String("Rocket 🚀".to_string()),
+    );
+    plist.insert(
+        "CFBundleShortVersionString".to_string(),
+        PlistValue::String("4.2.0".to_string()),
+    );
+    plist.insert(
+        "CFBundleVersion".to_string(),
+        PlistValue::String("901".to_string()),
+    );
+    plist.insert(
+        "CFBundleExecutable".to_string(),
+        PlistValue::String("Rocket".to_string()),
+    );
+    plist.insert(
+        "MinimumOSVersion".to_string(),
+        PlistValue::String("16.0".to_string()),
+    );
+    plist.insert(
+        "UIDeviceFamily".to_string(),
+        PlistValue::Array(vec![PlistValue::Integer(1), PlistValue::Integer(2)]),
+    );
+    let bplist_bytes = encode_bplist(&PlistValue::Dict(plist)).expect("encode bplist");
+
+    let prov_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>AppIDName</key><string>Rocket App</string>
+  <key>ExpirationDate</key><date>2028-06-01T00:00:00Z</date>
+  <key>Name</key><string>Rocket AppStore</string>
+  <key>TeamIdentifier</key><array><string>TEAM777777</string></array>
+  <key>UUID</key><string>12345678-AAAA-BBBB-CCCC-1234567890AB</string>
+  <key>Entitlements</key><dict>
+    <key>application-identifier</key><string>TEAM777777.com.example.rocket</string>
+    <key>beta-reports-active</key><true/>
+    <key>get-task-allow</key><false/>
+  </dict>
+</dict></plist>"#;
+    let prov_cms = wrap_plist_in_cms_envelope(prov_xml);
+    let fat_macho = build_macho_fat(&[(MACHO_CPU_TYPE_ARM64, 0), (MACHO_CPU_TYPE_X86_64, 3)]);
+
+    let mut zw = ZipWriter::new();
+    zw.add_deflated("Payload/Rocket.app/Info.plist", &bplist_bytes);
+    zw.add_deflated("Payload/Rocket.app/embedded.mobileprovision", &prov_cms);
+    zw.add_stored("Payload/Rocket.app/Rocket", &fat_macho);
+    let ipa_bytes = zw.finish();
+
+    let report = inspect_ipa_bytes(&ipa_bytes, ZipLimits::default()).expect("inspect ipa");
+    assert_eq!(report.info_plist_format, PlistFormat::Binary);
+    assert_eq!(
+        report.bundle_identifier.as_deref(),
+        Some("com.example.rocket")
+    );
+    assert_eq!(report.bundle_name.as_deref(), Some("Rocket 🚀"));
+    assert_eq!(report.short_version.as_deref(), Some("4.2.0"));
+    assert_eq!(report.build_version.as_deref(), Some("901"));
+    assert_eq!(report.macho_kind.as_deref(), Some("fat"));
+    assert_eq!(report.architectures, vec!["arm64", "x86_64"]);
+    let prof = report.provisioning_profile.expect("profile");
+    assert_eq!(prof.profile_type, ProvisioningProfileType::AppStore);
+    assert_eq!(prof.team_identifier, vec!["TEAM777777"]);
+    assert_eq!(prof.bundle_id.as_deref(), Some("com.example.rocket"));
+}
+
+#[test]
+fn inspect_real_aab_and_apk_and_reject_zip_bomb_and_traversal() {
+    // 1. AAB with protobuf manifest + BundleConfig.pb + META-INF/CERT.RSA
+    let manifest = ParsedAndroidManifest {
+        package_name: Some("com.example.android".to_string()),
+        version_code: Some(420),
+        version_name: Some("4.2.0".to_string()),
+        min_sdk_version: Some(24),
+        target_sdk_version: Some(35),
+    };
+    let proto_manifest = encode_android_proto_manifest(&manifest);
+    let bundle_cfg = encode_bundle_config_pb("1.17.1", &["**.so"]);
+    let mut zw = ZipWriter::new();
+    zw.add_deflated("base/manifest/AndroidManifest.xml", &proto_manifest);
+    zw.add_deflated("BundleConfig.pb", &bundle_cfg);
+    zw.add_stored("META-INF/MANIFEST.MF", b"Manifest-Version: 1.0\n");
+    zw.add_stored("META-INF/CERT.RSA", &[0x30, 0x82, 0x01, 0x00]);
+    zw.add_stored("base/lib/arm64-v8a/libcore.so", b"\x7fELF");
+    let aab_bytes = zw.finish();
+
+    let aab = inspect_android_archive_bytes(&aab_bytes, ZipLimits::default()).expect("inspect aab");
+    assert_eq!(aab.kind, AndroidArchiveKind::Aab);
+    assert_eq!(aab.manifest_format, AndroidManifestFormat::Protobuf);
+    assert_eq!(aab.package_name.as_deref(), Some("com.example.android"));
+    assert_eq!(aab.version_code, Some(420));
+    assert_eq!(aab.version_name.as_deref(), Some("4.2.0"));
+    assert_eq!(aab.min_sdk_version, Some(24));
+    assert_eq!(aab.target_sdk_version, Some(35));
+    assert!(aab.signing.is_signed);
+    assert_eq!(aab.native_abis, vec!["arm64-v8a"]);
+    assert_eq!(
+        aab.bundle_config
+            .as_ref()
+            .and_then(|b| b.bundletool_version.as_deref()),
+        Some("1.17.1")
+    );
+
+    // 2. APK with binary AXML manifest + APK Sig Block v2
+    let axml = encode_android_axml_manifest(&manifest);
+    let mut zw_apk = ZipWriter::new().with_apk_sig_block_v2(true);
+    zw_apk.add_deflated("AndroidManifest.xml", &axml);
+    zw_apk.add_stored("lib/x86_64/libcore.so", b"\x7fELF");
+    let apk_bytes = zw_apk.finish();
+    let apk = inspect_android_archive_bytes(&apk_bytes, ZipLimits::default()).expect("inspect apk");
+    assert_eq!(apk.kind, AndroidArchiveKind::Apk);
+    assert_eq!(apk.manifest_format, AndroidManifestFormat::BinaryAxml);
+    assert_eq!(apk.package_name.as_deref(), Some("com.example.android"));
+    assert_eq!(apk.version_code, Some(420));
+    assert!(apk.signing.is_signed);
+    assert!(apk.signing.has_apk_sig_block_v2);
+
+    // 3. Path traversal rejection
+    let mut zw_trav = ZipWriter::new();
+    zw_trav.add_stored("../../etc/passwd", b"root:x:0:0");
+    let trav_err = inspect_ipa_bytes(&zw_trav.finish(), ZipLimits::default())
+        .expect_err("must reject traversal");
+    assert!(trav_err.to_string().contains("path traversal"));
+
+    // 4. ZIP bomb rejection (highly compressible payload exceeding tight limit)
+    let mut zw_bomb = ZipWriter::new();
+    zw_bomb.add_deflated("Payload/App.app/Info.plist", &vec![b'A'; 512 * 1024]);
+    let tight = ZipLimits {
+        max_total_uncompressed_bytes: 64 * 1024,
+        max_entry_uncompressed_bytes: 64 * 1024,
+        max_entries: 100,
+        max_compression_ratio: 50,
+    };
+    let bomb_err = inspect_ipa_bytes(&zw_bomb.finish(), tight).expect_err("must reject zip bomb");
+    assert!(bomb_err.to_string().contains("ZIP bomb"));
+}
+
+#[test]
+fn full_testflight_release_with_pagination_whatsnew_expire_and_429_503_retry() {
+    let mut seed_locs = BTreeMap::new();
+    seed_locs.insert("en-US".to_string(), "Old notes".to_string());
+
+    let cfg = AscMockConfig {
+        expected_public_key_pem: None,
+        chunk_size: 64,
+        page_size: 1, // Force multi-page links.next pagination!
+        beta_groups: vec![
+            ("grp-internal".to_string(), "Internal QA".to_string(), true),
+            ("grp-ext-1".to_string(), "External Beta".to_string(), false),
+            ("grp-ext-2".to_string(), "VIP Testers".to_string(), false),
+        ],
+        seeded_builds: vec![
+            AscMockSeedBuild {
+                id: "build-old-1".to_string(),
+                version: "98".to_string(),
+                expired: false,
+                localizations: BTreeMap::new(),
+            },
+            AscMockSeedBuild {
+                id: "build-old-2".to_string(),
+                version: "99".to_string(),
+                expired: true,
+                localizations: BTreeMap::new(),
+            },
+            AscMockSeedBuild {
+                id: "build-new-100".to_string(),
+                version: "100".to_string(),
+                expired: false,
+                localizations: seed_locs,
+            },
+        ],
+        transient_faults: vec![
+            TransientFault {
+                method: "GET".to_string(),
+                path_contains: "/betaGroups".to_string(),
+                status_code: 429,
+                retry_after: Some("0".to_string()),
+                remaining: 1,
+            },
+            TransientFault {
+                method: "POST".to_string(),
+                path_contains: "/betaAppReviewSubmissions".to_string(),
+                status_code: 503,
+                retry_after: None,
+                remaining: 1,
+            },
+        ],
+    };
+
+    let server = start_stateful_asc_mock_with_config(cfg).expect("start asc mock");
+    let client =
+        AppStoreConnectClient::new(server.base_url(), "mock-jwt").with_retry_policy(RetryPolicy {
+            max_retries: 3,
+            base_backoff_ms: 1,
+            max_backoff_ms: 10,
+            honor_retry_after: true,
+            retry_statuses: vec![429, 503],
+        });
+
+    let mut whats_new = BTreeMap::new();
+    whats_new.insert("en-US".to_string(), "New features".to_string());
+    whats_new.insert("fr-FR".to_string(), "Nouvelles fonctionnalités".to_string());
+
+    let res = client
+        .run_full_testflight_release(&FullTestFlightReleaseParams {
+            bundle_id: "com.example.app".to_string(),
+            build_version: "100".to_string(),
+            external_groups: vec!["External Beta".to_string(), "VIP Testers".to_string()],
+            localized_whats_new: whats_new,
+            distribute_external: true,
+            expire_previous_builds: true,
+        })
+        .expect("full testflight release");
+
+    let _recorded = server.finish();
+    assert_eq!(res.build_id, "build-new-100");
+    assert_eq!(res.assigned_group_ids, vec!["grp-ext-1", "grp-ext-2"]);
+    assert_eq!(res.synced_locales, vec!["en-US", "fr-FR"]);
+    assert_eq!(res.expired_build_ids, vec!["build-old-1"]);
+    assert!(res.submitted_for_external_review);
+    assert_eq!(res.pages_fetched, 6); // 3 pages betaGroups + 3 pages builds
+    assert_eq!(res.total_retries, 2); // 1x 429 + 1x 503
+}
+
+#[test]
+fn google_play_track_promotion_staged_rollout_and_409_429_recovery() {
+    let mut seeded = BTreeMap::new();
+    seeded.insert(
+        "internal".to_string(),
+        json!({
+            "track": "internal",
+            "releases": [{
+                "name": "5.0.0-rc1",
+                "status": "completed",
+                "versionCodes": ["500"]
+            }]
+        }),
+    );
+
+    let cfg = GplayMockConfig {
+        expected_rsa_public_key_pem: None,
+        starting_version_code: 501,
+        seeded_tracks: seeded,
+        transient_faults: vec![
+            TransientFault {
+                method: "PUT".to_string(),
+                path_contains: "/tracks/production".to_string(),
+                status_code: 429,
+                retry_after: Some("0".to_string()),
+                remaining: 1,
+            },
+            TransientFault {
+                method: "POST".to_string(),
+                path_contains: ":commit".to_string(),
+                status_code: 409,
+                retry_after: None,
+                remaining: 1,
+            },
+        ],
+    };
+
+    let server = start_stateful_gplay_mock_with_config(cfg).expect("start gplay mock");
+    let client =
+        GooglePlayClient::new(server.base_url(), "ya29.token").with_retry_policy(RetryPolicy {
+            max_retries: 3,
+            base_backoff_ms: 1,
+            max_backoff_ms: 10,
+            honor_retry_after: true,
+            retry_statuses: vec![429, 503],
+        });
+
+    let mut notes = BTreeMap::new();
+    notes.insert("en-US".to_string(), "Production release".to_string());
+    notes.insert("fr-FR".to_string(), "Version production".to_string());
+    notes.insert("ja-JP".to_string(), "本番リリース".to_string());
+
+    // 1. Promote internal -> beta (draft)
+    let p1 = client
+        .promote_track(&PlayPromoteTrackParams {
+            package_name: "com.example.app".to_string(),
+            from_track: "internal".to_string(),
+            to_track: "beta".to_string(),
+            release_name: "5.0.0-beta".to_string(),
+            status: "draft".to_string(),
+            version_codes: Vec::new(),
+            rollout_fraction: None,
+            in_app_update_priority: Some(2),
+            release_notes: notes.clone(),
+        })
+        .expect("promote internal -> beta");
+    assert_eq!(p1.final_status, "draft");
+    assert_eq!(p1.conflict_retries, 1); // recovered from injected 409!
+
+    // 2. Promote beta -> production at 10% rollout with priority 4
+    let p2 = client
+        .promote_track(&PlayPromoteTrackParams {
+            package_name: "com.example.app".to_string(),
+            from_track: "beta".to_string(),
+            to_track: "production".to_string(),
+            release_name: "5.0.0".to_string(),
+            status: "inProgress".to_string(),
+            version_codes: Vec::new(),
+            rollout_fraction: Some("0.1".to_string()),
+            in_app_update_priority: Some(4),
+            release_notes: notes.clone(),
+        })
+        .expect("promote beta -> production 0.1");
+    assert_eq!(p2.final_status, "inProgress");
+    assert_eq!(p2.http_retries, 1); // recovered from injected 429!
+
+    // 3. Advance rollout 0.1 -> 0.5 -> 1.0 (completed)
+    let p3 = client
+        .update_staged_rollout(&PlayStagedRolloutUpdateParams {
+            package_name: "com.example.app".to_string(),
+            track: "production".to_string(),
+            new_user_fraction: "0.5".to_string(),
+            release_name: Some("5.0.0".to_string()),
+            in_app_update_priority: Some(4),
+            release_notes: notes.clone(),
+        })
+        .expect("rollout 0.5");
+    assert_eq!(p3.final_status, "inProgress");
+
+    let p4 = client
+        .update_staged_rollout(&PlayStagedRolloutUpdateParams {
+            package_name: "com.example.app".to_string(),
+            track: "production".to_string(),
+            new_user_fraction: "1.0".to_string(),
+            release_name: Some("5.0.0".to_string()),
+            in_app_update_priority: Some(4),
+            release_notes: notes,
+        })
+        .expect("rollout 1.0");
+    assert_eq!(p4.final_status, "completed");
+
+    let _recorded = server.finish();
+}
+
+#[test]
+fn fastfile_before_each_after_each_shared_values_imports_and_build_cmds() {
+    let mut files = BTreeMap::new();
+    files.insert(
+        "SharedFastfile".to_string(),
+        r#"
+platform :ios do
+  private_lane :prep do
+    increment_build_number(build_number: "77")
+  end
+end
+"#
+        .to_string(),
+    );
+    files.insert(
+        "Fastfile".to_string(),
+        r#"
+import("./SharedFastfile")
+default_platform(:ios)
+
+platform :ios do
+  before_each do |lane|
+    UI.message("before #{lane}")
+  end
+
+  lane :beta do
+    prep
+    lane_context[SharedValues::CUSTOM_TAG] = "rc-#{lane_context[SharedValues::BUILD_NUMBER]}"
+    gym(workspace: "App.xcworkspace", scheme: "App", configuration: "Release", clean: true)
+    UI.success("built #{lane_context[SharedValues::IPA_OUTPUT_PATH]}")
+  end
+
+  after_each do |lane|
+    UI.message("after #{lane}")
+  end
+end
+"#
+        .to_string(),
+    );
+
+    let ff = parse_fastfile_with_imports("Fastfile", &files).expect("parse with imports");
+    let trace = execute_fastfile(
+        &ff,
+        Some("ios"),
+        "beta",
+        &ExecutionConfig {
+            dry_run: true,
+            ..ExecutionConfig::default()
+        },
+    )
+    .expect("execute");
+    assert!(trace.succeeded);
+    assert_eq!(
+        trace.lane_context.get("CUSTOM_TAG"),
+        Some(&Value::String("rc-77".to_string()))
+    );
+    assert_eq!(
+        trace.lane_context.get("IPA_OUTPUT_PATH"),
+        Some(&Value::String("./App.ipa".to_string()))
+    );
+    let phases: Vec<StepPhase> = trace.steps.iter().map(|s| s.phase.clone()).collect();
+    assert_eq!(
+        phases,
+        vec![
+            StepPhase::BeforeEach,
+            StepPhase::BeforeEach,
+            StepPhase::Lane("prep".to_string()),
+            StepPhase::AfterEach,
+            StepPhase::Lane("beta".to_string()),
+            StepPhase::Lane("beta".to_string()),
+            StepPhase::AfterEach,
+        ]
+    );
+
+    // Circular import must fail with CyclicImport
+    let mut cycle = BTreeMap::new();
+    cycle.insert("A".to_string(), "import(\"./B\")\n".to_string());
+    cycle.insert("B".to_string(), "import(\"./A\")\n".to_string());
+    assert!(matches!(
+        parse_fastfile_with_imports("A", &cycle),
+        Err(FastlaneError::CyclicImport { .. })
+    ));
+
+    // Path traversal must fail with ImportPathError
+    let mut escape = BTreeMap::new();
+    escape.insert(
+        "Fastfile".to_string(),
+        "import(\"../outside\")\n".to_string(),
+    );
+    assert!(matches!(
+        parse_fastfile_with_imports("Fastfile", &escape),
+        Err(FastlaneError::ImportPathError { .. })
+    ));
+
+    // Build argv compilers
+    let mut gym_kw = BTreeMap::new();
+    gym_kw.insert(
+        "workspace".to_string(),
+        Value::String("App.xcworkspace".to_string()),
+    );
+    gym_kw.insert("scheme".to_string(), Value::String("App".to_string()));
+    gym_kw.insert(
+        "configuration".to_string(),
+        Value::String("Release".to_string()),
+    );
+    gym_kw.insert("clean".to_string(), Value::Bool(true));
+    let gym_cmd = compile_gym_command(&gym_kw).expect("gym cmd");
+    assert_eq!(gym_cmd.program, "xcodebuild");
+    assert!(gym_cmd.args.contains(&"clean".to_string()));
+    assert!(gym_cmd.args.contains(&"archive".to_string()));
+    assert!(gym_cmd.export_args.contains(&"-exportArchive".to_string()));
+
+    let mut scan_kw = BTreeMap::new();
+    scan_kw.insert("scheme".to_string(), Value::String("AppTests".to_string()));
+    scan_kw.insert("code_coverage".to_string(), Value::Bool(true));
+    scan_kw.insert(
+        "devices".to_string(),
+        Value::Array(vec![Value::String("iPhone 15 (17.5)".to_string())]),
+    );
+    let scan_cmd = compile_scan_command(&scan_kw).expect("scan cmd");
+    assert!(scan_cmd
+        .args
+        .contains(&"platform=iOS Simulator,name=iPhone 15,OS=17.5".to_string()));
+    assert!(scan_cmd.args.contains(&"-enableCodeCoverage".to_string()));
+
+    let mut grad_kw = BTreeMap::new();
+    grad_kw.insert("task".to_string(), Value::String("bundle".to_string()));
+    grad_kw.insert("flavor".to_string(), Value::String("staging".to_string()));
+    grad_kw.insert(
+        "build_type".to_string(),
+        Value::String("Release".to_string()),
+    );
+    let grad_cmd = compile_gradle_command(&grad_kw).expect("gradle cmd");
+    assert_eq!(grad_cmd.program, "./gradlew");
+    assert_eq!(grad_cmd.args, vec!["bundleStagingRelease"]);
+
+    // JUnit + Cobertura aggregation
+    let j1 = parse_junit_xml(
+        r#"<testsuites><testsuite name="Unit"><testcase classname="Unit" name="t1"/><testcase classname="Unit" name="t2"><failure message="boom">boom</failure></testcase></testsuite></testsuites>"#,
+    )
+    .expect("j1");
+    let j2 = parse_junit_xml(
+        r#"<testsuites><testsuite name="UI"><testcase classname="UI" name="u1"/><testcase classname="UI" name="u2"><skipped/></testcase></testsuite></testsuites>"#,
+    )
+    .expect("j2");
+    let agg_j = aggregate_junit_reports(&[j1, j2]);
+    assert_eq!(agg_j.total_tests, 4);
+    assert_eq!(agg_j.total_passed, 2);
+    assert_eq!(agg_j.total_failures, 1);
+    assert_eq!(agg_j.total_skipped, 1);
+
+    let c1 = parse_cobertura_xml(
+        r#"<coverage><packages><package name="core"><classes><class name="A"><lines><line number="1" hits="3"/><line number="2" hits="0"/></lines></class></classes></package></packages></coverage>"#,
+    )
+    .expect("c1");
+    let c2 = parse_cobertura_xml(
+        r#"<coverage><packages><package name="core"><classes><class name="B"><lines><line number="1" hits="1"/><line number="2" hits="1"/></lines></class></classes></package></packages></coverage>"#,
+    )
+    .expect("c2");
+    let agg_c = aggregate_cobertura_reports(&[c1, c2]);
+    assert_eq!(agg_c.lines_covered, 3);
+    assert_eq!(agg_c.lines_valid, 4);
+    assert_eq!(agg_c.line_rate_pct_x100, 7500);
+}
+
+#[test]
+fn thin_macho_helper_builds_arm64() {
+    let thin = build_macho_thin(MACHO_CPU_TYPE_ARM64, 0);
+    let mut zw = ZipWriter::new();
+    let mut d = BTreeMap::new();
+    d.insert(
+        "CFBundleIdentifier".to_string(),
+        PlistValue::String("com.a.b".to_string()),
+    );
+    d.insert(
+        "CFBundleExecutable".to_string(),
+        PlistValue::String("App".to_string()),
+    );
+    zw.add_stored(
+        "Payload/App.app/Info.plist",
+        &encode_bplist(&PlistValue::Dict(d)).expect("bp"),
+    );
+    zw.add_stored("Payload/App.app/App", &thin);
+    let rep = inspect_ipa_bytes(&zw.finish(), ZipLimits::default()).expect("inspect");
+    assert_eq!(rep.macho_kind.as_deref(), Some("thin"));
+    assert_eq!(rep.architectures, vec!["arm64"]);
 }

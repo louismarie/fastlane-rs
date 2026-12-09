@@ -1,0 +1,29 @@
+{
+  "kind": "stateful_testflight_full",
+  "bundle_id": "com.example.ios.prod",
+  "build_version": "310",
+  "page_size": 1,
+  "beta_groups": [
+    { "id": "grp-int", "name": "Internal Team", "is_internal": true },
+    { "id": "grp-qa", "name": "External QA", "is_internal": false },
+    { "id": "grp-vip", "name": "VIP Beta", "is_internal": false }
+  ],
+  "seeded_builds": [
+    { "id": "bld-308", "version": "308", "expired": false, "localizations": {} },
+    { "id": "bld-309", "version": "309", "expired": true, "localizations": {} },
+    { "id": "bld-310", "version": "310", "expired": false, "localizations": { "en-US": "Initial draft" } }
+  ],
+  "external_groups": ["External QA", "VIP Beta"],
+  "localized_whats_new": {
+    "en-US": "Faster startup and offline sync",
+    "fr-FR": "Démarrage plus rapide et synchronisation hors ligne",
+    "ja-JP": "起動の高速化とオフライン同期"
+  },
+  "distribute_external": true,
+  "expire_previous_builds": true,
+  "expected_assigned_groups": ["grp-qa", "grp-vip"],
+  "expected_synced_locales": ["en-US", "fr-FR", "ja-JP"],
+  "expected_expired_builds": ["bld-308"],
+  "expected_pages_fetched": 6,
+  "expected_retries": 0
+}
