@@ -1,0 +1,40 @@
+{
+  "kind": "lane_plan",
+  "fastfile": "default_platform(:ios)\n\nplatform :ios do\n  before_all do\n    setup_ci if is_ci\n  end\n\n  lane :release do |options|\n    scheme = options[:scheme] || \"ReleaseApp\"\n    build_app(\n      scheme: scheme,\n      export_options: {\n        method: \"app-store\",\n        provisioningProfiles: {\n          \"com.example.app\" => \"match AppStore #{ENV[\"APP_ID\"]}\"\n        }\n      },\n      xcargs: [\"-allowProvisioningUpdates\", \"DEVELOPMENT_TEAM=#{ENV[\"TEAM_ID\"]}\"]\n    )\n    if options[:upload]\n      upload_to_testflight(app_identifier: ENV[\"APP_ID\"], changelog: \"Build #{ENV[\"CI_BUILD_NUM\"]}\")\n    else\n      UI.message(\"Skipping upload\")\n    end\n  end\nend\n",
+  "platform": "ios",
+  "lane": "release",
+  "env": {
+    "CI": "true",
+    "APP_ID": "com.example.app",
+    "TEAM_ID": "TEAM987654",
+    "CI_BUILD_NUM": "404"
+  },
+  "options": {
+    "upload": true
+  },
+  "expected_steps": [
+    "setup_ci",
+    "build_app",
+    "upload_to_testflight"
+  ],
+  "expected_succeeded": true,
+  "expected_step_kwargs": {
+    "1": {
+      "scheme": "ReleaseApp",
+      "export_options": {
+        "method": "app-store",
+        "provisioningProfiles": {
+          "com.example.app": "match AppStore com.example.app"
+        }
+      },
+      "xcargs": [
+        "-allowProvisioningUpdates",
+        "DEVELOPMENT_TEAM=TEAM987654"
+      ]
+    },
+    "2": {
+      "app_identifier": "com.example.app",
+      "changelog": "Build 404"
+    }
+  }
+}

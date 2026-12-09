@@ -1,0 +1,28 @@
+{
+  "kind": "lane_plan",
+  "fastfile": "default_platform(:ios)\nfastlane_version \"2.222.0\"\n\nplatform :ios do\n  desc \"Run unit tests\"\n  lane :test do\n    scan(scheme: \"App\")\n  end\n\n  private_lane :helper do\n    UI.message(\"helper\")\n  end\nend\n\nplatform :android do\n  desc \"Assemble debug APK\"\n  desc \"For QA engineers\"\n  lane :qa do\n    gradle(task: \"assembleDebug\")\n  end\nend\n",
+  "lane": "test",
+  "expected_platform": "ios",
+  "expected_steps": ["scan"],
+  "expected_canonical_steps": ["run_tests"],
+  "expected_lanes": [
+    {
+      "platform": "ios",
+      "name": "test",
+      "description": "Run unit tests",
+      "is_private": false
+    },
+    {
+      "platform": "ios",
+      "name": "helper",
+      "description": null,
+      "is_private": true
+    },
+    {
+      "platform": "android",
+      "name": "qa",
+      "description": "Assemble debug APK\nFor QA engineers",
+      "is_private": false
+    }
+  ]
+}

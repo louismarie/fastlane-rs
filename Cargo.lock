@@ -215,23 +215,26 @@ dependencies = [
 
 [[package]]
 name = "fastlane_rs-cli"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "clap",
+ "fastlane_rs-core",
+ "serde_json",
 ]
 
 [[package]]
 name = "fastlane_rs-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "proptest",
  "serde",
+ "serde_json",
  "thiserror",
 ]
 
 [[package]]
 name = "fastlane_rs-parity"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "clap",
  "fastlane_rs-core",

@@ -1,0 +1,28 @@
+{
+  "kind": "lane_plan",
+  "fastfile": "platform :android do\n  lane :staged_rollout do |options|\n    ENV[\"PLAY_TRACK\"] = options[:track] || \"production\"\n    increment_version_code(gradle_file_path: \"app/build.gradle.kts\")\n    gradle(task: \"bundle\", build_type: \"Release\", flavor: \"prod\")\n    if ENV[\"PLAY_TRACK\"] == \"production\"\n      supply(track: \"production\", rollout: \"0.25\", release_status: \"inProgress\")\n    else\n      supply(track: ENV[\"PLAY_TRACK\"], release_status: \"completed\")\n    end\n    slack(message: \"Android uploaded\") unless options[:quiet]\n  end\nend\n",
+  "platform": "android",
+  "lane": "staged_rollout",
+  "options": {
+    "quiet": false
+  },
+  "expected_steps": [
+    "increment_version_code",
+    "gradle",
+    "supply",
+    "slack"
+  ],
+  "expected_canonical_steps": [
+    "increment_version_code",
+    "gradle",
+    "upload_to_play_store",
+    "slack"
+  ],
+  "expected_step_kwargs": {
+    "2": {
+      "track": "production",
+      "rollout": "0.25",
+      "release_status": "inProgress"
+    }
+  }
+}

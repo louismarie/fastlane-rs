@@ -1,0 +1,9 @@
+{
+  "kind": "plist_bump",
+  "plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\">\n<dict>\n  <key>CFBundleShortVersionString</key>\n  <string>2.1</string>\n  <key>CFBundleVersion</key>\n  <string>1.4.99</string>\n</dict>\n</plist>\n",
+  "build_number": "increment",
+  "version": "major",
+  "expected_build_number": "1.4.100",
+  "expected_version": "3.0.0",
+  "expected_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\">\n<dict>\n  <key>CFBundleShortVersionString</key>\n  <string>3.0.0</string>\n  <key>CFBundleVersion</key>\n  <string>1.4.100</string>\n</dict>\n</plist>\n"
+}

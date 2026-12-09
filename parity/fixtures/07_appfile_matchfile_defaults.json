@@ -1,0 +1,25 @@
+{
+  "kind": "lane_plan",
+  "appfile": "app_identifier(\"com.example.superapp\")\napple_id(\"release@example.com\")\nteam_id(\"ABCDE12345\")\npackage_name(\"com.example.superapp.android\")\njson_key_file(\"fastlane/play-key.json\")\n",
+  "matchfile": "git_url(\"https://github.com/example/certificates.git\")\nstorage_mode(\"git\")\ntype(\"appstore\")\napp_identifier([\"com.example.superapp\", \"com.example.superapp.ext\"])\nreadonly(true)\n",
+  "fastfile": "default_platform(:ios)\n\nplatform :ios do\n  lane :ship do\n    match\n    gym(scheme: \"SuperApp\")\n    pilot(skip_waiting_for_build_processing: true)\n  end\nend\n",
+  "platform": "ios",
+  "lane": "ship",
+  "expected_steps": [
+    "match",
+    "gym",
+    "pilot"
+  ],
+  "expected_step_kwargs": {
+    "0": {
+      "git_url": "https://github.com/example/certificates.git",
+      "type": "appstore",
+      "readonly": true,
+      "app_identifier": ["com.example.superapp", "com.example.superapp.ext"]
+    },
+    "2": {
+      "app_identifier": "com.example.superapp",
+      "skip_waiting_for_build_processing": true
+    }
+  }
+}

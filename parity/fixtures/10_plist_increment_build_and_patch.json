@@ -1,0 +1,9 @@
+{
+  "kind": "plist_bump",
+  "plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<!-- Keep this comment intact -->\n\t<key>CFBundleIdentifier</key>\n\t<string>com.example.ios</string>\n\t<key>CFBundleShortVersionString</key>\n\t<string>1.4.2</string>\n\t<key>CFBundleVersion</key>\n\t<string>88</string>\n\t<key>NSAppTransportSecurity</key>\n\t<dict>\n\t\t<key>CFBundleVersion</key>\n\t\t<string>999</string>\n\t</dict>\n</dict>\n</plist>\n",
+  "build_number": "increment",
+  "version": "patch",
+  "expected_build_number": "89",
+  "expected_version": "1.4.3",
+  "expected_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n\t<!-- Keep this comment intact -->\n\t<key>CFBundleIdentifier</key>\n\t<string>com.example.ios</string>\n\t<key>CFBundleShortVersionString</key>\n\t<string>1.4.3</string>\n\t<key>CFBundleVersion</key>\n\t<string>89</string>\n\t<key>NSAppTransportSecurity</key>\n\t<dict>\n\t\t<key>CFBundleVersion</key>\n\t\t<string>999</string>\n\t</dict>\n</dict>\n</plist>\n"
+}

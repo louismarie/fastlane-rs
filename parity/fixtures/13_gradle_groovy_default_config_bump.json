@@ -1,0 +1,10 @@
+{
+  "kind": "gradle_bump",
+  "gradle_src": "plugins {\n    id 'com.android.application'\n}\n\nandroid {\n    compileSdk 34\n    // versionCode 999\n    /* versionName \"9.9.9\" */\n    defaultConfig {\n        applicationId \"com.example.android\"\n        versionCode 42\n        versionName \"1.2.3\"\n    }\n    productFlavors {\n        staging {\n            versionCode 1\n            versionName \"0.1.0\"\n        }\n    }\n}\n",
+  "version_code": "increment",
+  "version_name": "patch",
+  "expected_is_kotlin_dsl": false,
+  "expected_version_code": 43,
+  "expected_version_name": "1.2.4",
+  "expected_gradle": "plugins {\n    id 'com.android.application'\n}\n\nandroid {\n    compileSdk 34\n    // versionCode 999\n    /* versionName \"9.9.9\" */\n    defaultConfig {\n        applicationId \"com.example.android\"\n        versionCode 43\n        versionName \"1.2.4\"\n    }\n    productFlavors {\n        staging {\n            versionCode 1\n            versionName \"0.1.0\"\n        }\n    }\n}\n"
+}

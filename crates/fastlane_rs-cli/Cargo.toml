@@ -11,3 +11,5 @@ path = "src/main.rs"
 
 [dependencies]
 clap.workspace = true
+fastlane_rs-core = { path = "../fastlane_rs-core" }
+serde_json.workspace = true

@@ -1,0 +1,109 @@
+{
+  "kind": "http_mock_testflight",
+  "fastfile": "platform :ios do\n  lane :beta do\n    upload_to_testflight(\n      app_identifier: \"com.example.ios\",\n      build_number: \"43\",\n      groups: [\"grp-beta-testers\"],\n      changelog: \"Performance improvements and crash fixes\",\n      distribute_external: true\n    )\n  end\nend\n",
+  "platform": "ios",
+  "lane": "beta",
+  "env": {
+    "ASC_KEY_ID": "2X9R4HXF34",
+    "ASC_ISSUER_ID": "57246542-96fe-1a63-e053-0824d011072a"
+  },
+  "mock_routes": [
+    {
+      "method": "GET",
+      "path": "/v1/apps?filter[bundleId]=com.example.ios",
+      "status": 200,
+      "response": { "data": [{ "id": "app-9001", "type": "apps" }] }
+    },
+    {
+      "method": "GET",
+      "path": "/v1/builds?filter[app]=app-9001&filter[version]=43",
+      "status": 200,
+      "response": {
+        "data": [{
+          "id": "bld-43",
+          "type": "builds",
+          "relationships": {
+            "betaBuildLocalizations": {
+              "data": [{ "id": "loc-en-US", "type": "betaBuildLocalizations" }]
+            }
+          }
+        }]
+      }
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/betaBuildLocalizations/loc-en-US",
+      "status": 200,
+      "response": { "data": { "id": "loc-en-US", "type": "betaBuildLocalizations" } }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/betaGroups/grp-beta-testers/relationships/builds",
+      "status": 204,
+      "response": {}
+    },
+    {
+      "method": "POST",
+      "path": "/v1/betaAppReviewSubmissions",
+      "status": 201,
+      "response": { "data": { "id": "sub-77", "type": "betaAppReviewSubmissions" } }
+    }
+  ],
+  "expected_requests": [
+    {
+      "method": "GET",
+      "path": "/v1/apps?filter[bundleId]=com.example.ios",
+      "auth_prefix": "Bearer "
+    },
+    {
+      "method": "GET",
+      "path": "/v1/builds?filter[app]=app-9001&filter[version]=43",
+      "auth_prefix": "Bearer "
+    },
+    {
+      "method": "PATCH",
+      "path": "/v1/betaBuildLocalizations/loc-en-US",
+      "auth_prefix": "Bearer ",
+      "json_body": {
+        "data": {
+          "attributes": {
+            "whatsNew": "Performance improvements and crash fixes"
+          },
+          "id": "loc-en-US",
+          "type": "betaBuildLocalizations"
+        }
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/betaGroups/grp-beta-testers/relationships/builds",
+      "auth_prefix": "Bearer ",
+      "json_body": {
+        "data": [
+          {
+            "id": "bld-43",
+            "type": "builds"
+          }
+        ]
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/v1/betaAppReviewSubmissions",
+      "auth_prefix": "Bearer ",
+      "json_body": {
+        "data": {
+          "relationships": {
+            "build": {
+              "data": {
+                "id": "bld-43",
+                "type": "builds"
+              }
+            }
+          },
+          "type": "betaAppReviewSubmissions"
+        }
+      }
+    }
+  ]
+}

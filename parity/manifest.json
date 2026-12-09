@@ -5,13 +5,105 @@
   "cases": [
     {
       "id": "01_ios_beta_lane",
-      "description": "iOS lane with before_all, increment_build_number, gym, pilot",
+      "category": "fastfile-dsl",
+      "description": "iOS lane with before_all, increment_build_number, build_app, upload_to_testflight",
       "fixture": "fixtures/01_ios_beta_lane.json"
     },
     {
       "id": "02_android_release_lane",
+      "category": "fastfile-dsl",
       "description": "Android lane with gradle and upload_to_play_store",
       "fixture": "fixtures/02_android_release_lane.json"
+    },
+    {
+      "id": "03_ios_multi_lane_private_hooks",
+      "category": "fastfile-dsl",
+      "description": "iOS before_all, private_lane delegation, gym/pilot/match aliases, and after_all",
+      "fixture": "fixtures/03_ios_multi_lane_private_hooks.json"
+    },
+    {
+      "id": "04_env_interpolation_and_options",
+      "category": "fastfile-dsl",
+      "description": "ENV interpolation, lane options fallback, conditionals, nested hashes, and arrays",
+      "fixture": "fixtures/04_env_interpolation_and_options.json"
+    },
+    {
+      "id": "05_error_handler_recovery",
+      "category": "execution-engine",
+      "description": "UI.user_error! triggers error hook and skips after_all",
+      "fixture": "fixtures/05_error_handler_recovery.json"
+    },
+    {
+      "id": "06_private_lane_direct_call_rejected",
+      "category": "execution-engine",
+      "description": "Direct invocation of private_lane is rejected",
+      "fixture": "fixtures/06_private_lane_direct_call_rejected.json"
+    },
+    {
+      "id": "07_appfile_matchfile_defaults",
+      "category": "config-files",
+      "description": "Appfile and Matchfile defaults merge into match and pilot actions",
+      "fixture": "fixtures/07_appfile_matchfile_defaults.json"
+    },
+    {
+      "id": "08_default_platform_and_lanes_list",
+      "category": "fastfile-dsl",
+      "description": "default_platform resolution and multi-platform lane inventory with desc",
+      "fixture": "fixtures/08_default_platform_and_lanes_list.json"
+    },
+    {
+      "id": "09_android_flavors_and_env_assign",
+      "category": "fastfile-dsl",
+      "description": "Android ENV assignment, increment_version_code, gradle flavors, and staged supply rollout",
+      "fixture": "fixtures/09_android_flavors_and_env_assign.json"
+    },
+    {
+      "id": "10_plist_increment_build_and_patch",
+      "category": "plist-mutation",
+      "description": "Surgical Info.plist CFBundleVersion increment and patch bump ignoring nested dicts",
+      "fixture": "fixtures/10_plist_increment_build_and_patch.json"
+    },
+    {
+      "id": "11_plist_explicit_version_and_xml_escape",
+      "category": "plist-mutation",
+      "description": "Info.plist explicit version & build set with XML entity escaping",
+      "fixture": "fixtures/11_plist_explicit_version_and_xml_escape.json"
+    },
+    {
+      "id": "12_plist_major_bump_two_part_version",
+      "category": "plist-mutation",
+      "description": "Info.plist major bump on two-part semver and dotted build number increment",
+      "fixture": "fixtures/12_plist_major_bump_two_part_version.json"
+    },
+    {
+      "id": "13_gradle_groovy_default_config_bump",
+      "category": "gradle-mutation",
+      "description": "Surgical Groovy build.gradle defaultConfig versionCode & versionName bump ignoring comments and flavors",
+      "fixture": "fixtures/13_gradle_groovy_default_config_bump.json"
+    },
+    {
+      "id": "14_gradle_kotlin_dsl_bump",
+      "category": "gradle-mutation",
+      "description": "Surgical Kotlin DSL build.gradle.kts versionCode & minor versionName bump",
+      "fixture": "fixtures/14_gradle_kotlin_dsl_bump.json"
+    },
+    {
+      "id": "15_asc_jwt_es256_claims_parity",
+      "category": "protocol-auth",
+      "description": "App Store Connect JWT ES256 header, claims, 64-byte signature, and 20-minute TTL cap",
+      "fixture": "fixtures/15_asc_jwt_es256_claims_parity.json"
+    },
+    {
+      "id": "16_http_mock_testflight_upload",
+      "category": "http-mock-oracle",
+      "description": "Live local TCP/HTTP mock server recording exact App Store Connect TestFlight upload API calls",
+      "fixture": "fixtures/16_http_mock_testflight_upload.json"
+    },
+    {
+      "id": "17_http_mock_google_play_upload",
+      "category": "http-mock-oracle",
+      "description": "Live local TCP/HTTP mock server recording exact Google Play Developer API v3 edit/upload/track/commit calls",
+      "fixture": "fixtures/17_http_mock_google_play_upload.json"
     }
   ]
 }

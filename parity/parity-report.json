@@ -1,24 +1,147 @@
 {
   "repo": "fastlane-rs",
   "upstream": "fastlane/fastlane (Ruby)",
-  "passed": 2,
-  "total": 2,
+  "passed": 17,
+  "total": 17,
   "pass_rate_pct": 100.0,
+  "total_elapsed_us": 17293,
   "live_oracle": false,
   "cases": [
     {
       "id": "01_ios_beta_lane",
-      "description": "iOS lane with before_all, increment_build_number, gym, pilot",
+      "category": "fastfile-dsl",
+      "description": "iOS lane with before_all, increment_build_number, build_app, upload_to_testflight",
       "passed": true,
-      "elapsed_us": 34,
+      "elapsed_us": 296,
       "detail": "steps=[\"ensure_git_status_clean\", \"increment_build_number\", \"build_app\", \"upload_to_testflight\"]"
     },
     {
       "id": "02_android_release_lane",
+      "category": "fastfile-dsl",
       "description": "Android lane with gradle and upload_to_play_store",
       "passed": true,
-      "elapsed_us": 12,
+      "elapsed_us": 98,
       "detail": "steps=[\"gradle\", \"upload_to_play_store\"]"
+    },
+    {
+      "id": "03_ios_multi_lane_private_hooks",
+      "category": "fastfile-dsl",
+      "description": "iOS before_all, private_lane delegation, gym/pilot/match aliases, and after_all",
+      "passed": true,
+      "elapsed_us": 1027,
+      "detail": "steps=[\"ensure_git_status_clean\", \"cocoapods\", \"match\", \"increment_build_number\", \"gym\", \"pilot\", \"slack\"]"
+    },
+    {
+      "id": "04_env_interpolation_and_options",
+      "category": "fastfile-dsl",
+      "description": "ENV interpolation, lane options fallback, conditionals, nested hashes, and arrays",
+      "passed": true,
+      "elapsed_us": 421,
+      "detail": "steps=[\"setup_ci\", \"build_app\", \"upload_to_testflight\"]"
+    },
+    {
+      "id": "05_error_handler_recovery",
+      "category": "execution-engine",
+      "description": "UI.user_error! triggers error hook and skips after_all",
+      "passed": true,
+      "elapsed_us": 205,
+      "detail": "steps=[\"ensure_git_status_clean\", \"match\", \"UI.user_error!\", \"slack\"]"
+    },
+    {
+      "id": "06_private_lane_direct_call_rejected",
+      "category": "execution-engine",
+      "description": "Direct invocation of private_lane is rejected",
+      "passed": true,
+      "elapsed_us": 44,
+      "detail": "rejected direct private_lane invocation"
+    },
+    {
+      "id": "07_appfile_matchfile_defaults",
+      "category": "config-files",
+      "description": "Appfile and Matchfile defaults merge into match and pilot actions",
+      "passed": true,
+      "elapsed_us": 282,
+      "detail": "steps=[\"match\", \"gym\", \"pilot\"]"
+    },
+    {
+      "id": "08_default_platform_and_lanes_list",
+      "category": "fastfile-dsl",
+      "description": "default_platform resolution and multi-platform lane inventory with desc",
+      "passed": true,
+      "elapsed_us": 226,
+      "detail": "steps=[\"scan\"]"
+    },
+    {
+      "id": "09_android_flavors_and_env_assign",
+      "category": "fastfile-dsl",
+      "description": "Android ENV assignment, increment_version_code, gradle flavors, and staged supply rollout",
+      "passed": true,
+      "elapsed_us": 3046,
+      "detail": "steps=[\"increment_version_code\", \"gradle\", \"supply\", \"slack\"]"
+    },
+    {
+      "id": "10_plist_increment_build_and_patch",
+      "category": "plist-mutation",
+      "description": "Surgical Info.plist CFBundleVersion increment and patch bump ignoring nested dicts",
+      "passed": true,
+      "elapsed_us": 157,
+      "detail": "build=Some(\"88\")->Some(\"89\"), version=Some(\"1.4.2\")->Some(\"1.4.3\")"
+    },
+    {
+      "id": "11_plist_explicit_version_and_xml_escape",
+      "category": "plist-mutation",
+      "description": "Info.plist explicit version & build set with XML entity escaping",
+      "passed": true,
+      "elapsed_us": 53,
+      "detail": "build=Some(\"100\")->Some(\"205\"), version=Some(\"2.0.0\")->Some(\"2.1.0-rc&1\")"
+    },
+    {
+      "id": "12_plist_major_bump_two_part_version",
+      "category": "plist-mutation",
+      "description": "Info.plist major bump on two-part semver and dotted build number increment",
+      "passed": true,
+      "elapsed_us": 61,
+      "detail": "build=Some(\"1.4.99\")->Some(\"1.4.100\"), version=Some(\"2.1\")->Some(\"3.0.0\")"
+    },
+    {
+      "id": "13_gradle_groovy_default_config_bump",
+      "category": "gradle-mutation",
+      "description": "Surgical Groovy build.gradle defaultConfig versionCode & versionName bump ignoring comments and flavors",
+      "passed": true,
+      "elapsed_us": 76,
+      "detail": "kts=false, code=Some(42)->Some(43), name=Some(\"1.2.3\")->Some(\"1.2.4\")"
+    },
+    {
+      "id": "14_gradle_kotlin_dsl_bump",
+      "category": "gradle-mutation",
+      "description": "Surgical Kotlin DSL build.gradle.kts versionCode & minor versionName bump",
+      "passed": true,
+      "elapsed_us": 32,
+      "detail": "kts=true, code=Some(100)->Some(250), name=Some(\"2.4.0\")->Some(\"2.5.0\")"
+    },
+    {
+      "id": "15_asc_jwt_es256_claims_parity",
+      "category": "protocol-auth",
+      "description": "App Store Connect JWT ES256 header, claims, 64-byte signature, and 20-minute TTL cap",
+      "passed": true,
+      "elapsed_us": 436,
+      "detail": "alg=ES256, kid=2X9R4HXF34, aud=appstoreconnect-v1, sig_len=64"
+    },
+    {
+      "id": "16_http_mock_testflight_upload",
+      "category": "http-mock-oracle",
+      "description": "Live local TCP/HTTP mock server recording exact App Store Connect TestFlight upload API calls",
+      "passed": true,
+      "elapsed_us": 6654,
+      "detail": "5 HTTP calls verified: [GET /v1/apps?filter[bundleId]=com.example.ios, GET /v1/builds?filter[app]=app-9001&filter[version]=43, PATCH /v1/betaBuildLocalizations/loc-en-US, POST /v1/betaGroups/grp-beta-testers/relationships/builds, POST /v1/betaAppReviewSubmissions]"
+    },
+    {
+      "id": "17_http_mock_google_play_upload",
+      "category": "http-mock-oracle",
+      "description": "Live local TCP/HTTP mock server recording exact Google Play Developer API v3 edit/upload/track/commit calls",
+      "passed": true,
+      "elapsed_us": 4179,
+      "detail": "4 HTTP calls verified: [POST /androidpublisher/v3/applications/com.example.android/edits, POST /upload/androidpublisher/v3/applications/com.example.android/edits/edit-500/bundles?uploadType=media, PUT /androidpublisher/v3/applications/com.example.android/edits/edit-500/tracks/production, POST /androidpublisher/v3/applications/com.example.android/edits/edit-500:commit]"
     }
   ]
 }

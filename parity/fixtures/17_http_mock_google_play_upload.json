@@ -1,0 +1,79 @@
+{
+  "kind": "http_mock_google_play",
+  "fastfile": "platform :android do\n  lane :deploy do\n    upload_to_play_store(\n      package_name: \"com.example.android\",\n      track: \"production\",\n      aab: \"app/build/outputs/bundle/release/app-release.aab\",\n      version_name: \"2.5.0\",\n      release_status: \"inProgress\",\n      rollout: \"0.2\",\n      changelog: \"Faster startup and bug fixes\"\n    )\n  end\nend\n",
+  "platform": "android",
+  "lane": "deploy",
+  "env": {
+    "GPLAY_ACCESS_TOKEN": "ya29.parity-access-token"
+  },
+  "mock_routes": [
+    {
+      "method": "POST",
+      "path": "/androidpublisher/v3/applications/com.example.android/edits",
+      "status": 200,
+      "response": { "id": "edit-500" }
+    },
+    {
+      "method": "POST",
+      "path": "/upload/androidpublisher/v3/applications/com.example.android/edits/edit-500/bundles?uploadType=media",
+      "status": 200,
+      "response": { "versionCode": 250 }
+    },
+    {
+      "method": "PUT",
+      "path": "/androidpublisher/v3/applications/com.example.android/edits/edit-500/tracks/production",
+      "status": 200,
+      "response": { "track": "production" }
+    },
+    {
+      "method": "POST",
+      "path": "/androidpublisher/v3/applications/com.example.android/edits/edit-500:commit",
+      "status": 200,
+      "response": { "id": "edit-500" }
+    }
+  ],
+  "expected_requests": [
+    {
+      "method": "POST",
+      "path": "/androidpublisher/v3/applications/com.example.android/edits",
+      "auth_prefix": "Bearer ya29.parity-access-token",
+      "json_body": {}
+    },
+    {
+      "method": "POST",
+      "path": "/upload/androidpublisher/v3/applications/com.example.android/edits/edit-500/bundles?uploadType=media",
+      "auth_prefix": "Bearer ya29.parity-access-token",
+      "json_body": {
+        "artifactPath": "app/build/outputs/bundle/release/app-release.aab",
+        "format": "aab"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/androidpublisher/v3/applications/com.example.android/edits/edit-500/tracks/production",
+      "auth_prefix": "Bearer ya29.parity-access-token",
+      "json_body": {
+        "releases": [
+          {
+            "name": "2.5.0",
+            "releaseNotes": [
+              {
+                "language": "en-US",
+                "text": "Faster startup and bug fixes"
+              }
+            ],
+            "status": "inProgress",
+            "userFraction": 0.2,
+            "versionCodes": ["250"]
+          }
+        ],
+        "track": "production"
+      }
+    },
+    {
+      "method": "POST",
+      "path": "/androidpublisher/v3/applications/com.example.android/edits/edit-500:commit",
+      "auth_prefix": "Bearer ya29.parity-access-token"
+    }
+  ]
+}

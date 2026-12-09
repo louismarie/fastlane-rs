@@ -1,0 +1,48 @@
+use thiserror::Error;
+
+#[derive(Debug, Error)]
+pub enum FastlaneError {
+    #[error("lex error at {line}:{column}: {message}")]
+    LexError {
+        line: usize,
+        column: usize,
+        message: String,
+    },
+
+    #[error("parse error at {line}:{column}: {message}")]
+    ParseError {
+        line: usize,
+        column: usize,
+        message: String,
+    },
+
+    #[error("lane not found: {platform}:{lane}")]
+    LaneNotFound { platform: String, lane: String },
+
+    #[error("cannot invoke private lane directly: {platform}:{lane}")]
+    PrivateLaneDirectInvocation { platform: String, lane: String },
+
+    #[error("cyclic lane invocation detected: {}", stack.join(" -> "))]
+    CyclicLaneCall { stack: Vec<String> },
+
+    #[error("action `{action}` failed: {message}")]
+    ActionFailed { action: String, message: String },
+
+    #[error("plist error: {message}")]
+    PlistError { message: String },
+
+    #[error("gradle error: {message}")]
+    GradleError { message: String },
+
+    #[error("api error: {message}")]
+    ApiError { message: String },
+
+    #[error("http error: {message}")]
+    HttpError { message: String },
+
+    #[error("i/o error: {0}")]
+    IoError(#[from] std::io::Error),
+
+    #[error("json error: {0}")]
+    JsonError(#[from] serde_json::Error),
+}

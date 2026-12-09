@@ -1,0 +1,25 @@
+{
+  "kind": "lane_plan",
+  "fastfile": "platform :ios do\n  before_all do\n    ensure_git_status_clean\n  end\n\n  lane :failing_release do\n    match(type: \"appstore\")\n    UI.user_error!(\"Provisioning profile expired\")\n    build_app(scheme: \"NeverRuns\")\n  end\n\n  after_all do |lane|\n    slack(message: \"Should never execute\")\n  end\n\n  error do |lane, exception|\n    slack(message: \"Lane #{lane} failed: #{exception}\", success: false)\n  end\nend\n",
+  "platform": "ios",
+  "lane": "failing_release",
+  "expected_steps": [
+    "ensure_git_status_clean",
+    "match",
+    "UI.user_error!",
+    "slack"
+  ],
+  "expected_phases": [
+    "before_all",
+    "lane:failing_release",
+    "lane:failing_release",
+    "error"
+  ],
+  "expected_succeeded": false,
+  "expected_error_handler_ran": true,
+  "expected_step_kwargs": {
+    "3": {
+      "success": false
+    }
+  }
+}

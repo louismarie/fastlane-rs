@@ -1,0 +1,7 @@
+{
+  "kind": "lane_plan",
+  "fastfile": "platform :ios do\n  private_lane :internal_sign do\n    match(type: \"development\")\n  end\nend\n",
+  "platform": "ios",
+  "lane": "internal_sign",
+  "expected_error": "PrivateLaneDirectInvocation"
+}
