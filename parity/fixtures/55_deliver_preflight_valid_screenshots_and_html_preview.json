@@ -1,0 +1,45 @@
+{
+  "kind": "deliver_preflight",
+  "platform": "ios",
+  "metadata_files": {
+    "copyright.txt": "2026 Example Labs Inc.",
+    "en-US/name.txt": "FastApp Pro",
+    "en-US/subtitle.txt": "Ship mobile builds fast",
+    "en-US/keywords.txt": "ci,cd,ios,swift,release",
+    "en-US/description.txt": "FastApp Pro automates iOS releases cleanly.",
+    "en-US/release_notes.txt": "Added dark mode and faster sync.",
+    "en-US/support_url.txt": "https://example.com/support",
+    "en-US/privacy_url.txt": "https://example.com/privacy"
+  },
+  "screenshots": [
+    {
+      "path": "en-US/1_iphone67.png",
+      "format": "png",
+      "width": 1290,
+      "height": 2796,
+      "color_type": 2,
+      "with_trns": false
+    },
+    {
+      "path": "en-US/2_ipad129.jpg",
+      "format": "jpeg",
+      "width": 2048,
+      "height": 2732,
+      "progressive": false
+    }
+  ],
+  "expected_valid": true,
+  "expected_metadata_errors": 0,
+  "expected_screenshot_errors": 0,
+  "expected_slots": {
+    "en-US/1_iphone67.png": "APP_IPHONE_67",
+    "en-US/2_ipad129.jpg": "APP_IPAD_PRO_3GEN_129"
+  },
+  "expected_html_contains": [
+    "<!DOCTYPE html>",
+    "[PASS]",
+    "FastApp Pro",
+    "APP_IPHONE_67",
+    "APP_IPAD_PRO_3GEN_129"
+  ]
+}

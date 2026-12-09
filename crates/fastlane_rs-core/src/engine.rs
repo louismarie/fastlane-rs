@@ -7,10 +7,19 @@ use crate::ast::{
     StringPart, Value,
 };
 use crate::build_cmd::{compile_gradle_command, compile_gym_command, compile_scan_command};
+use crate::ci_helpers::{
+    changelog_from_git_repo, format_changelog_from_commits, is_ci_env, send_slack_notification,
+    ChangelogOptions, GitCommit, MergeCommitFiltering, SlackNotificationParams,
+};
 use crate::error::FastlaneError;
 use crate::gradle::{bump_gradle, VersionCodeUpdate};
 use crate::parser::parse_fastfile;
+use crate::pbxproj::{
+    increment_pbxproj_build_number, increment_pbxproj_version_number,
+    update_pbxproj_app_identifier, update_pbxproj_code_signing, CodeSigningUpdate, PbxFilter,
+};
 use crate::plist::{bump_plist, BuildNumberUpdate, VersionBumpKind, VersionUpdate};
+use crate::redact::{is_sensitive_key, SecretRedactor};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs;
@@ -73,6 +82,8 @@ pub struct ExecutionTrace {
     pub error_handler_ran: bool,
     pub steps: Vec<TraceStep>,
     pub lane_context: BTreeMap<String, Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub return_value: Option<Value>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -184,6 +195,7 @@ pub fn execute_fastfile(
         platform: resolved_platform.clone(),
         config,
         env: config.env.clone(),
+        redactor: SecretRedactor::from_env_map(&config.env),
         lane_context: BTreeMap::new(),
         steps: Vec::new(),
         call_stack: Vec::new(),
@@ -199,13 +211,14 @@ pub fn execute_fastfile(
     );
 
     let mut run_error: Option<String> = None;
+    let mut lane_return_value: Option<Value> = None;
 
     // 1. before_all (top-level then platform-level)
     if let Some(ref hook) = fastfile.before_all {
         if let Err(err) =
             runner.run_hook(hook, StepPhase::BeforeAll, lane_name, &config.options, None)
         {
-            run_error = Some(err.to_string());
+            run_error = Some(runner.redactor.redact_str(&err.to_string()));
         }
     }
     if run_error.is_none() {
@@ -214,7 +227,7 @@ pub fn execute_fastfile(
                 if let Err(err) =
                     runner.run_hook(hook, StepPhase::BeforeAll, lane_name, &config.options, None)
                 {
-                    run_error = Some(err.to_string());
+                    run_error = Some(runner.redactor.redact_str(&err.to_string()));
                 }
             }
         }
@@ -222,8 +235,15 @@ pub fn execute_fastfile(
 
     // 2. Main lane
     if run_error.is_none() {
-        if let Err(err) = runner.run_lane(entry_lane, &config.options) {
-            run_error = Some(err.to_string());
+        match runner.run_lane(entry_lane, &config.options) {
+            Ok(val) => {
+                if val != Value::Null {
+                    lane_return_value = Some(val);
+                }
+            }
+            Err(err) => {
+                run_error = Some(runner.redactor.redact_str(&err.to_string()));
+            }
         }
     }
 
@@ -260,7 +280,7 @@ pub fn execute_fastfile(
                 if let Err(err) =
                     runner.run_hook(hook, StepPhase::AfterAll, lane_name, &config.options, None)
                 {
-                    run_error = Some(err.to_string());
+                    run_error = Some(runner.redactor.redact_str(&err.to_string()));
                 }
             }
         }
@@ -269,13 +289,13 @@ pub fn execute_fastfile(
                 if let Err(err) =
                     runner.run_hook(hook, StepPhase::AfterAll, lane_name, &config.options, None)
                 {
-                    run_error = Some(err.to_string());
+                    run_error = Some(runner.redactor.redact_str(&err.to_string()));
                 }
             }
         }
     }
 
-    Ok(ExecutionTrace {
+    let mut trace = ExecutionTrace {
         platform: resolved_platform,
         lane: lane_name.to_string(),
         dry_run: config.dry_run,
@@ -284,7 +304,10 @@ pub fn execute_fastfile(
         error_handler_ran,
         steps: runner.steps,
         lane_context: runner.lane_context,
-    })
+        return_value: lane_return_value,
+    };
+    runner.redactor.redact_trace(&mut trace);
+    Ok(trace)
 }
 
 fn lookup_lane<'a>(fastfile: &'a Fastfile, platform: &str, lane_name: &str) -> Option<&'a LaneDef> {
@@ -296,11 +319,17 @@ fn lookup_lane<'a>(fastfile: &'a Fastfile, platform: &str, lane_name: &str) -> O
     fastfile.lanes.get(lane_name)
 }
 
+enum StmtFlow {
+    Continue(Value),
+    Return(Value),
+}
+
 struct Runner<'a> {
     fastfile: &'a Fastfile,
     platform: String,
     config: &'a ExecutionConfig,
     env: BTreeMap<String, String>,
+    redactor: SecretRedactor,
     lane_context: BTreeMap<String, Value>,
     steps: Vec<TraceStep>,
     call_stack: Vec<String>,
@@ -329,14 +358,15 @@ impl<'a> Runner<'a> {
         } else if let Some(p1) = hook.params.get(1) {
             locals.insert(p1.clone(), Value::Map(options.clone()));
         }
-        self.exec_stmts(&hook.body, &phase, &mut locals)
+        let _ = self.exec_stmts(&hook.body, &phase, &mut locals)?;
+        Ok(())
     }
 
     fn run_lane(
         &mut self,
         lane: &LaneDef,
         options: &BTreeMap<String, Value>,
-    ) -> Result<(), FastlaneError> {
+    ) -> Result<Value, FastlaneError> {
         if self.call_stack.iter().any(|l| l == &lane.name) {
             let mut stack = self.call_stack.clone();
             stack.push(lane.name.clone());
@@ -374,9 +404,22 @@ impl<'a> Runner<'a> {
         let res = self.exec_stmts(&lane.body, &phase, &mut locals);
 
         // Execute `after_each` hooks (platform-level then top-level) on lane success
-        if res.is_ok() {
-            if let Some(pblock) = self.fastfile.platforms.get(&self.platform) {
-                if let Some(ref hook) = pblock.after_each {
+        let ret_val = match res {
+            Ok(flow) => {
+                let v = match flow {
+                    StmtFlow::Continue(v) | StmtFlow::Return(v) => v,
+                };
+                if let Some(pblock) = self.fastfile.platforms.get(&self.platform) {
+                    if let Some(ref hook) = pblock.after_each {
+                        if let Err(err) =
+                            self.run_hook(hook, StepPhase::AfterEach, &lane.name, options, None)
+                        {
+                            self.call_stack.pop();
+                            return Err(err);
+                        }
+                    }
+                }
+                if let Some(ref hook) = self.fastfile.after_each {
                     if let Err(err) =
                         self.run_hook(hook, StepPhase::AfterEach, &lane.name, options, None)
                     {
@@ -384,19 +427,13 @@ impl<'a> Runner<'a> {
                         return Err(err);
                     }
                 }
+                Ok(v)
             }
-            if let Some(ref hook) = self.fastfile.after_each {
-                if let Err(err) =
-                    self.run_hook(hook, StepPhase::AfterEach, &lane.name, options, None)
-                {
-                    self.call_stack.pop();
-                    return Err(err);
-                }
-            }
-        }
+            Err(err) => Err(err),
+        };
 
         self.call_stack.pop();
-        res
+        ret_val
     }
 
     fn exec_stmts(
@@ -404,37 +441,60 @@ impl<'a> Runner<'a> {
         stmts: &[Stmt],
         phase: &StepPhase,
         locals: &mut BTreeMap<String, Value>,
-    ) -> Result<(), FastlaneError> {
+    ) -> Result<StmtFlow, FastlaneError> {
+        let mut last_value = Value::Null;
         for stmt in stmts {
             match stmt {
                 Stmt::Assign { name, value, .. } => {
                     let evaluated = self.eval_expr(value, phase, locals)?;
-                    locals.insert(name.clone(), evaluated);
+                    locals.insert(name.clone(), evaluated.clone());
+                    last_value = evaluated;
                 }
                 Stmt::EnvAssign { key, value, .. } => {
                     let evaluated = self.eval_expr(value, phase, locals)?;
-                    self.env.insert(key.clone(), evaluated.to_display_string());
+                    let str_val = evaluated.to_display_string();
+                    if is_sensitive_key(key) {
+                        self.redactor.register_secret(&str_val);
+                    }
+                    self.env.insert(key.clone(), str_val);
+                    last_value = evaluated;
                 }
                 Stmt::LaneContextAssign { key, value, .. } => {
                     let k = self.eval_expr(key, phase, locals)?.to_display_string();
                     let evaluated = self.eval_expr(value, phase, locals)?;
-                    self.lane_context.insert(k, evaluated);
+                    if is_sensitive_key(&k) {
+                        self.redactor
+                            .register_secret(&evaluated.to_display_string());
+                    }
+                    self.lane_context.insert(k, evaluated.clone());
+                    last_value = evaluated;
                 }
                 Stmt::Raise { message, .. } => {
                     let msg = self.eval_expr(message, phase, locals)?.to_display_string();
+                    let safe_msg = self.redactor.redact_str(&msg);
                     self.steps.push(TraceStep {
                         phase: phase.clone(),
                         action: "raise".to_string(),
                         canonical_action: "raise".to_string(),
-                        positional: vec![Value::String(msg.clone())],
+                        positional: vec![Value::String(safe_msg.clone())],
                         kwargs: BTreeMap::new(),
                         status: StepStatus::Failed,
-                        detail: Some(msg.clone()),
+                        detail: Some(safe_msg.clone()),
                     });
                     return Err(FastlaneError::ActionFailed {
                         action: "raise".to_string(),
-                        message: msg,
+                        message: safe_msg,
                     });
+                }
+                Stmt::Return { value, .. } => {
+                    let ret = match value {
+                        Some(expr) => self.eval_expr(expr, phase, locals)?,
+                        None => Value::Null,
+                    };
+                    return Ok(StmtFlow::Return(ret));
+                }
+                Stmt::Expr { expr, .. } => {
+                    last_value = self.eval_expr(expr, phase, locals)?;
                 }
                 Stmt::If {
                     condition,
@@ -445,18 +505,18 @@ impl<'a> Runner<'a> {
                 } => {
                     let cond_val = self.eval_expr(condition, phase, locals)?.is_truthy();
                     let take_then = if *negated { !cond_val } else { cond_val };
-                    if take_then {
-                        self.exec_stmts(then_body, phase, locals)?;
-                    } else {
-                        self.exec_stmts(else_body, phase, locals)?;
+                    let branch = if take_then { then_body } else { else_body };
+                    match self.exec_stmts(branch, phase, locals)? {
+                        StmtFlow::Continue(v) => last_value = v,
+                        StmtFlow::Return(v) => return Ok(StmtFlow::Return(v)),
                     }
                 }
                 Stmt::Call(call) => {
-                    let _ = self.exec_call(call, phase, locals)?;
+                    last_value = self.exec_call(call, phase, locals)?;
                 }
             }
         }
-        Ok(())
+        Ok(StmtFlow::Continue(last_value))
     }
 
     fn exec_call(
@@ -513,7 +573,7 @@ impl<'a> Runner<'a> {
             return Ok(Value::Null);
         }
 
-        // Check lane-to-lane call (including private_lane!)
+        // Check lane-to-lane call (including private_lane!) — propagates lane return value
         if let Some(target_lane) = lookup_lane(self.fastfile, &self.platform, &call.name) {
             let mut sub_opts = kwargs;
             if let Some(Value::Map(m)) = positional.first() {
@@ -521,8 +581,21 @@ impl<'a> Runner<'a> {
                     sub_opts.entry(k.clone()).or_insert_with(|| v.clone());
                 }
             }
-            self.run_lane(target_lane, &sub_opts)?;
-            return Ok(Value::Null);
+            return self.run_lane(target_lane, &sub_opts);
+        }
+
+        // Bare local variable statement (e.g. final expression returning a local variable in a lane)
+        if call.receiver.is_none()
+            && positional.is_empty()
+            && kwargs.is_empty()
+            && locals.contains_key(&call.name)
+        {
+            return Ok(locals.get(&call.name).cloned().unwrap_or(Value::Null));
+        }
+
+        // Handle internal __expr__ wrapper
+        if call.receiver.is_none() && call.name == "__expr__" {
+            return Ok(positional.into_iter().next().unwrap_or(Value::Null));
         }
 
         let canonical = canonical_action_name(&call.name).to_string();
@@ -719,7 +792,40 @@ impl<'a> Runner<'a> {
             "increment_build_number" => {
                 let explicit = kwargs.get("build_number").map(Value::to_display_string);
                 if !self.config.dry_run {
-                    if let Some(plist_rel) = kwargs.get("plist_path").and_then(Value::as_str) {
+                    if let Some(pbx_rel) = kwargs.get("xcodeproj").and_then(Value::as_str) {
+                        let path = self.resolve_pbxproj_path(pbx_rel);
+                        let content = fs::read_to_string(&path)?;
+                        let update = match explicit.clone() {
+                            Some(v) => BuildNumberUpdate::Set(v),
+                            None => BuildNumberUpdate::Increment,
+                        };
+                        let filter = PbxFilter {
+                            target: kwargs
+                                .get("target")
+                                .and_then(Value::as_str)
+                                .map(String::from),
+                            build_configuration: kwargs
+                                .get("build_configuration")
+                                .and_then(Value::as_str)
+                                .map(String::from),
+                            include_project_level: false,
+                        };
+                        let res = increment_pbxproj_build_number(&content, update, &filter)?;
+                        fs::write(&path, &res.content)?;
+                        if let Some(first) = res.changes.first() {
+                            self.lane_context.insert(
+                                "BUILD_NUMBER".to_string(),
+                                Value::String(first.new_value.clone()),
+                            );
+                            detail = Some(format!(
+                                "updated pbxproj CURRENT_PROJECT_VERSION -> {} ({} configs)",
+                                first.new_value,
+                                res.changes.len()
+                            ));
+                            return_value = Value::String(first.new_value.clone());
+                        }
+                    } else if let Some(plist_rel) = kwargs.get("plist_path").and_then(Value::as_str)
+                    {
                         let path = self.resolve_path(plist_rel);
                         let content = fs::read_to_string(&path)?;
                         let update = match explicit.clone() {
@@ -749,7 +855,44 @@ impl<'a> Runner<'a> {
                     .and_then(Value::as_str)
                     .unwrap_or("patch");
                 if !self.config.dry_run {
-                    if let Some(plist_rel) = kwargs.get("plist_path").and_then(Value::as_str) {
+                    if let Some(pbx_rel) = kwargs.get("xcodeproj").and_then(Value::as_str) {
+                        let path = self.resolve_pbxproj_path(pbx_rel);
+                        let content = fs::read_to_string(&path)?;
+                        let update = match explicit.clone() {
+                            Some(v) => VersionUpdate::Set(v),
+                            None => VersionUpdate::Bump(match bump_type {
+                                "major" => VersionBumpKind::Major,
+                                "minor" => VersionBumpKind::Minor,
+                                _ => VersionBumpKind::Patch,
+                            }),
+                        };
+                        let filter = PbxFilter {
+                            target: kwargs
+                                .get("target")
+                                .and_then(Value::as_str)
+                                .map(String::from),
+                            build_configuration: kwargs
+                                .get("build_configuration")
+                                .and_then(Value::as_str)
+                                .map(String::from),
+                            include_project_level: false,
+                        };
+                        let res = increment_pbxproj_version_number(&content, update, &filter)?;
+                        fs::write(&path, &res.content)?;
+                        if let Some(first) = res.changes.first() {
+                            self.lane_context.insert(
+                                "VERSION_NUMBER".to_string(),
+                                Value::String(first.new_value.clone()),
+                            );
+                            detail = Some(format!(
+                                "updated pbxproj MARKETING_VERSION -> {} ({} configs)",
+                                first.new_value,
+                                res.changes.len()
+                            ));
+                            return_value = Value::String(first.new_value.clone());
+                        }
+                    } else if let Some(plist_rel) = kwargs.get("plist_path").and_then(Value::as_str)
+                    {
                         let path = self.resolve_path(plist_rel);
                         let content = fs::read_to_string(&path)?;
                         let update = match explicit.clone() {
@@ -776,6 +919,109 @@ impl<'a> Runner<'a> {
                         .insert("VERSION_NUMBER".to_string(), Value::String(v.clone()));
                     detail = Some(format!("planned version_number={v}"));
                     return_value = Value::String(v);
+                }
+            }
+            "update_app_identifier" => {
+                let bundle_id = kwargs
+                    .get("app_identifier")
+                    .or_else(|| kwargs.get("bundle_identifier"))
+                    .map(Value::to_display_string);
+                if !self.config.dry_run {
+                    if let (Some(pbx_rel), Some(bid)) = (
+                        kwargs.get("xcodeproj").and_then(Value::as_str),
+                        bundle_id.as_deref(),
+                    ) {
+                        let path = self.resolve_pbxproj_path(pbx_rel);
+                        let content = fs::read_to_string(&path)?;
+                        let filter = PbxFilter {
+                            target: kwargs
+                                .get("target")
+                                .and_then(Value::as_str)
+                                .map(String::from),
+                            build_configuration: kwargs
+                                .get("build_configuration")
+                                .and_then(Value::as_str)
+                                .map(String::from),
+                            include_project_level: false,
+                        };
+                        let res = update_pbxproj_app_identifier(&content, bid, &filter)?;
+                        fs::write(&path, &res.content)?;
+                        detail = Some(format!(
+                            "updated pbxproj PRODUCT_BUNDLE_IDENTIFIER -> {bid} ({} configs)",
+                            res.changes.len()
+                        ));
+                        return_value = Value::String(bid.to_string());
+                    }
+                } else if let Some(bid) = bundle_id {
+                    detail = Some(format!("planned app_identifier={bid}"));
+                    return_value = Value::String(bid);
+                }
+            }
+            "update_code_signing_settings" => {
+                let style = kwargs
+                    .get("code_sign_style")
+                    .map(Value::to_display_string)
+                    .or_else(|| {
+                        kwargs
+                            .get("use_automatic_signing")
+                            .and_then(Value::as_bool)
+                            .map(|auto| {
+                                if auto {
+                                    "Automatic".to_string()
+                                } else {
+                                    "Manual".to_string()
+                                }
+                            })
+                    });
+                let update = CodeSigningUpdate {
+                    code_sign_style: style,
+                    team_id: kwargs.get("team_id").map(Value::to_display_string),
+                    profile_name: kwargs.get("profile_name").map(Value::to_display_string),
+                    code_sign_identity: kwargs
+                        .get("code_sign_identity")
+                        .map(Value::to_display_string),
+                    bundle_identifier: kwargs
+                        .get("bundle_identifier")
+                        .map(Value::to_display_string),
+                };
+                if !self.config.dry_run {
+                    if let Some(pbx_rel) = kwargs
+                        .get("path")
+                        .or_else(|| kwargs.get("xcodeproj"))
+                        .and_then(Value::as_str)
+                    {
+                        let path = self.resolve_pbxproj_path(pbx_rel);
+                        let content = fs::read_to_string(&path)?;
+                        let filter = PbxFilter {
+                            target: kwargs
+                                .get("targets")
+                                .and_then(|v| match v {
+                                    Value::Array(arr) => arr.first().and_then(Value::as_str),
+                                    Value::String(s) => Some(s.as_str()),
+                                    _ => None,
+                                })
+                                .or_else(|| kwargs.get("target").and_then(Value::as_str))
+                                .map(String::from),
+                            build_configuration: kwargs
+                                .get("build_configurations")
+                                .and_then(|v| match v {
+                                    Value::Array(arr) => arr.first().and_then(Value::as_str),
+                                    Value::String(s) => Some(s.as_str()),
+                                    _ => None,
+                                })
+                                .or_else(|| {
+                                    kwargs.get("build_configuration").and_then(Value::as_str)
+                                })
+                                .map(String::from),
+                            include_project_level: false,
+                        };
+                        let res = update_pbxproj_code_signing(&content, &update, &filter)?;
+                        fs::write(&path, &res.content)?;
+                        detail = Some(format!(
+                            "updated {} code signing setting(s) in pbxproj",
+                            res.changes.len()
+                        ));
+                    }
                 }
             }
             "increment_version_code" => {
@@ -1001,9 +1247,184 @@ impl<'a> Runner<'a> {
                     );
                 }
             }
-            "is_ci" => {
-                let ci = self.env.get("CI").is_some_and(|v| v == "true" || v == "1");
+            "is_ci" | "is_ci?" => {
+                let ci = is_ci_env(&self.env);
                 return_value = Value::Bool(ci);
+            }
+            "changelog_from_git_commits" => {
+                let pretty = kwargs
+                    .get("pretty")
+                    .and_then(Value::as_str)
+                    .unwrap_or("- %s")
+                    .to_string();
+                let merge_mode = kwargs
+                    .get("merge_commit_filtering")
+                    .and_then(Value::as_str)
+                    .map(MergeCommitFiltering::from_str_opt)
+                    .or_else(|| {
+                        kwargs
+                            .get("include_merges")
+                            .and_then(Value::as_bool)
+                            .map(|b| {
+                                if b {
+                                    MergeCommitFiltering::IncludeMerges
+                                } else {
+                                    MergeCommitFiltering::ExcludeMerges
+                                }
+                            })
+                    })
+                    .unwrap_or(MergeCommitFiltering::IncludeMerges);
+                let between = kwargs
+                    .get("between")
+                    .and_then(Value::as_array)
+                    .and_then(|a| {
+                        let from = a.first().map(Value::to_display_string)?;
+                        let to = a
+                            .get(1)
+                            .map(Value::to_display_string)
+                            .unwrap_or_else(|| "HEAD".to_string());
+                        Some((from, to))
+                    });
+                let commits_count = kwargs
+                    .get("commits_count")
+                    .and_then(Value::as_i64)
+                    .and_then(|n| usize::try_from(n).ok());
+
+                let opts = ChangelogOptions {
+                    between,
+                    commits_count,
+                    pretty,
+                    merge_commit_filtering: merge_mode,
+                };
+
+                let changelog = if let Some(Value::Array(items)) = kwargs.get("commits") {
+                    let parsed_commits: Vec<GitCommit> = items
+                        .iter()
+                        .enumerate()
+                        .map(|(i, v)| match v {
+                            Value::Map(m) => GitCommit {
+                                hash: m
+                                    .get("hash")
+                                    .map(Value::to_display_string)
+                                    .unwrap_or_else(|| format!("{i:040x}")),
+                                short_hash: m
+                                    .get("short_hash")
+                                    .map(Value::to_display_string)
+                                    .unwrap_or_else(|| format!("{i:07x}")),
+                                author: m
+                                    .get("author")
+                                    .map(Value::to_display_string)
+                                    .unwrap_or_default(),
+                                date: m
+                                    .get("date")
+                                    .map(Value::to_display_string)
+                                    .unwrap_or_default(),
+                                subject: m
+                                    .get("subject")
+                                    .map(Value::to_display_string)
+                                    .unwrap_or_default(),
+                                body: m
+                                    .get("body")
+                                    .map(Value::to_display_string)
+                                    .unwrap_or_default(),
+                                is_merge: m
+                                    .get("is_merge")
+                                    .and_then(Value::as_bool)
+                                    .unwrap_or(false),
+                            },
+                            other => GitCommit {
+                                hash: format!("{i:040x}"),
+                                short_hash: format!("{i:07x}"),
+                                author: String::new(),
+                                date: String::new(),
+                                subject: other.to_display_string(),
+                                body: String::new(),
+                                is_merge: false,
+                            },
+                        })
+                        .collect();
+                    format_changelog_from_commits(&parsed_commits, &opts)
+                } else if !self.config.dry_run {
+                    if let Some(ref wd) = self.config.work_dir {
+                        changelog_from_git_repo(wd, &opts)?
+                    } else {
+                        String::new()
+                    }
+                } else {
+                    String::new()
+                };
+
+                self.lane_context
+                    .insert("FL_CHANGELOG".to_string(), Value::String(changelog.clone()));
+                detail = Some(format!(
+                    "generated changelog ({} lines)",
+                    if changelog.is_empty() {
+                        0
+                    } else {
+                        changelog.lines().count()
+                    }
+                ));
+                return_value = Value::String(changelog);
+            }
+            "slack" => {
+                let message = kwargs
+                    .get("message")
+                    .map(Value::to_display_string)
+                    .or_else(|| positional.first().map(Value::to_display_string))
+                    .unwrap_or_default();
+                let success = kwargs
+                    .get("success")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true);
+                let mut payload_map = BTreeMap::new();
+                if let Some(Value::Map(m)) = kwargs.get("payload") {
+                    for (k, v) in m {
+                        payload_map.insert(k.clone(), v.to_display_string());
+                    }
+                }
+                let webhook_url = kwargs
+                    .get("slack_url")
+                    .map(Value::to_display_string)
+                    .or_else(|| self.env.get("SLACK_URL").cloned());
+                if let Some(ref url) = webhook_url {
+                    self.redactor.register_secret(url);
+                }
+
+                let slack_params = SlackNotificationParams {
+                    message,
+                    channel: kwargs.get("channel").map(Value::to_display_string),
+                    username: kwargs
+                        .get("username")
+                        .map(Value::to_display_string)
+                        .or_else(|| Some("fastlane".to_string())),
+                    icon_url: kwargs.get("icon_url").map(Value::to_display_string),
+                    success,
+                    payload: payload_map,
+                    lane: self
+                        .lane_context
+                        .get("LANE_NAME")
+                        .map(Value::to_display_string),
+                    git_branch: self.env.get("GIT_BRANCH").cloned(),
+                    use_webhook_configured_username_and_icon: kwargs
+                        .get("use_webhook_configured_username_and_icon")
+                        .and_then(Value::as_bool)
+                        .unwrap_or(false),
+                };
+
+                if !self.config.dry_run {
+                    if let Some(ref url) = webhook_url {
+                        if url.starts_with("http://") || url.starts_with("https://") {
+                            let resp =
+                                send_slack_notification(url, &slack_params, Some(&self.redactor))?;
+                            detail = Some(format!(
+                                "sent Slack Block Kit notification (HTTP {})",
+                                resp.status_code
+                            ));
+                        }
+                    }
+                } else {
+                    detail = Some("planned Slack Block Kit notification".to_string());
+                }
             }
             _ => {}
         }
@@ -1088,14 +1509,16 @@ impl<'a> Runner<'a> {
             }
             Expr::Ident(name) => {
                 if name == "is_ci" || name == "is_ci?" {
-                    let ci = self.env.get("CI").is_some_and(|v| v == "true" || v == "1");
-                    return Ok(Value::Bool(ci));
+                    return Ok(Value::Bool(is_ci_env(&self.env)));
                 }
                 if name == "lane_context" {
                     return Ok(Value::Map(self.lane_context.clone()));
                 }
                 if let Some(val) = locals.get(name) {
                     return Ok(val.clone());
+                }
+                if let Some(target_lane) = lookup_lane(self.fastfile, &self.platform, name) {
+                    return self.run_lane(target_lane, &BTreeMap::new());
                 }
                 Ok(Value::Null)
             }
@@ -1134,6 +1557,15 @@ impl<'a> Runner<'a> {
             p
         } else if let Some(ref wd) = self.config.work_dir {
             wd.join(p)
+        } else {
+            p
+        }
+    }
+
+    fn resolve_pbxproj_path(&self, rel: &str) -> PathBuf {
+        let p = self.resolve_path(rel);
+        if p.is_dir() || rel.ends_with(".xcodeproj") {
+            p.join("project.pbxproj")
         } else {
             p
         }

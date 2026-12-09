@@ -1,10 +1,10 @@
 {
   "repo": "fastlane-rs",
   "upstream": "fastlane/fastlane (Ruby)",
-  "passed": 47,
-  "total": 47,
+  "passed": 62,
+  "total": 62,
   "pass_rate_pct": 100.0,
-  "total_elapsed_us": 6665405,
+  "total_elapsed_us": 4004525,
   "live_oracle": false,
   "cases": [
     {
@@ -12,7 +12,7 @@
       "category": "fastfile-dsl",
       "description": "iOS lane with before_all, increment_build_number, build_app, upload_to_testflight",
       "passed": true,
-      "elapsed_us": 426,
+      "elapsed_us": 544,
       "detail": "steps=[\"ensure_git_status_clean\", \"increment_build_number\", \"build_app\", \"upload_to_testflight\"]"
     },
     {
@@ -20,7 +20,7 @@
       "category": "fastfile-dsl",
       "description": "Android lane with gradle and upload_to_play_store",
       "passed": true,
-      "elapsed_us": 132,
+      "elapsed_us": 240,
       "detail": "steps=[\"gradle\", \"upload_to_play_store\"]"
     },
     {
@@ -28,7 +28,7 @@
       "category": "fastfile-dsl",
       "description": "iOS before_all, private_lane delegation, gym/pilot/match aliases, and after_all",
       "passed": true,
-      "elapsed_us": 299,
+      "elapsed_us": 475,
       "detail": "steps=[\"ensure_git_status_clean\", \"cocoapods\", \"match\", \"increment_build_number\", \"gym\", \"pilot\", \"slack\"]"
     },
     {
@@ -36,7 +36,7 @@
       "category": "fastfile-dsl",
       "description": "ENV interpolation, lane options fallback, conditionals, nested hashes, and arrays",
       "passed": true,
-      "elapsed_us": 366,
+      "elapsed_us": 541,
       "detail": "steps=[\"setup_ci\", \"build_app\", \"upload_to_testflight\"]"
     },
     {
@@ -44,7 +44,7 @@
       "category": "execution-engine",
       "description": "UI.user_error! triggers error hook and skips after_all",
       "passed": true,
-      "elapsed_us": 207,
+      "elapsed_us": 299,
       "detail": "steps=[\"ensure_git_status_clean\", \"match\", \"UI.user_error!\", \"slack\"]"
     },
     {
@@ -52,7 +52,7 @@
       "category": "execution-engine",
       "description": "Direct invocation of private_lane is rejected",
       "passed": true,
-      "elapsed_us": 50,
+      "elapsed_us": 53,
       "detail": "rejected direct private_lane invocation"
     },
     {
@@ -60,7 +60,7 @@
       "category": "config-files",
       "description": "Appfile and Matchfile defaults merge into match and pilot actions",
       "passed": true,
-      "elapsed_us": 260,
+      "elapsed_us": 374,
       "detail": "steps=[\"match\", \"gym\", \"pilot\"]"
     },
     {
@@ -68,7 +68,7 @@
       "category": "fastfile-dsl",
       "description": "default_platform resolution and multi-platform lane inventory with desc",
       "passed": true,
-      "elapsed_us": 757,
+      "elapsed_us": 247,
       "detail": "steps=[\"scan\"]"
     },
     {
@@ -76,7 +76,7 @@
       "category": "fastfile-dsl",
       "description": "Android ENV assignment, increment_version_code, gradle flavors, and staged supply rollout",
       "passed": true,
-      "elapsed_us": 287,
+      "elapsed_us": 441,
       "detail": "steps=[\"increment_version_code\", \"gradle\", \"supply\", \"slack\"]"
     },
     {
@@ -84,7 +84,7 @@
       "category": "plist-mutation",
       "description": "Surgical Info.plist CFBundleVersion increment and patch bump ignoring nested dicts",
       "passed": true,
-      "elapsed_us": 161,
+      "elapsed_us": 168,
       "detail": "build=Some(\"88\")->Some(\"89\"), version=Some(\"1.4.2\")->Some(\"1.4.3\")"
     },
     {
@@ -92,7 +92,7 @@
       "category": "plist-mutation",
       "description": "Info.plist explicit version & build set with XML entity escaping",
       "passed": true,
-      "elapsed_us": 65,
+      "elapsed_us": 64,
       "detail": "build=Some(\"100\")->Some(\"205\"), version=Some(\"2.0.0\")->Some(\"2.1.0-rc&1\")"
     },
     {
@@ -100,7 +100,7 @@
       "category": "plist-mutation",
       "description": "Info.plist major bump on two-part semver and dotted build number increment",
       "passed": true,
-      "elapsed_us": 113,
+      "elapsed_us": 71,
       "detail": "build=Some(\"1.4.99\")->Some(\"1.4.100\"), version=Some(\"2.1\")->Some(\"3.0.0\")"
     },
     {
@@ -108,7 +108,7 @@
       "category": "gradle-mutation",
       "description": "Surgical Groovy build.gradle defaultConfig versionCode & versionName bump ignoring comments and flavors",
       "passed": true,
-      "elapsed_us": 136,
+      "elapsed_us": 73,
       "detail": "kts=false, code=Some(42)->Some(43), name=Some(\"1.2.3\")->Some(\"1.2.4\")"
     },
     {
@@ -116,7 +116,7 @@
       "category": "gradle-mutation",
       "description": "Surgical Kotlin DSL build.gradle.kts versionCode & minor versionName bump",
       "passed": true,
-      "elapsed_us": 81,
+      "elapsed_us": 55,
       "detail": "kts=true, code=Some(100)->Some(250), name=Some(\"2.4.0\")->Some(\"2.5.0\")"
     },
     {
@@ -124,7 +124,7 @@
       "category": "protocol-auth",
       "description": "App Store Connect JWT ES256 header, claims, 64-byte signature, and 20-minute TTL cap",
       "passed": true,
-      "elapsed_us": 7995,
+      "elapsed_us": 386,
       "detail": "alg=ES256, kid=2X9R4HXF34, aud=appstoreconnect-v1, sig_len=64"
     },
     {
@@ -132,7 +132,7 @@
       "category": "http-mock-oracle",
       "description": "Live local TCP/HTTP mock server recording exact App Store Connect TestFlight upload API calls",
       "passed": true,
-      "elapsed_us": 6295,
+      "elapsed_us": 3113,
       "detail": "5 HTTP calls verified: [GET /v1/apps?filter[bundleId]=com.example.ios, GET /v1/builds?filter[app]=app-9001&filter[version]=43, PATCH /v1/betaBuildLocalizations/loc-en-US, POST /v1/betaGroups/grp-beta-testers/relationships/builds, POST /v1/betaAppReviewSubmissions]"
     },
     {
@@ -140,7 +140,7 @@
       "category": "http-mock-oracle",
       "description": "Live local TCP/HTTP mock server recording exact Google Play Developer API v3 edit/upload/track/commit calls",
       "passed": true,
-      "elapsed_us": 5731,
+      "elapsed_us": 1828,
       "detail": "4 HTTP calls verified: [POST /androidpublisher/v3/applications/com.example.android/edits, POST /upload/androidpublisher/v3/applications/com.example.android/edits/edit-500/bundles?uploadType=media, PUT /androidpublisher/v3/applications/com.example.android/edits/edit-500/tracks/production, POST /androidpublisher/v3/applications/com.example.android/edits/edit-500:commit]"
     },
     {
@@ -148,7 +148,7 @@
       "category": "crypto-auth",
       "description": "Real ECDSA P-256 ES256 JWT signing from .p8 PKCS#8 key and public-key signature verification",
       "passed": true,
-      "elapsed_us": 49177,
+      "elapsed_us": 33938,
       "detail": "ES256 P-256 verified=true, sig_len=64, tamper_rejected=true"
     },
     {
@@ -156,7 +156,7 @@
       "category": "crypto-auth",
       "description": "Real RSA-2048 RS256 OAuth2 JWT assertion from service-account.json + live local /token exchange",
       "passed": true,
-      "elapsed_us": 364439,
+      "elapsed_us": 185841,
       "detail": "RS256 verified=true, sig_len=256, oauth_token=Bearer, tamper_rejected=true"
     },
     {
@@ -164,7 +164,7 @@
       "category": "match-vault",
       "description": "OpenSSL Salted__ AES-256-CBC PBKDF2-SHA256 encrypt/decrypt cross-verified against real openssl",
       "passed": true,
-      "elapsed_us": 5311513,
+      "elapsed_us": 3029188,
       "detail": "kdf=pbkdf2_sha256, salt=0102030405060708, interop=live-openssl-bidirectional"
     },
     {
@@ -172,7 +172,7 @@
       "category": "match-vault",
       "description": "OpenSSL legacy EVP_BytesToKey MD5 Salted__ AES-256-CBC + base64 cross-verified against real openssl",
       "passed": true,
-      "elapsed_us": 541577,
+      "elapsed_us": 434870,
       "detail": "kdf=evp_bytes_to_key_md5, salt=aabbccddeeff0011, interop=live-openssl-bidirectional"
     },
     {
@@ -180,7 +180,7 @@
       "category": "provisioning-profile",
       "description": "Extract UUID, TeamIdentifier, AppIDName, ExpirationDate, devices & entitlements from CMS .mobileprovision",
       "passed": true,
-      "elapsed_us": 272,
+      "elapsed_us": 311,
       "detail": "uuid=A1B2C3D4-E5F6-4789-ABCD-0123456789AB, type=Development, devices=2, entitlements=4"
     },
     {
@@ -188,7 +188,7 @@
       "category": "provisioning-profile",
       "description": "Classify App Store distribution .mobileprovision profile and beta-reports-active entitlement",
       "passed": true,
-      "elapsed_us": 158,
+      "elapsed_us": 176,
       "detail": "uuid=11112222-3333-4444-5555-666677778888, type=AppStore, devices=0, entitlements=4"
     },
     {
@@ -196,7 +196,7 @@
       "category": "store-metadata",
       "description": "Parse and validate multi-locale iOS fastlane/metadata/<locale>/ within Apple character limits",
       "passed": true,
-      "elapsed_us": 138,
+      "elapsed_us": 101,
       "detail": "platform=ios, valid=true, locales=2, errors=0, warnings=0"
     },
     {
@@ -204,7 +204,7 @@
       "category": "store-metadata",
       "description": "Detect exact Apple App Store character limit and URL violations in iOS metadata",
       "passed": true,
-      "elapsed_us": 93,
+      "elapsed_us": 96,
       "detail": "platform=ios, valid=false, locales=1, errors=6, warnings=0"
     },
     {
@@ -212,7 +212,7 @@
       "category": "store-metadata",
       "description": "Parse and validate multi-locale Android fastlane/metadata/android/<locale>/ and versioned changelogs",
       "passed": true,
-      "elapsed_us": 73,
+      "elapsed_us": 77,
       "detail": "platform=android, valid=true, locales=2, errors=0, warnings=0"
     },
     {
@@ -220,7 +220,7 @@
       "category": "store-metadata",
       "description": "Detect exact Google Play character limit violations (30/80/4000/500) in Android metadata",
       "passed": true,
-      "elapsed_us": 168,
+      "elapsed_us": 62,
       "detail": "platform=android, valid=false, locales=1, errors=4, warnings=0"
     },
     {
@@ -228,7 +228,7 @@
       "category": "build-log",
       "description": "Parse xcodebuild warnings, errors, and XCTest results into deterministic JUnit XML",
       "passed": true,
-      "elapsed_us": 184,
+      "elapsed_us": 169,
       "detail": "tool=Xcodebuild, errors=1, warnings=1, tests=3 (failed=1, skipped=1)"
     },
     {
@@ -236,7 +236,7 @@
       "category": "build-log",
       "description": "Parse Gradle Kotlin warnings, failed tasks, and unit test results into deterministic JUnit XML",
       "passed": true,
-      "elapsed_us": 87,
+      "elapsed_us": 92,
       "detail": "tool=Gradle, errors=1, warnings=1, tests=3 (failed=1, skipped=1)"
     },
     {
@@ -244,7 +244,7 @@
       "category": "config-files",
       "description": "Parse Deliverfile/Gymfile defaults and Appfile for_lane > for_platform > top-level precedence",
       "passed": true,
-      "elapsed_us": 390,
+      "elapsed_us": 557,
       "detail": "steps=[\"gym\", \"deliver\"]"
     },
     {
@@ -252,7 +252,7 @@
       "category": "config-files",
       "description": "Fastlane .env / .env.default / .env.<flavor> (--env staging,ci) loading and override precedence",
       "passed": true,
-      "elapsed_us": 197,
+      "elapsed_us": 161,
       "detail": "flavors=[\"staging\", \"ci\"], checked=9 keys"
     },
     {
@@ -260,7 +260,7 @@
       "category": "stateful-http-upload",
       "description": "Stateful App Store Connect ES256 auth -> buildUploads -> multi-chunk PUT with MD5/SHA256 -> commit -> beta group",
       "passed": true,
-      "elapsed_us": 87895,
+      "elapsed_us": 78372,
       "detail": "chunks=4, bytes=210, http_calls=11, build_id=build-4, sha256=a1189fb092e4.."
     },
     {
@@ -268,7 +268,7 @@
       "category": "stateful-http-upload",
       "description": "Stateful Google Play RS256 OAuth2 -> edits.insert -> binary bundles.upload -> staged rollout tracks.update -> commit",
       "passed": true,
-      "elapsed_us": 141158,
+      "elapsed_us": 101613,
       "detail": "oauth+4 Play calls verified, edit=edit-1, vc=250, committed=true"
     },
     {
@@ -276,7 +276,7 @@
       "category": "binary-inspector",
       "description": "Inspect real ZIP .ipa with Apple binary bplist00 Info.plist, CMS mobileprovision, and Fat Mach-O (arm64 + x86_64)",
       "passed": true,
-      "elapsed_us": 2550,
+      "elapsed_us": 1736,
       "detail": "format=Binary, bundle=Some(\"com.example.rocket\"), macho=Some(\"fat\") [\"arm64\", \"x86_64\"], profile=true"
     },
     {
@@ -284,7 +284,7 @@
       "category": "binary-inspector",
       "description": "Inspect real ZIP .ipa with XML Info.plist, App Store mobileprovision, and Thin arm64 Mach-O binary",
       "passed": true,
-      "elapsed_us": 2101,
+      "elapsed_us": 1737,
       "detail": "format=Xml, bundle=Some(\"com.example.shop\"), macho=Some(\"thin\") [\"arm64\"], profile=true"
     },
     {
@@ -292,7 +292,7 @@
       "category": "binary-inspector",
       "description": "Inspect real .aab with protobuf AndroidManifest.xml, BundleConfig.pb, META-INF RSA signing, and native ABIs",
       "passed": true,
-      "elapsed_us": 1422,
+      "elapsed_us": 973,
       "detail": "kind=Aab, manifest=Protobuf, pkg=Some(\"com.example.android.prod\"), vc=Some(842), signed=true, abis=[\"arm64-v8a\", \"armeabi-v7a\"]"
     },
     {
@@ -300,7 +300,7 @@
       "category": "binary-inspector",
       "description": "Inspect real .apk with binary AXML AndroidManifest.xml, APK Signature Scheme v2 block, and native ABIs",
       "passed": true,
-      "elapsed_us": 1198,
+      "elapsed_us": 900,
       "detail": "kind=Apk, manifest=BinaryAxml, pkg=Some(\"com.example.android.legacy\"), vc=Some(205), signed=true, abis=[\"arm64-v8a\", \"x86_64\"]"
     },
     {
@@ -308,7 +308,7 @@
       "category": "archive-security",
       "description": "Reject ZIP path traversal (../), ZIP bomb exceeding uncompressed cap, and corrupt archives with typed errors",
       "passed": true,
-      "elapsed_us": 99598,
+      "elapsed_us": 70249,
       "detail": "traversal_rejected=true, zip_bomb_rejected=true, corrupt_rejected=true"
     },
     {
@@ -316,7 +316,7 @@
       "category": "stateful-http-upload",
       "description": "TestFlight full flow: paginated betaGroups/builds (links.next), multi-locale whats_new, distribute_external, expire_previous_builds",
       "passed": true,
-      "elapsed_us": 11498,
+      "elapsed_us": 3819,
       "detail": "groups=[\"grp-qa\", \"grp-vip\"], locales=[\"en-US\", \"fr-FR\", \"ja-JP\"], expired=[\"bld-308\"], pages=6, retries=0"
     },
     {
@@ -324,7 +324,7 @@
       "category": "stateful-http-upload",
       "description": "TestFlight resilient 429 Retry-After and 503 Service Unavailable backoff + idempotent retry recovery",
       "passed": true,
-      "elapsed_us": 7648,
+      "elapsed_us": 4581,
       "detail": "groups=[\"grp-ext-1\"], locales=[\"en-US\"], expired=[\"bld-411\"], pages=2, retries=3"
     },
     {
@@ -332,7 +332,7 @@
       "category": "stateful-http-upload",
       "description": "Google Play track promotion (internal -> beta draft -> production 0.1 -> 0.5 -> 1.0 completed), inAppUpdatePriority, multi-locale notes",
       "passed": true,
-      "elapsed_us": 8078,
+      "elapsed_us": 5235,
       "detail": "statuses=[\"draft\", \"inProgress\", \"inProgress\", \"completed\"], http_retries=0, conflict_retries=0"
     },
     {
@@ -340,7 +340,7 @@
       "category": "stateful-http-upload",
       "description": "Google Play 429 Retry-After backoff and 409 Conflict idempotent edit reopen & commit recovery",
       "passed": true,
-      "elapsed_us": 9334,
+      "elapsed_us": 3624,
       "detail": "statuses=[\"inProgress\"], http_retries=1, conflict_retries=1"
     },
     {
@@ -348,7 +348,7 @@
       "category": "fastfile-dsl",
       "description": "Full Fastfile lifecycle hooks (before_all, before_each, after_each, after_all) and lane_context[SharedValues::*]",
       "passed": true,
-      "elapsed_us": 491,
+      "elapsed_us": 647,
       "detail": "steps=[\"ensure_git_status_clean\", \"UI.message\", \"UI.message\", \"increment_build_number\", \"UI.message\", \"gym\", \"UI.success\", \"UI.message\", \"slack\"]"
     },
     {
@@ -356,7 +356,7 @@
       "category": "fastfile-dsl",
       "description": "Fastfile import() merging with strict root path confinement and circular-import rejection",
       "passed": true,
-      "elapsed_us": 300,
+      "elapsed_us": 402,
       "detail": "steps=[\"match\", \"gym\", \"pilot\"], cycle_rejected=true, escape_rejected=true"
     },
     {
@@ -364,7 +364,7 @@
       "category": "build-tooling",
       "description": "Deterministic gym (archive + exportArchive) and scan (XCTest) xcodebuild argv translation",
       "passed": true,
-      "elapsed_us": 94,
+      "elapsed_us": 111,
       "detail": "gym -> xcodebuild (18 args); scan -> xcodebuild (18 args)"
     },
     {
@@ -372,7 +372,7 @@
       "category": "build-tooling",
       "description": "Deterministic gradle flavor + build_type + -P/-D properties + flags ./gradlew argv translation",
       "passed": true,
-      "elapsed_us": 51,
+      "elapsed_us": 34,
       "detail": "gradle -> ./gradlew (9 args)"
     },
     {
@@ -380,8 +380,128 @@
       "category": "build-log",
       "description": "Multi-suite JUnit XML and Cobertura XML parsing & deterministic coverage/test aggregation",
       "passed": true,
-      "elapsed_us": 162,
+      "elapsed_us": 94,
       "detail": "junit=3/5 passed (fail=1, skip=1), cobertura=4/5 lines (80.00%)"
+    },
+    {
+      "id": "48_pbxproj_increment_version_and_build_preserves_comments",
+      "category": "pbxproj-mutation",
+      "description": "Non-destructive Xcode project.pbxproj MARKETING_VERSION & CURRENT_PROJECT_VERSION bump preserving UUID comments",
+      "passed": true,
+      "elapsed_us": 296,
+      "detail": "changes=4"
+    },
+    {
+      "id": "49_pbxproj_update_app_id_and_code_signing_settings",
+      "category": "pbxproj-mutation",
+      "description": "Target/config-scoped pbxproj update_app_identifier & update_code_signing_settings with indentation-preserving insertion",
+      "passed": true,
+      "elapsed_us": 583,
+      "detail": "changes=5"
+    },
+    {
+      "id": "50_x509_cert_parse_der_pem_fingerprints",
+      "category": "x509-signing",
+      "description": "Pure-Rust ASN.1 DER/PEM X.509 certificate parser extracting Subject CN, Team ID (OU), Serial, validity, and SHA-1/SHA-256",
+      "passed": true,
+      "elapsed_us": 28743,
+      "detail": "v3 serial=01A2B3C4D5E6 OU=Some(\"TEAM123456\") sha1=072eec9921.. (openssl-x509=verified)"
+    },
+    {
+      "id": "51_signing_verify_valid_appstore_and_wildcard_bundle",
+      "category": "x509-signing",
+      "description": "Verify signing cert against .mobileprovision DeveloperCertificates, Team ID, wildcard com.example.* bundle ID & entitlements",
+      "passed": true,
+      "elapsed_us": 539,
+      "detail": "valid=true matched=true codes=[]"
+    },
+    {
+      "id": "52_signing_verify_expired_cert_and_profile_rejected",
+      "category": "x509-signing",
+      "description": "Catch expired X.509 signing certificate and expired .mobileprovision before Xcode build",
+      "passed": true,
+      "elapsed_us": 585,
+      "detail": "valid=false matched=true codes=[\"cert_expired\", \"profile_expired\"]"
+    },
+    {
+      "id": "53_signing_verify_team_mismatch_and_cert_not_in_profile",
+      "category": "x509-signing",
+      "description": "Detect Team ID mismatch, missing certificate in DeveloperCertificates, and out-of-wildcard bundle ID",
+      "passed": true,
+      "elapsed_us": 517,
+      "detail": "valid=false matched=false codes=[\"certificate_not_in_profile\", \"team_id_mismatch\", \"expected_team_id_mismatch\", \"bundle_id_mismatch\"]"
+    },
+    {
+      "id": "54_signing_verify_entitlement_and_profile_type_mismatch",
+      "category": "x509-signing",
+      "description": "Catch distribution cert + Development profile / get-task-allow=true and aps-environment mismatch",
+      "passed": true,
+      "elapsed_us": 574,
+      "detail": "valid=false matched=true codes=[\"cert_profile_type_mismatch\", \"entitlement_get_task_allow_invalid\", \"entitlement_aps_mismatch\"]"
+    },
+    {
+      "id": "55_deliver_preflight_valid_screenshots_and_html_preview",
+      "category": "deliver-preflight",
+      "description": "Validate iOS metadata + non-alpha PNG/JPEG screenshots against App Store slots and render static HTML preview",
+      "passed": true,
+      "elapsed_us": 112,
+      "detail": "platform=ios valid=true meta_err=0 shot_err=0 html=2030B"
+    },
+    {
+      "id": "56_deliver_preflight_png_alpha_and_bad_dimensions_rejected",
+      "category": "deliver-preflight",
+      "description": "Reject RGBA/Grayscale+Alpha/tRNS PNGs and unsupported App Store screenshot dimensions locally",
+      "passed": true,
+      "elapsed_us": 250,
+      "detail": "platform=ios valid=false meta_err=0 shot_err=4 html=2560B"
+    },
+    {
+      "id": "57_deliver_html_preview_xss_escaping_and_url_safety",
+      "category": "deliver-preflight",
+      "description": "Escape HTML/script tags and block javascript: URLs in static deliver HTML release preview report",
+      "passed": true,
+      "elapsed_us": 148,
+      "detail": "platform=ios valid=false meta_err=1 shot_err=0 html=1607B"
+    },
+    {
+      "id": "58_supply_android_screenshots_and_feature_graphic_validation",
+      "category": "deliver-preflight",
+      "description": "Validate Google Play phone screenshots (aspect ratio 2:1), featureGraphic (1024x500), and icon (512x512)",
+      "passed": true,
+      "elapsed_us": 249,
+      "detail": "platform=android valid=false meta_err=0 shot_err=2 html=2447B"
+    },
+    {
+      "id": "59_ci_changelog_from_git_commits_and_merge_filtering",
+      "category": "ci-helpers",
+      "description": "changelog_from_git_commits custom pretty formatting, merge commit filtering, and FL_CHANGELOG shared value",
+      "passed": true,
+      "elapsed_us": 735,
+      "detail": "excl_lines=2 incl_lines=3 only_lines=1 fl_changelog_matched=true"
+    },
+    {
+      "id": "60_fastfile_lane_return_values_and_is_ci_providers",
+      "category": "ci-helpers",
+      "description": "Fastfile lane return values (implicit & explicit return if is_ci) and multi-provider CI detection",
+      "passed": true,
+      "elapsed_us": 483,
+      "detail": "ci_cases=4 return_value=ios-3.1.0"
+    },
+    {
+      "id": "61_slack_block_kit_live_webhook_and_secret_redaction",
+      "category": "ci-helpers",
+      "description": "Live HTTP POST Slack Block Kit webhook payload builder with automatic secret scrubbing",
+      "passed": true,
+      "elapsed_us": 1420,
+      "detail": "http_posts=1 blocks=4 secrets_scrubbed=true"
+    },
+    {
+      "id": "62_global_secret_redaction_trace_and_errors",
+      "category": "security-audit",
+      "description": "Global secret redaction audit ensuring MATCH_PASSWORD, PEM private keys, API keys, Slack URLs & Bearer tokens never leak",
+      "passed": true,
+      "elapsed_us": 553,
+      "detail": "error_handler=true leaked_count=0 markers_present=true"
     }
   ]
 }

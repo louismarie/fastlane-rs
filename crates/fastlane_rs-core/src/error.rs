@@ -40,6 +40,18 @@ pub enum FastlaneError {
     #[error("plist error: {message}")]
     PlistError { message: String },
 
+    #[error("pbxproj error: {message}")]
+    PbxprojError { message: String },
+
+    #[error("certificate error: {message}")]
+    CertificateError { message: String },
+
+    #[error("signing verification error: {message}")]
+    SigningError { message: String },
+
+    #[error("screenshot error: {message}")]
+    ScreenshotError { message: String },
+
     #[error("gradle error: {message}")]
     GradleError { message: String },
 

@@ -284,6 +284,96 @@
       "category": "build-log",
       "description": "Multi-suite JUnit XML and Cobertura XML parsing & deterministic coverage/test aggregation",
       "fixture": "fixtures/47_cobertura_and_junit_aggregation.json"
+    },
+    {
+      "id": "48_pbxproj_increment_version_and_build_preserves_comments",
+      "category": "pbxproj-mutation",
+      "description": "Non-destructive Xcode project.pbxproj MARKETING_VERSION & CURRENT_PROJECT_VERSION bump preserving UUID comments",
+      "fixture": "fixtures/48_pbxproj_increment_version_and_build_preserves_comments.json"
+    },
+    {
+      "id": "49_pbxproj_update_app_id_and_code_signing_settings",
+      "category": "pbxproj-mutation",
+      "description": "Target/config-scoped pbxproj update_app_identifier & update_code_signing_settings with indentation-preserving insertion",
+      "fixture": "fixtures/49_pbxproj_update_app_id_and_code_signing_settings.json"
+    },
+    {
+      "id": "50_x509_cert_parse_der_pem_fingerprints",
+      "category": "x509-signing",
+      "description": "Pure-Rust ASN.1 DER/PEM X.509 certificate parser extracting Subject CN, Team ID (OU), Serial, validity, and SHA-1/SHA-256",
+      "fixture": "fixtures/50_x509_cert_parse_der_pem_fingerprints.json"
+    },
+    {
+      "id": "51_signing_verify_valid_appstore_and_wildcard_bundle",
+      "category": "x509-signing",
+      "description": "Verify signing cert against .mobileprovision DeveloperCertificates, Team ID, wildcard com.example.* bundle ID & entitlements",
+      "fixture": "fixtures/51_signing_verify_valid_appstore_and_wildcard_bundle.json"
+    },
+    {
+      "id": "52_signing_verify_expired_cert_and_profile_rejected",
+      "category": "x509-signing",
+      "description": "Catch expired X.509 signing certificate and expired .mobileprovision before Xcode build",
+      "fixture": "fixtures/52_signing_verify_expired_cert_and_profile_rejected.json"
+    },
+    {
+      "id": "53_signing_verify_team_mismatch_and_cert_not_in_profile",
+      "category": "x509-signing",
+      "description": "Detect Team ID mismatch, missing certificate in DeveloperCertificates, and out-of-wildcard bundle ID",
+      "fixture": "fixtures/53_signing_verify_team_mismatch_and_cert_not_in_profile.json"
+    },
+    {
+      "id": "54_signing_verify_entitlement_and_profile_type_mismatch",
+      "category": "x509-signing",
+      "description": "Catch distribution cert + Development profile / get-task-allow=true and aps-environment mismatch",
+      "fixture": "fixtures/54_signing_verify_entitlement_and_profile_type_mismatch.json"
+    },
+    {
+      "id": "55_deliver_preflight_valid_screenshots_and_html_preview",
+      "category": "deliver-preflight",
+      "description": "Validate iOS metadata + non-alpha PNG/JPEG screenshots against App Store slots and render static HTML preview",
+      "fixture": "fixtures/55_deliver_preflight_valid_screenshots_and_html_preview.json"
+    },
+    {
+      "id": "56_deliver_preflight_png_alpha_and_bad_dimensions_rejected",
+      "category": "deliver-preflight",
+      "description": "Reject RGBA/Grayscale+Alpha/tRNS PNGs and unsupported App Store screenshot dimensions locally",
+      "fixture": "fixtures/56_deliver_preflight_png_alpha_and_bad_dimensions_rejected.json"
+    },
+    {
+      "id": "57_deliver_html_preview_xss_escaping_and_url_safety",
+      "category": "deliver-preflight",
+      "description": "Escape HTML/script tags and block javascript: URLs in static deliver HTML release preview report",
+      "fixture": "fixtures/57_deliver_html_preview_xss_escaping_and_url_safety.json"
+    },
+    {
+      "id": "58_supply_android_screenshots_and_feature_graphic_validation",
+      "category": "deliver-preflight",
+      "description": "Validate Google Play phone screenshots (aspect ratio 2:1), featureGraphic (1024x500), and icon (512x512)",
+      "fixture": "fixtures/58_supply_android_screenshots_and_feature_graphic_validation.json"
+    },
+    {
+      "id": "59_ci_changelog_from_git_commits_and_merge_filtering",
+      "category": "ci-helpers",
+      "description": "changelog_from_git_commits custom pretty formatting, merge commit filtering, and FL_CHANGELOG shared value",
+      "fixture": "fixtures/59_ci_changelog_from_git_commits_and_merge_filtering.json"
+    },
+    {
+      "id": "60_fastfile_lane_return_values_and_is_ci_providers",
+      "category": "ci-helpers",
+      "description": "Fastfile lane return values (implicit & explicit return if is_ci) and multi-provider CI detection",
+      "fixture": "fixtures/60_fastfile_lane_return_values_and_is_ci_providers.json"
+    },
+    {
+      "id": "61_slack_block_kit_live_webhook_and_secret_redaction",
+      "category": "ci-helpers",
+      "description": "Live HTTP POST Slack Block Kit webhook payload builder with automatic secret scrubbing",
+      "fixture": "fixtures/61_slack_block_kit_live_webhook_and_secret_redaction.json"
+    },
+    {
+      "id": "62_global_secret_redaction_trace_and_errors",
+      "category": "security-audit",
+      "description": "Global secret redaction audit ensuring MATCH_PASSWORD, PEM private keys, API keys, Slack URLs & Bearer tokens never leak",
+      "fixture": "fixtures/62_global_secret_redaction_trace_and_errors.json"
     }
   ]
 }

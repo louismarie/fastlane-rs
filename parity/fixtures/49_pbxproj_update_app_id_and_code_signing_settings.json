@@ -1,0 +1,44 @@
+{
+  "kind": "pbxproj_mutation",
+  "pbxproj": "// !$*UTF8*$!\n{\n\tarchiveVersion = 1;\n\tobjectVersion = 56;\n\tobjects = {\n\t\t111111111111111111111111 /* MyApp */ = {\n\t\t\tisa = PBXNativeTarget;\n\t\t\tbuildConfigurationList = 222222222222222222222222 /* Build configuration list for PBXNativeTarget \"MyApp\" */;\n\t\t\tname = MyApp;\n\t\t\tproductType = \"com.apple.product-type.application\";\n\t\t};\n\t\t333333333333333333333333 /* MyAppTests */ = {\n\t\t\tisa = PBXNativeTarget;\n\t\t\tbuildConfigurationList = 444444444444444444444444 /* Build configuration list for PBXNativeTarget \"MyAppTests\" */;\n\t\t\tname = MyAppTests;\n\t\t\tproductType = \"com.apple.product-type.bundle.unit-test\";\n\t\t};\n\t\t555555555555555555555555 /* Project object */ = {\n\t\t\tisa = PBXProject;\n\t\t\ttargets = (\n\t\t\t\t111111111111111111111111 /* MyApp */,\n\t\t\t\t333333333333333333333333 /* MyAppTests */,\n\t\t\t);\n\t\t};\n\t\t222222222222222222222222 /* Build configuration list for PBXNativeTarget \"MyApp\" */ = {\n\t\t\tisa = XCConfigurationList;\n\t\t\tbuildConfigurations = (\n\t\t\t\tAAAA00010000000000000001 /* Debug */,\n\t\t\t\tAAAA00020000000000000002 /* Release */,\n\t\t\t);\n\t\t};\n\t\t444444444444444444444444 /* Build configuration list for PBXNativeTarget \"MyAppTests\" */ = {\n\t\t\tisa = XCConfigurationList;\n\t\t\tbuildConfigurations = (\n\t\t\t\tBBBB00010000000000000001 /* Release */,\n\t\t\t);\n\t\t};\n\t\tAAAA00010000000000000001 /* Debug */ = {\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = {\n\t\t\t\tCODE_SIGN_STYLE = Automatic;\n\t\t\t\tDEVELOPMENT_TEAM = OLDTEAM001;\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.example.dev;\n\t\t\t};\n\t\t\tname = Debug;\n\t\t};\n\t\tAAAA00020000000000000002 /* Release */ = {\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = {\n\t\t\t\tCODE_SIGN_STYLE = Automatic;\n\t\t\t\tDEVELOPMENT_TEAM = OLDTEAM001;\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.example.dev;\n\t\t\t};\n\t\t\tname = Release;\n\t\t};\n\t\tBBBB00010000000000000001 /* Release */ = {\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = {\n\t\t\t\tCODE_SIGN_STYLE = Automatic;\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.example.tests;\n\t\t\t};\n\t\t\tname = Release;\n\t\t};\n\t};\n\trootObject = 555555555555555555555555 /* Project object */;\n}\n",
+  "operations": [
+    {
+      "op": "update_app_identifier",
+      "target": "MyApp",
+      "build_configuration": "Release",
+      "bundle_id": "com.example.prod"
+    },
+    {
+      "op": "update_code_signing_settings",
+      "target": "MyApp",
+      "build_configuration": "Release",
+      "code_sign_style": "Manual",
+      "team_id": "NEWTEAM999",
+      "profile_name": "match AppStore com.example.prod",
+      "code_sign_identity": "Apple Distribution"
+    }
+  ],
+  "expected_preserved_comments": [
+    "AAAA00010000000000000001 /* Debug */ = {",
+    "AAAA00020000000000000002 /* Release */ = {",
+    "BBBB00010000000000000001 /* Release */ = {"
+  ],
+  "expected_configs": {
+    "MyApp/Debug": {
+      "CODE_SIGN_STYLE": "Automatic",
+      "DEVELOPMENT_TEAM": "OLDTEAM001",
+      "PRODUCT_BUNDLE_IDENTIFIER": "com.example.dev"
+    },
+    "MyApp/Release": {
+      "CODE_SIGN_STYLE": "Manual",
+      "DEVELOPMENT_TEAM": "NEWTEAM999",
+      "PRODUCT_BUNDLE_IDENTIFIER": "com.example.prod",
+      "PROVISIONING_PROFILE_SPECIFIER": "match AppStore com.example.prod",
+      "CODE_SIGN_IDENTITY": "Apple Distribution"
+    },
+    "MyAppTests/Release": {
+      "CODE_SIGN_STYLE": "Automatic",
+      "PRODUCT_BUNDLE_IDENTIFIER": "com.example.tests"
+    }
+  }
+}

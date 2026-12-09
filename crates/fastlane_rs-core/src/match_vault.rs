@@ -317,6 +317,8 @@ pub struct MobileProvision {
     pub expiration_date: String,
     pub provisioned_devices: Vec<String>,
     pub provisions_all_devices: bool,
+    #[serde(default)]
+    pub developer_certificates: Vec<String>,
     pub entitlements: BTreeMap<String, PlistValue>,
     pub profile_type: ProvisioningProfileType,
 }
@@ -432,6 +434,17 @@ pub fn parse_mobileprovision(raw_cms: &[u8]) -> Result<MobileProvision, Fastlane
         .and_then(PlistValue::as_bool)
         .unwrap_or(false);
 
+    let developer_certificates = dict
+        .get("DeveloperCertificates")
+        .and_then(PlistValue::as_array)
+        .map(|arr| {
+            arr.iter()
+                .filter_map(PlistValue::as_str)
+                .map(String::from)
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default();
+
     let entitlements = dict
         .get("Entitlements")
         .and_then(PlistValue::as_dict)
@@ -471,6 +484,7 @@ pub fn parse_mobileprovision(raw_cms: &[u8]) -> Result<MobileProvision, Fastlane
         expiration_date,
         provisioned_devices,
         provisions_all_devices,
+        developer_certificates,
         entitlements,
         profile_type,
     })

@@ -1,0 +1,50 @@
+{
+  "kind": "deliver_preflight",
+  "platform": "android",
+  "metadata_files": {
+    "en-US/title.txt": "FastApp Android",
+    "en-US/short_description.txt": "Fast Android releases.",
+    "en-US/full_description.txt": "Full Play Store listing description.",
+    "en-US/changelogs/42.txt": "Bug fixes and speedups."
+  },
+  "screenshots": [
+    {
+      "path": "en-US/images/phoneScreenshots/1.png",
+      "format": "png",
+      "width": 1080,
+      "height": 1920,
+      "color_type": 6,
+      "with_trns": false
+    },
+    {
+      "path": "en-US/images/featureGraphic.png",
+      "format": "png",
+      "width": 1024,
+      "height": 600,
+      "color_type": 2,
+      "with_trns": false
+    },
+    {
+      "path": "en-US/images/icon.png",
+      "format": "png",
+      "width": 512,
+      "height": 512,
+      "color_type": 6,
+      "with_trns": false
+    },
+    {
+      "path": "en-US/images/phoneScreenshots/2_ratio_bad.jpg",
+      "format": "jpeg",
+      "width": 1080,
+      "height": 2800,
+      "progressive": false
+    }
+  ],
+  "expected_valid": false,
+  "expected_metadata_errors": 0,
+  "expected_screenshot_errors": 2,
+  "expected_error_substrings": [
+    "featureGraphic must be exactly 1024x500",
+    "exceeds 2:1 maximum"
+  ]
+}

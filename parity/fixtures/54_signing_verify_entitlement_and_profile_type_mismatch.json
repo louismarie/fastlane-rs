@@ -1,0 +1,33 @@
+{
+  "kind": "signing_verify",
+  "cert_spec": {
+    "serial_bytes": [12, 34, 56, 78],
+    "subject_cn": "Apple Distribution: Example Labs Inc. (TEAM123456)",
+    "subject_ou": "TEAM123456",
+    "subject_o": "Example Labs Inc.",
+    "subject_c": "US",
+    "issuer_cn": "Apple Worldwide Developer Relations Certification Authority",
+    "issuer_o": "Apple Inc.",
+    "not_before_asn1": "260101000000Z",
+    "not_after_asn1": "271231235959Z"
+  },
+  "embed_cert_in_profile": true,
+  "profile_name": "match Development com.example.app",
+  "profile_team_id": "TEAM123456",
+  "profile_app_identifier": "TEAM123456.com.example.app",
+  "profile_expiration": "2027-06-01T00:00:00Z",
+  "profile_get_task_allow": true,
+  "profile_aps_environment": "development",
+  "profile_devices": ["00008110-0011223344556677"],
+  "expected_bundle_id": "com.example.app",
+  "expected_team_id": "TEAM123456",
+  "expected_aps_environment": "production",
+  "now_iso": "2026-06-15T12:00:00Z",
+  "expected_valid": false,
+  "expected_matched_cert": true,
+  "expected_error_codes": [
+    "cert_profile_type_mismatch",
+    "entitlement_get_task_allow_invalid",
+    "entitlement_aps_mismatch"
+  ]
+}

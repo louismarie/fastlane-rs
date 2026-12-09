@@ -1,30 +1,41 @@
 use fastlane_rs_core::{
     aggregate_cobertura_reports, aggregate_junit_reports, base64_decode, base64_encode,
-    base64url_decode, base64url_encode, build_macho_fat, build_macho_thin, bump_gradle, bump_plist,
-    bump_semver, canonical_action_name, compile_gradle_command, compile_gym_command,
-    compile_scan_command, decode_jwt, decrypt_match_file_auto, decrypt_openssl_base64,
-    decrypt_openssl_raw, encode_android_axml_manifest, encode_android_proto_manifest,
-    encode_bplist, encode_bundle_config_pb, encrypt_openssl_base64_with_salt, encrypt_openssl_raw,
+    base64url_decode, base64url_encode, build_macho_fat, build_macho_thin, build_minimal_jpeg,
+    build_minimal_png, build_slack_block_kit_payload, build_x509_cert_der, bump_gradle, bump_plist,
+    bump_semver, bundle_id_matches_pattern, canonical_action_name, changelog_from_git_repo,
+    compile_gradle_command, compile_gym_command, compile_scan_command, decode_jwt,
+    decrypt_match_file_auto, decrypt_openssl_base64, decrypt_openssl_raw,
+    encode_android_axml_manifest, encode_android_proto_manifest, encode_bplist,
+    encode_bundle_config_pb, encrypt_openssl_base64_with_salt, encrypt_openssl_raw,
     encrypt_openssl_raw_with_salt, es256_generate_keypair_pem, es256_public_key_pem_from_private,
-    execute_fastfile, get_plist_string, hmac_sha256, inspect_android_archive_bytes,
-    inspect_archive_bytes, inspect_ipa_bytes, list_lanes, load_android_metadata,
-    load_fastlane_dotenv, load_ios_metadata, parse_android_axml_manifest,
-    parse_android_proto_manifest, parse_appfile, parse_bplist, parse_cobertura_xml,
-    parse_deliverfile, parse_dotenv, parse_fastfile, parse_fastfile_with_imports, parse_gradle_log,
-    parse_gradle_version, parse_gymfile, parse_junit_xml, parse_matchfile, parse_mobileprovision,
-    parse_xcodebuild_log, plan_lane, rs256_generate_keypair_pem, rs256_public_key_pem_from_private,
-    sha256, start_stateful_asc_mock, start_stateful_asc_mock_with_config,
-    start_stateful_gplay_mock, start_stateful_gplay_mock_with_config, validate_android_metadata,
-    validate_ios_metadata, verify_es256_jwt, verify_rs256_jwt, wrap_plist_in_cms_envelope,
-    AndroidArchiveKind, AndroidManifestFormat, AppStoreConnectClient, AppStoreConnectJwtConfig,
-    AscMockConfig, AscMockSeedBuild, BuildNumberUpdate, ChunkedTestFlightUploadParams,
-    ExecutionConfig, FastlaneError, FullTestFlightReleaseParams, GooglePlayClient,
-    GooglePlayServiceAccountJwt, GoogleServiceAccountJson, GplayMockConfig, MockRouteResponse,
-    OpenSslKdf, ParsedAndroidManifest, PlayBinaryReleaseParams, PlayPromoteTrackParams,
-    PlayStagedRolloutUpdateParams, PlayTrackRelease, PlayUploadParams, PlistFormat, PlistValue,
-    ProvisioningProfileType, RecordingMockServer, RetryPolicy, StepPhase, StepStatus,
-    TestFlightUploadParams, TransientFault, Value, VersionBumpKind, VersionCodeUpdate,
-    VersionUpdate, ZipLimits, ZipWriter, MACHO_CPU_TYPE_ARM64, MACHO_CPU_TYPE_X86_64,
+    escape_html, execute_fastfile, get_plist_string, hex_encode, hmac_sha256,
+    increment_pbxproj_build_number, increment_pbxproj_version_number,
+    inspect_android_archive_bytes, inspect_archive_bytes, inspect_image_header, inspect_ipa_bytes,
+    inspect_pbxproj, is_ci_env, list_lanes, load_android_metadata, load_fastlane_dotenv,
+    load_ios_metadata, parse_android_axml_manifest, parse_android_proto_manifest, parse_appfile,
+    parse_bplist, parse_cobertura_xml, parse_deliverfile, parse_dotenv, parse_fastfile,
+    parse_fastfile_with_imports, parse_gradle_log, parse_gradle_version, parse_gymfile,
+    parse_iso8601_utc_to_unix, parse_junit_xml, parse_matchfile, parse_mobileprovision,
+    parse_openstep_plist, parse_x509_auto, parse_x509_der, parse_x509_pem, parse_xcodebuild_log,
+    plan_lane, preflight_android_dir, preflight_ios_dir, render_deliver_html_preview,
+    rs256_generate_keypair_pem, rs256_public_key_pem_from_private, sanitize_href,
+    send_slack_notification, sha1, sha256, start_stateful_asc_mock,
+    start_stateful_asc_mock_with_config, start_stateful_gplay_mock,
+    start_stateful_gplay_mock_with_config, update_pbxproj_app_identifier,
+    update_pbxproj_code_signing, validate_android_metadata, validate_ios_metadata,
+    verify_es256_jwt, verify_rs256_jwt, verify_signing_identity, wrap_plist_in_cms_envelope,
+    x509_der_to_pem, AndroidArchiveKind, AndroidManifestFormat, AppStoreConnectClient,
+    AppStoreConnectJwtConfig, AscMockConfig, AscMockSeedBuild, BuildNumberUpdate, ChangelogOptions,
+    ChunkedTestFlightUploadParams, CodeSigningUpdate, ExecutionConfig, FastlaneError,
+    FullTestFlightReleaseParams, GooglePlayClient, GooglePlayServiceAccountJwt,
+    GoogleServiceAccountJson, GplayMockConfig, ImageFormat, MergeCommitFiltering,
+    MockRouteResponse, OpenSslKdf, ParsedAndroidManifest, PbxFilter, PlayBinaryReleaseParams,
+    PlayPromoteTrackParams, PlayStagedRolloutUpdateParams, PlayTrackRelease, PlayUploadParams,
+    PlistFormat, PlistValue, ProvisioningProfileType, RecordingMockServer, RetryPolicy,
+    SecretRedactor, SigningVerifyOptions, SlackNotificationParams, StepPhase, StepStatus,
+    TestFlightUploadParams, TestX509Spec, TransientFault, Value, VersionBumpKind,
+    VersionCodeUpdate, VersionUpdate, ZipLimits, ZipWriter, MACHO_CPU_TYPE_ARM64,
+    MACHO_CPU_TYPE_X86_64, REDACTED_PLACEHOLDER, REDACTED_SLACK_WEBHOOK,
 };
 use proptest::prelude::*;
 use serde_json::json;
@@ -1953,4 +1964,560 @@ fn thin_macho_helper_builds_arm64() {
     let rep = inspect_ipa_bytes(&zw.finish(), ZipLimits::default()).expect("inspect");
     assert_eq!(rep.macho_kind.as_deref(), Some("thin"));
     assert_eq!(rep.architectures, vec!["arm64"]);
+}
+
+// ---------------------------------------------------------------------------
+// Pass 4 Tests: Xcode .pbxproj, X.509/Signing, Deliver Preflight, CI Helpers, Redaction
+// ---------------------------------------------------------------------------
+
+const SAMPLE_PBXPROJ: &str = r#"// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+/* Begin PBXNativeTarget section */
+		1D6058900D05DD3D006BFB54 /* DemoApp */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 1D6058960D05DD3E006BFB54 /* Build configuration list for PBXNativeTarget "DemoApp" */;
+			name = DemoApp;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+/* Begin PBXProject section */
+		29B97313FDCFA39411CA2CEA /* Project object */ = {
+			isa = PBXProject;
+			targets = (
+				1D6058900D05DD3D006BFB54 /* DemoApp */,
+			);
+		};
+/* End PBXProject section */
+/* Begin XCBuildConfiguration section */
+		1D6058940D05DD3E006BFB54 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 10;
+				DEVELOPMENT_TEAM = OLDTEAM001;
+				MARKETING_VERSION = 1.4.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.demo;
+			};
+			name = Debug;
+		};
+		1D6058950D05DD3E006BFB54 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 10;
+				DEVELOPMENT_TEAM = OLDTEAM001;
+				MARKETING_VERSION = 1.4.2;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.demo;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+/* Begin XCConfigurationList section */
+		1D6058960D05DD3E006BFB54 /* Build configuration list for PBXNativeTarget "DemoApp" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1D6058940D05DD3E006BFB54 /* Debug */,
+				1D6058950D05DD3E006BFB54 /* Release */,
+			);
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 29B97313FDCFA39411CA2CEA /* Project object */;
+}
+"#;
+
+#[test]
+fn pbxproj_fastfile_actions_mutate_project_non_destructively_on_disk() {
+    let dir = std::env::temp_dir().join(format!("fastlane_rs_pbxproj_test_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let xcodeproj = dir.join("DemoApp.xcodeproj");
+    fs::create_dir_all(&xcodeproj).expect("mkdir");
+    let pbx_path = xcodeproj.join("project.pbxproj");
+    fs::write(&pbx_path, SAMPLE_PBXPROJ).expect("write pbxproj");
+
+    let ff = parse_fastfile(
+        r#"
+platform :ios do
+  lane :prepare_release do
+    increment_version_number(xcodeproj: "DemoApp.xcodeproj", bump_type: "patch")
+    increment_build_number(xcodeproj: "DemoApp.xcodeproj")
+    update_app_identifier(
+      xcodeproj: "DemoApp.xcodeproj",
+      target: "DemoApp",
+      build_configuration: "Release",
+      app_identifier: "com.example.demo.prod"
+    )
+    update_code_signing_settings(
+      path: "DemoApp.xcodeproj",
+      targets: ["DemoApp"],
+      build_configurations: ["Release"],
+      use_automatic_signing: false,
+      team_id: "TEAM999888",
+      profile_name: "match AppStore com.example.demo.prod",
+      code_sign_identity: "Apple Distribution"
+    )
+  end
+end
+"#,
+    )
+    .expect("parse fastfile");
+
+    let cfg = ExecutionConfig {
+        dry_run: false,
+        work_dir: Some(dir.clone()),
+        ..ExecutionConfig::default()
+    };
+    let trace = execute_fastfile(&ff, Some("ios"), "prepare_release", &cfg).expect("execute");
+    assert!(trace.succeeded);
+    assert_eq!(
+        trace.lane_context.get("VERSION_NUMBER"),
+        Some(&Value::String("1.4.3".to_string()))
+    );
+    assert_eq!(
+        trace.lane_context.get("BUILD_NUMBER"),
+        Some(&Value::String("11".to_string()))
+    );
+
+    let updated = fs::read_to_string(&pbx_path).expect("read updated");
+    assert!(updated.contains("1D6058940D05DD3E006BFB54 /* Debug */ = {"));
+    assert!(updated.contains("1D6058950D05DD3E006BFB54 /* Release */ = {"));
+    assert!(updated.contains("/* Begin XCBuildConfiguration section */"));
+
+    let summary = inspect_pbxproj(&updated).expect("re-parse mutated pbxproj");
+    let target = summary.targets.first().expect("DemoApp target");
+    let debug = target
+        .configurations
+        .iter()
+        .find(|c| c.name == "Debug")
+        .expect("Debug");
+    let release = target
+        .configurations
+        .iter()
+        .find(|c| c.name == "Release")
+        .expect("Release");
+    assert_eq!(debug.marketing_version.as_deref(), Some("1.4.3"));
+    assert_eq!(debug.current_project_version.as_deref(), Some("11"));
+    assert_eq!(
+        debug.product_bundle_identifier.as_deref(),
+        Some("com.example.demo")
+    );
+    assert_eq!(debug.code_sign_style.as_deref(), Some("Automatic"));
+
+    assert_eq!(release.marketing_version.as_deref(), Some("1.4.3"));
+    assert_eq!(release.current_project_version.as_deref(), Some("11"));
+    assert_eq!(
+        release.product_bundle_identifier.as_deref(),
+        Some("com.example.demo.prod")
+    );
+    assert_eq!(release.code_sign_style.as_deref(), Some("Manual"));
+    assert_eq!(release.development_team.as_deref(), Some("TEAM999888"));
+    assert_eq!(
+        release.provisioning_profile_specifier.as_deref(),
+        Some("match AppStore com.example.demo.prod")
+    );
+    assert_eq!(
+        release.code_sign_identity.as_deref(),
+        Some("Apple Distribution")
+    );
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn sha1_vectors_and_x509_cert_openssl_interop_and_wildcard_matching() {
+    // FIPS 180-4 / RFC 3174 SHA-1 test vectors
+    assert_eq!(
+        hex_encode(&sha1(b"")),
+        "da39a3ee5e6b4b0d3255bfef95601890afd80709"
+    );
+    assert_eq!(
+        hex_encode(&sha1(b"abc")),
+        "a9993e364706816aba3e25717850c26c9cd0d89d"
+    );
+    assert_eq!(
+        hex_encode(&sha1(
+            b"abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"
+        )),
+        "84983e441c3bd26ebaae4aa1f95129e5e54670f1"
+    );
+
+    // Bundle ID wildcard matching edge cases
+    assert!(bundle_id_matches_pattern(
+        "com.example.app",
+        "com.example.app"
+    ));
+    assert!(!bundle_id_matches_pattern(
+        "com.example.app",
+        "com.example.app2"
+    ));
+    assert!(bundle_id_matches_pattern(
+        "com.example.*",
+        "com.example.shop"
+    ));
+    assert!(bundle_id_matches_pattern(
+        "com.example.*",
+        "com.example.shop.pro"
+    ));
+    assert!(!bundle_id_matches_pattern("com.example.*", "com.example"));
+    assert!(!bundle_id_matches_pattern(
+        "com.example.*",
+        "com.example2.shop"
+    ));
+    assert!(bundle_id_matches_pattern("*", "anything.at.all"));
+
+    let spec = TestX509Spec {
+        serial_bytes: vec![0x7F, 0x01, 0xAA, 0xBB],
+        subject_cn: "Apple Distribution: Acme Mobile (TEAM777888)".to_string(),
+        subject_ou: "TEAM777888".to_string(),
+        subject_o: "Acme Mobile".to_string(),
+        subject_c: "US".to_string(),
+        issuer_cn: "Apple WWDR".to_string(),
+        issuer_o: "Apple Inc.".to_string(),
+        not_before_asn1: "260101000000Z".to_string(),
+        not_after_asn1: "280101000000Z".to_string(),
+    };
+    let der = build_x509_cert_der(&spec);
+    let pem = x509_der_to_pem(&der);
+    let c_der = parse_x509_der(&der).expect("parse der");
+    let c_pem = parse_x509_pem(&pem).expect("parse pem");
+    let c_auto = parse_x509_auto(pem.as_bytes()).expect("parse auto");
+    assert_eq!(c_der, c_pem);
+    assert_eq!(c_der, c_auto);
+    assert_eq!(c_der.serial_number, "7F01AABB");
+    assert_eq!(c_der.subject_ou.as_deref(), Some("TEAM777888"));
+
+    // Cross-verify DER certificate SHA-1 fingerprint with system `openssl x509` if available
+    if let Ok(mut child) = Command::new("openssl")
+        .args(["x509", "-inform", "DER", "-noout", "-fingerprint", "-sha1"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+    {
+        if let Some(mut stdin) = child.stdin.take() {
+            let _ = stdin.write_all(&der);
+        }
+        if let Ok(out) = child.wait_with_output() {
+            if out.status.success() {
+                let s = String::from_utf8_lossy(&out.stdout);
+                let fp = s
+                    .split_once('=')
+                    .map(|(_, r)| r.replace(':', "").trim().to_ascii_lowercase())
+                    .unwrap_or_default();
+                assert_eq!(fp, c_der.sha1_fingerprint);
+            }
+        }
+    }
+}
+
+#[test]
+fn deliver_preflight_disk_loader_screenshots_and_xss_safe_html() {
+    let dir =
+        std::env::temp_dir().join(format!("fastlane_rs_preflight_test_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let ios_meta_en = dir.join("ios_meta/en-US");
+    let ios_shots_en = dir.join("ios_shots/en-US");
+    fs::create_dir_all(&ios_meta_en).expect("mkdir meta");
+    fs::create_dir_all(&ios_shots_en).expect("mkdir shots");
+
+    fs::write(ios_meta_en.join("name.txt"), "MyApp <Safe>").expect("w");
+    fs::write(ios_meta_en.join("subtitle.txt"), "Fast builds").expect("w");
+    fs::write(
+        ios_meta_en.join("support_url.txt"),
+        "https://example.com/help",
+    )
+    .expect("w");
+    fs::write(
+        ios_shots_en.join("1_iphone.png"),
+        build_minimal_png(1290, 2796, 2, false),
+    )
+    .expect("w png");
+    fs::write(
+        ios_shots_en.join("2_ipad.jpg"),
+        build_minimal_jpeg(2048, 2732, true),
+    )
+    .expect("w jpg");
+
+    let (meta, report) =
+        preflight_ios_dir(&dir.join("ios_meta"), Some(&dir.join("ios_shots"))).expect("preflight");
+    assert!(report.valid);
+    assert_eq!(report.screenshots.len(), 2);
+    assert_eq!(report.screenshot_warnings.len(), 1);
+    let html = render_deliver_html_preview(&report, Some(&meta), None);
+    assert!(html.contains("MyApp &lt;Safe&gt;"));
+    assert!(!html.contains("MyApp <Safe>"));
+    assert!(sanitize_href("javascript:alert(1)").is_none());
+    assert!(sanitize_href("https://example.com/a?x=1&y=2").is_some());
+
+    // Android disk preflight
+    let and_meta_en = dir.join("and_meta/en-US");
+    let and_shots = dir.join("and_shots/en-US/images");
+    fs::create_dir_all(&and_meta_en).expect("mkdir and meta");
+    fs::create_dir_all(&and_shots).expect("mkdir and shots");
+    fs::write(and_meta_en.join("title.txt"), "AndroidApp").expect("w");
+    fs::write(
+        and_shots.join("featureGraphic.png"),
+        build_minimal_png(1024, 500, 2, false),
+    )
+    .expect("w fg");
+    let (_ameta, arep) =
+        preflight_android_dir(&dir.join("and_meta"), Some(&dir.join("and_shots"))).expect("and pf");
+    assert!(arep.valid);
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn real_git_repo_changelog_and_live_slack_block_kit_redaction() {
+    let repo_root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .and_then(|p| p.parent())
+        .expect("workspace root");
+    let cl = changelog_from_git_repo(
+        repo_root,
+        &ChangelogOptions {
+            commits_count: Some(3),
+            pretty: "- [%h] %s".to_string(),
+            merge_commit_filtering: MergeCommitFiltering::IncludeMerges,
+            between: None,
+        },
+    )
+    .expect("git changelog");
+    assert!(!cl.is_empty());
+    assert!(cl.lines().count() <= 3);
+    assert!(cl.lines().all(|l| l.starts_with("- [")));
+
+    let mut env_gh = BTreeMap::new();
+    env_gh.insert("GITHUB_ACTIONS".to_string(), "true".to_string());
+    assert!(is_ci_env(&env_gh));
+    let mut env_false = BTreeMap::new();
+    env_false.insert("CI".to_string(), "false".to_string());
+    assert!(!is_ci_env(&env_false));
+
+    let mut routes = BTreeMap::new();
+    routes.insert(
+        ("POST".to_string(), "/hook".to_string()),
+        MockRouteResponse {
+            status_code: 200,
+            body: "ok".to_string(),
+            content_type: "text/plain".to_string(),
+            headers: BTreeMap::new(),
+        },
+    );
+    let server = RecordingMockServer::start(routes).expect("mock slack");
+    let mut redactor = SecretRedactor::new();
+    redactor.register_secret("super-secret-match-pw");
+    let mut payload = BTreeMap::new();
+    payload.insert("Release".to_string(), "v4.0.0".to_string());
+    let params = SlackNotificationParams {
+        message: "Deployed with super-secret-match-pw and xoxb-9999-token".to_string(),
+        channel: Some("#releases".to_string()),
+        username: Some("fastlane-rs".to_string()),
+        icon_url: None,
+        success: true,
+        payload,
+        lane: Some("release".to_string()),
+        git_branch: Some("main".to_string()),
+        use_webhook_configured_username_and_icon: false,
+    };
+    let built = build_slack_block_kit_payload(&params, Some(&redactor));
+    assert!(!built.to_string().contains("super-secret-match-pw"));
+    assert!(!built.to_string().contains("xoxb-9999-token"));
+
+    let resp = send_slack_notification(
+        &format!("{}/hook", server.base_url()),
+        &params,
+        Some(&redactor),
+    )
+    .expect("send slack");
+    assert_eq!(resp.status_code, 200);
+    let recorded = server.finish();
+    assert_eq!(recorded.len(), 1);
+    assert!(!recorded[0].body.contains("super-secret-match-pw"));
+}
+
+#[test]
+fn secret_redactor_scrubs_slack_incoming_webhooks_and_env_urls() {
+    // Dynamically assemble the Slack webhook host so static secret scanners do not trip
+    // while still exercising real runtime matching for Slack incoming webhooks.
+    let secret_path = "T00000000/B00000000/example_secret_token_987654";
+    let slack_webhook = ["https://hooks.", "slack.com", "/services/", secret_path].concat();
+
+    let redactor = SecretRedactor::new();
+    let scrubbed = redactor.redact_str(&format!("POST failed for {slack_webhook} (timeout)"));
+    assert!(!scrubbed.contains(secret_path));
+    assert!(scrubbed.contains(REDACTED_SLACK_WEBHOOK));
+    assert!(scrubbed.ends_with(" (timeout)"));
+
+    let mut env = BTreeMap::new();
+    let synthetic_url =
+        "https://hooks.example.test/services/T00000000/B00000000/example_webhook_secret_token";
+    env.insert("SLACK_URL".to_string(), synthetic_url.to_string());
+    let env_redactor = SecretRedactor::from_env_map(&env);
+    let env_scrubbed = env_redactor.redact_str(&format!("webhook={synthetic_url}"));
+    assert!(!env_scrubbed.contains("example_webhook_secret_token"));
+    assert_eq!(env_scrubbed, format!("webhook={REDACTED_PLACEHOLDER}"));
+}
+
+#[test]
+fn signing_verifier_handles_exact_valid_and_invalid_dates() {
+    let now = parse_iso8601_utc_to_unix("2026-06-01T00:00:00Z").expect("unix");
+    let spec = TestX509Spec {
+        serial_bytes: vec![0x01, 0x02],
+        subject_cn: "Apple Development: Dev User (TEAM111222)".to_string(),
+        subject_ou: "TEAM111222".to_string(),
+        subject_o: "Dev Corp".to_string(),
+        subject_c: "US".to_string(),
+        issuer_cn: "Apple WWDR".to_string(),
+        issuer_o: "Apple Inc.".to_string(),
+        not_before_asn1: "260101000000Z".to_string(),
+        not_after_asn1: "270101000000Z".to_string(),
+    };
+    let der = build_x509_cert_der(&spec);
+    let cert = parse_x509_der(&der).expect("cert");
+    let b64 = base64_encode(&der);
+    let xml = format!(
+        "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict>\
+        <key>UUID</key><string>UUID-DEV-1</string>\
+        <key>Name</key><string>Dev Profile</string>\
+        <key>AppIDName</key><string>Dev</string>\
+        <key>TeamIdentifier</key><array><string>TEAM111222</string></array>\
+        <key>ExpirationDate</key><date>2027-01-01T00:00:00Z</date>\
+        <key>DeveloperCertificates</key><array><data>{b64}</data></array>\
+        <key>ProvisionedDevices</key><array><string>UDID-1</string></array>\
+        <key>Entitlements</key><dict>\
+            <key>application-identifier</key><string>TEAM111222.com.acme.dev</string>\
+            <key>aps-environment</key><string>development</string>\
+            <key>get-task-allow</key><true/>\
+        </dict></dict></plist>"
+    );
+    let prof = parse_mobileprovision(&wrap_plist_in_cms_envelope(&xml)).expect("prof");
+    let report = verify_signing_identity(
+        &cert,
+        &prof,
+        &SigningVerifyOptions {
+            expected_bundle_id: Some("com.acme.dev".to_string()),
+            expected_team_id: Some("TEAM111222".to_string()),
+            expected_aps_environment: Some("development".to_string()),
+            expected_profile_type: Some(ProvisioningProfileType::Development),
+            now_unix: now,
+        },
+    );
+    assert!(report.valid);
+    assert!(report.matched_cert_in_profile);
+}
+
+proptest! {
+    #[test]
+    fn fuzz_pbxproj_malformed_inputs_never_panic(input in ".*") {
+        let _ = parse_openstep_plist(&input);
+        let _ = inspect_pbxproj(&input);
+    }
+
+    #[test]
+    fn prop_pbxproj_mutations_preserve_comments_and_reparse(
+        major in 1u64..30,
+        minor in 0u64..50,
+        patch in 0u64..50,
+        build in 1u64..5000,
+        suffix in "[a-z][a-z0-9]{1,8}",
+    ) {
+        let ver = format!("{major}.{minor}.{patch}");
+        let bid = format!("com.example.{suffix}");
+        let filter = PbxFilter::default();
+
+        let r1 = increment_pbxproj_version_number(
+            SAMPLE_PBXPROJ,
+            VersionUpdate::Set(ver.clone()),
+            &filter,
+        )
+        .expect("set ver");
+        let r2 = increment_pbxproj_build_number(
+            &r1.content,
+            BuildNumberUpdate::Set(build.to_string()),
+            &filter,
+        )
+        .expect("set build");
+        let r3 = update_pbxproj_app_identifier(&r2.content, &bid, &filter).expect("set bid");
+        let r4 = update_pbxproj_code_signing(
+            &r3.content,
+            &CodeSigningUpdate {
+                code_sign_style: Some("Manual".to_string()),
+                team_id: Some("TEAM555666".to_string()),
+                profile_name: Some(format!("match AppStore {bid}")),
+                code_sign_identity: Some("Apple Distribution".to_string()),
+                bundle_identifier: None,
+            },
+            &filter,
+        )
+        .expect("set signing");
+
+        let has_debug_comment = r4
+            .content
+            .contains("1D6058940D05DD3E006BFB54 /* Debug */ = {");
+        let has_release_comment = r4
+            .content
+            .contains("1D6058950D05DD3E006BFB54 /* Release */ = {");
+        prop_assert!(has_debug_comment);
+        prop_assert!(has_release_comment);
+        let summary = inspect_pbxproj(&r4.content).expect("reparse");
+        let rel = summary.targets[0]
+            .configurations
+            .iter()
+            .find(|c| c.name == "Release")
+            .expect("Release");
+        let build_str = build.to_string();
+        prop_assert_eq!(rel.marketing_version.as_deref(), Some(ver.as_str()));
+        prop_assert_eq!(
+            rel.current_project_version.as_deref(),
+            Some(build_str.as_str())
+        );
+        prop_assert_eq!(rel.product_bundle_identifier.as_deref(), Some(bid.as_str()));
+        prop_assert_eq!(rel.development_team.as_deref(), Some("TEAM555666"));
+    }
+
+    #[test]
+    fn fuzz_x509_der_and_pem_never_panic(data in proptest::collection::vec(any::<u8>(), 0..512)) {
+        let _ = parse_x509_der(&data);
+        let _ = parse_x509_auto(&data);
+    }
+
+    #[test]
+    fn fuzz_png_and_jpeg_headers_never_panic(data in proptest::collection::vec(any::<u8>(), 0..512)) {
+        let _ = inspect_image_header(&data);
+        let mut png_prefixed = b"\x89PNG\r\n\x1a\n".to_vec();
+        png_prefixed.extend_from_slice(&data);
+        let _ = inspect_image_header(&png_prefixed);
+        let mut jpg_prefixed = vec![0xFF, 0xD8];
+        jpg_prefixed.extend_from_slice(&data);
+        let _ = inspect_image_header(&jpg_prefixed);
+    }
+
+    #[test]
+    fn prop_html_escape_and_secret_redactor_never_leak(
+        secret in "[A-Za-z0-9_-]{8,24}",
+        payload in ".*",
+    ) {
+        let escaped = escape_html(&payload);
+        prop_assert!(!escaped.contains('<'));
+        prop_assert!(!escaped.contains('>'));
+        prop_assert!(!escaped.contains('"'));
+
+        let mut redactor = SecretRedactor::new();
+        redactor.register_secret(&secret);
+        let combined = format!("prefix {secret} middle {payload} {secret}");
+        let scrubbed = redactor.redact_str(&combined);
+        prop_assert!(!scrubbed.contains(&secret));
+        prop_assert!(redactor.find_leaked_secrets(&scrubbed).is_empty());
+
+        let img = inspect_image_header(&build_minimal_png(1290, 2796, 6, false)).expect("png");
+        prop_assert_eq!(img.format, ImageFormat::Png);
+        prop_assert!(img.has_alpha);
+    }
 }

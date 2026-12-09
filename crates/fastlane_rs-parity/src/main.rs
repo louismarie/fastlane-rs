@@ -2,27 +2,35 @@
 
 use clap::{Parser, Subcommand};
 use fastlane_rs_core::{
-    aggregate_cobertura_reports, aggregate_junit_reports, base64_decode, build_macho_fat,
-    build_macho_thin, bump_gradle, bump_plist, compile_gradle_command, compile_gym_command,
-    compile_scan_command, decode_jwt, decrypt_match_file_auto, decrypt_openssl_base64,
-    decrypt_openssl_raw, encode_android_axml_manifest, encode_android_proto_manifest,
-    encode_bplist, encode_bundle_config_pb, encrypt_openssl_base64_with_salt,
-    encrypt_openssl_raw_with_salt, es256_public_key_pem_from_private, execute_fastfile, hex_decode,
-    hex_encode, inspect_android_archive_bytes, inspect_ipa_bytes, list_lanes,
+    aggregate_cobertura_reports, aggregate_junit_reports, base64_decode, base64_encode,
+    build_macho_fat, build_macho_thin, build_minimal_jpeg, build_minimal_png, build_x509_cert_der,
+    bump_gradle, bump_plist, compile_gradle_command, compile_gym_command, compile_scan_command,
+    decode_jwt, decrypt_match_file_auto, decrypt_openssl_base64, decrypt_openssl_raw,
+    encode_android_axml_manifest, encode_android_proto_manifest, encode_bplist,
+    encode_bundle_config_pb, encrypt_openssl_base64_with_salt, encrypt_openssl_raw_with_salt,
+    es256_public_key_pem_from_private, execute_fastfile, format_changelog_from_commits, hex_decode,
+    hex_encode, increment_pbxproj_build_number, increment_pbxproj_version_number,
+    inspect_android_archive_bytes, inspect_ipa_bytes, inspect_pbxproj, is_ci_env, list_lanes,
     load_fastlane_dotenv_from_map, parse_android_metadata_map, parse_appfile, parse_build_log,
     parse_cobertura_xml, parse_deliverfile, parse_fastfile, parse_fastfile_with_imports,
-    parse_gradle_version, parse_gymfile, parse_ios_metadata_map, parse_junit_xml, parse_matchfile,
-    parse_mobileprovision, parse_xml_plist_value, rs256_public_key_pem_from_private,
-    start_stateful_asc_mock, start_stateful_asc_mock_with_config, start_stateful_gplay_mock,
-    start_stateful_gplay_mock_with_config, validate_android_metadata, validate_ios_metadata,
-    verify_es256_jwt, verify_rs256_jwt, wrap_plist_in_cms_envelope, AppStoreConnectClient,
-    AppStoreConnectJwtConfig, AscMockConfig, AscMockSeedBuild, BuildNumberUpdate, BuildTool,
-    ChunkedTestFlightUploadParams, ExecutionConfig, FastlaneError, FullTestFlightReleaseParams,
-    GooglePlayClient, GoogleServiceAccountJson, GplayMockConfig, MockRouteResponse, OpenSslKdf,
-    ParsedAndroidManifest, PlayBinaryReleaseParams, PlayPromoteTrackParams,
-    PlayStagedRolloutUpdateParams, PlayTrackRelease, RecordingMockServer, RetryPolicy, StepPhase,
-    TransientFault, Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate, ZipLimits, ZipWriter,
-    MACHO_CPU_TYPE_ARM, MACHO_CPU_TYPE_ARM64, MACHO_CPU_TYPE_X86, MACHO_CPU_TYPE_X86_64,
+    parse_gradle_version, parse_gymfile, parse_ios_metadata_map, parse_iso8601_utc_to_unix,
+    parse_junit_xml, parse_matchfile, parse_mobileprovision, parse_x509_der, parse_x509_pem,
+    parse_xml_plist_value, preflight_android_supply, preflight_ios_deliver,
+    render_deliver_html_preview, rs256_public_key_pem_from_private, start_stateful_asc_mock,
+    start_stateful_asc_mock_with_config, start_stateful_gplay_mock,
+    start_stateful_gplay_mock_with_config, update_pbxproj_app_identifier,
+    update_pbxproj_code_signing, validate_android_metadata, validate_ios_metadata,
+    verify_es256_jwt, verify_rs256_jwt, verify_signing_identity, wrap_plist_in_cms_envelope,
+    x509_der_to_pem, AppStoreConnectClient, AppStoreConnectJwtConfig, AscMockConfig,
+    AscMockSeedBuild, BuildNumberUpdate, BuildTool, ChangelogOptions,
+    ChunkedTestFlightUploadParams, CodeSigningUpdate, ExecutionConfig, FastlaneError,
+    FullTestFlightReleaseParams, GitCommit, GooglePlayClient, GoogleServiceAccountJson,
+    GplayMockConfig, MergeCommitFiltering, MockRouteResponse, OpenSslKdf, ParsedAndroidManifest,
+    PbxFilter, PlayBinaryReleaseParams, PlayPromoteTrackParams, PlayStagedRolloutUpdateParams,
+    PlayTrackRelease, ProvisioningProfileType, RecordingMockServer, RetryPolicy,
+    SigningVerifyOptions, StepPhase, TestX509Spec, TransientFault, Value, VersionBumpKind,
+    VersionCodeUpdate, VersionUpdate, ZipLimits, ZipWriter, MACHO_CPU_TYPE_ARM,
+    MACHO_CPU_TYPE_ARM64, MACHO_CPU_TYPE_X86, MACHO_CPU_TYPE_X86_64,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -2064,6 +2072,696 @@ fn eval_cobertura_junit_agg(
     ))
 }
 
+fn eval_pbxproj_mutation(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let mut content = fixture["pbxproj"].as_str().unwrap_or("").to_string();
+    let mut total_changes = 0usize;
+
+    if let Some(ops) = fixture.get("operations").and_then(|v| v.as_array()) {
+        for op in ops {
+            let filter = PbxFilter {
+                target: op.get("target").and_then(|v| v.as_str()).map(String::from),
+                build_configuration: op
+                    .get("build_configuration")
+                    .and_then(|v| v.as_str())
+                    .map(String::from),
+                include_project_level: false,
+            };
+            match op["op"].as_str().unwrap_or("") {
+                "increment_version_number" => {
+                    let upd = if let Some(v) = op.get("version_number").and_then(|v| v.as_str()) {
+                        VersionUpdate::Set(v.to_string())
+                    } else {
+                        parse_version_update(
+                            op.get("bump_type")
+                                .and_then(|v| v.as_str())
+                                .unwrap_or("patch"),
+                        )
+                    };
+                    let res = increment_pbxproj_version_number(&content, upd, &filter)?;
+                    total_changes += res.changes.len();
+                    content = res.content;
+                }
+                "increment_build_number" => {
+                    let upd = if let Some(b) = op.get("build_number").and_then(|v| v.as_str()) {
+                        BuildNumberUpdate::Set(b.to_string())
+                    } else {
+                        BuildNumberUpdate::Increment
+                    };
+                    let res = increment_pbxproj_build_number(&content, upd, &filter)?;
+                    total_changes += res.changes.len();
+                    content = res.content;
+                }
+                "update_app_identifier" => {
+                    let bid = op["bundle_id"].as_str().unwrap_or("");
+                    let res = update_pbxproj_app_identifier(&content, bid, &filter)?;
+                    total_changes += res.changes.len();
+                    content = res.content;
+                }
+                "update_code_signing_settings" => {
+                    let upd = CodeSigningUpdate {
+                        code_sign_style: op
+                            .get("code_sign_style")
+                            .and_then(|v| v.as_str())
+                            .map(String::from),
+                        team_id: op.get("team_id").and_then(|v| v.as_str()).map(String::from),
+                        profile_name: op
+                            .get("profile_name")
+                            .and_then(|v| v.as_str())
+                            .map(String::from),
+                        code_sign_identity: op
+                            .get("code_sign_identity")
+                            .and_then(|v| v.as_str())
+                            .map(String::from),
+                        bundle_identifier: op
+                            .get("bundle_identifier")
+                            .and_then(|v| v.as_str())
+                            .map(String::from),
+                    };
+                    let res = update_pbxproj_code_signing(&content, &upd, &filter)?;
+                    total_changes += res.changes.len();
+                    content = res.content;
+                }
+                other => return Err(format!("unknown pbxproj op '{other}'").into()),
+            }
+        }
+    }
+
+    let mut ok = true;
+    let mut notes = vec![format!("changes={total_changes}")];
+
+    if let Some(comments) = fixture
+        .get("expected_preserved_comments")
+        .and_then(|v| v.as_array())
+    {
+        for c in comments {
+            if let Some(cs) = c.as_str() {
+                if !content.contains(cs) {
+                    ok = false;
+                    notes.push(format!("lost comment '{cs}'"));
+                }
+            }
+        }
+    }
+
+    let summary = inspect_pbxproj(&content)?;
+    if let Some(exp_cfgs) = fixture.get("expected_configs").and_then(|v| v.as_object()) {
+        for (target_cfg_key, expected_settings) in exp_cfgs {
+            let (t_name, c_name) = target_cfg_key.split_once('/').unwrap_or(("", ""));
+            let found = summary
+                .targets
+                .iter()
+                .find(|t| t.name == t_name)
+                .and_then(|t| t.configurations.iter().find(|c| c.name == c_name));
+            let Some(cfg) = found else {
+                ok = false;
+                notes.push(format!("missing {target_cfg_key}"));
+                continue;
+            };
+            if let Some(obj) = expected_settings.as_object() {
+                for (k, v) in obj {
+                    let exp = v.as_str().unwrap_or("");
+                    let act = cfg.build_settings.get(k).map(String::as_str).unwrap_or("");
+                    if act != exp {
+                        ok = false;
+                        notes.push(format!("{target_cfg_key}.{k}='{act}'!='{exp}'"));
+                    }
+                }
+            }
+        }
+    }
+
+    Ok((ok, notes.join(", ")))
+}
+
+fn eval_x509_parse(
+    fixture: &serde_json::Value,
+    run_external_openssl: bool,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let spec: TestX509Spec = serde_json::from_value(fixture["cert_spec"].clone())?;
+    let der = build_x509_cert_der(&spec);
+    let pem = x509_der_to_pem(&der);
+
+    let parsed_der = parse_x509_der(&der)?;
+    let parsed_pem = parse_x509_pem(&pem)?;
+
+    let mut ok = parsed_der == parsed_pem
+        && parsed_der.version == fixture["expected_version"].as_u64().unwrap_or(0) as u8
+        && parsed_der.serial_number == fixture["expected_serial"].as_str().unwrap_or("")
+        && parsed_der.subject_cn.as_deref() == fixture["expected_subject_cn"].as_str()
+        && parsed_der.subject_ou.as_deref() == fixture["expected_subject_ou"].as_str()
+        && parsed_der.not_before == fixture["expected_not_before"].as_str().unwrap_or("")
+        && parsed_der.not_after == fixture["expected_not_after"].as_str().unwrap_or("")
+        && parsed_der.sha1_fingerprint.len() == 40
+        && parsed_der.sha256_fingerprint.len() == 64;
+
+    let mut openssl_note = "openssl=skipped".to_string();
+    if run_external_openssl {
+        if let Ok(mut child) = ProcessCommand::new("openssl")
+            .args([
+                "x509",
+                "-inform",
+                "DER",
+                "-noout",
+                "-fingerprint",
+                "-sha256",
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+        {
+            if let Some(mut stdin) = child.stdin.take() {
+                let _ = stdin.write_all(&der);
+            }
+            if let Ok(out) = child.wait_with_output() {
+                if out.status.success() {
+                    let txt = String::from_utf8_lossy(&out.stdout);
+                    let hex_fp: String = txt
+                        .split_once('=')
+                        .map(|(_, r)| r.replace(':', "").trim().to_ascii_lowercase())
+                        .unwrap_or_default();
+                    if hex_fp == parsed_der.sha256_fingerprint {
+                        openssl_note = "openssl-x509=verified".to_string();
+                    } else {
+                        ok = false;
+                        openssl_note = format!("openssl-fp-mismatch({hex_fp})");
+                    }
+                }
+            }
+        }
+    }
+
+    Ok((
+        ok,
+        format!(
+            "v{} serial={} OU={:?} sha1={}.. ({openssl_note})",
+            parsed_der.version,
+            parsed_der.serial_number,
+            parsed_der.subject_ou,
+            &parsed_der.sha1_fingerprint[..10]
+        ),
+    ))
+}
+
+fn eval_signing_verify(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let spec: TestX509Spec = serde_json::from_value(fixture["cert_spec"].clone())?;
+    let der = build_x509_cert_der(&spec);
+    let cert = parse_x509_der(&der)?;
+
+    let embed_cert = fixture["embed_cert_in_profile"].as_bool().unwrap_or(true);
+    let embedded_der = if embed_cert {
+        der.clone()
+    } else {
+        let mut other = spec.clone();
+        other.serial_bytes = fixture
+            .get("other_profile_cert_serial")
+            .and_then(|v| v.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|n| n.as_u64().map(|x| x as u8))
+                    .collect()
+            })
+            .unwrap_or_else(|| vec![9, 9, 9]);
+        build_x509_cert_der(&other)
+    };
+    let embedded_b64 = base64_encode(&embedded_der);
+
+    let profile_name = fixture["profile_name"].as_str().unwrap_or("Profile");
+    let team_id = fixture["profile_team_id"].as_str().unwrap_or("TEAM123456");
+    let app_id = fixture["profile_app_identifier"]
+        .as_str()
+        .unwrap_or("TEAM123456.com.example.app");
+    let exp_date = fixture["profile_expiration"]
+        .as_str()
+        .unwrap_or("2027-01-01T00:00:00Z");
+    let gta = fixture["profile_get_task_allow"].as_bool().unwrap_or(false);
+    let aps = fixture["profile_aps_environment"]
+        .as_str()
+        .unwrap_or("production");
+    let devices_xml: String = fixture
+        .get("profile_devices")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|d| d.as_str())
+                .map(|d| format!("<string>{d}</string>"))
+                .collect::<Vec<_>>()
+                .join("")
+        })
+        .unwrap_or_default();
+    let devices_section = if devices_xml.is_empty() {
+        String::new()
+    } else {
+        format!("<key>ProvisionedDevices</key><array>{devices_xml}</array>")
+    };
+
+    let plist_xml = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>\
+        <key>UUID</key><string>11112222-3333-4444-5555-666677778888</string>\
+        <key>Name</key><string>{profile_name}</string>\
+        <key>AppIDName</key><string>{profile_name}</string>\
+        <key>TeamIdentifier</key><array><string>{team_id}</string></array>\
+        <key>ExpirationDate</key><date>{exp_date}</date>\
+        <key>DeveloperCertificates</key><array><data>{embedded_b64}</data></array>\
+        {devices_section}\
+        <key>Entitlements</key><dict>\
+            <key>application-identifier</key><string>{app_id}</string>\
+            <key>aps-environment</key><string>{aps}</string>\
+            <key>get-task-allow</key>{}\
+        </dict></dict></plist>",
+        if gta { "<true/>" } else { "<false/>" }
+    );
+    let profile = parse_mobileprovision(&wrap_plist_in_cms_envelope(&plist_xml))?;
+
+    let exp_type = match fixture
+        .get("expected_profile_type")
+        .and_then(|v| v.as_str())
+    {
+        Some("development") => Some(ProvisioningProfileType::Development),
+        Some("ad_hoc") => Some(ProvisioningProfileType::AdHoc),
+        Some("app_store") => Some(ProvisioningProfileType::AppStore),
+        Some("enterprise") => Some(ProvisioningProfileType::Enterprise),
+        _ => None,
+    };
+    let now_unix = parse_iso8601_utc_to_unix(
+        fixture["now_iso"]
+            .as_str()
+            .unwrap_or("2026-06-15T12:00:00Z"),
+    )?;
+    let opts = SigningVerifyOptions {
+        expected_bundle_id: fixture
+            .get("expected_bundle_id")
+            .and_then(|v| v.as_str())
+            .map(String::from),
+        expected_team_id: fixture
+            .get("expected_team_id")
+            .and_then(|v| v.as_str())
+            .map(String::from),
+        expected_aps_environment: fixture
+            .get("expected_aps_environment")
+            .and_then(|v| v.as_str())
+            .map(String::from),
+        expected_profile_type: exp_type,
+        now_unix,
+    };
+
+    let report = verify_signing_identity(&cert, &profile, &opts);
+    let actual_codes: Vec<String> = report.errors.iter().map(|e| e.code.clone()).collect();
+    let expected_codes: Vec<String> = fixture["expected_error_codes"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .filter_map(serde_json::Value::as_str)
+                .map(String::from)
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let ok = report.valid == fixture["expected_valid"].as_bool().unwrap_or(false)
+        && report.matched_cert_in_profile
+            == fixture["expected_matched_cert"].as_bool().unwrap_or(false)
+        && expected_codes.iter().all(|c| actual_codes.contains(c))
+        && actual_codes.len() == expected_codes.len();
+
+    Ok((
+        ok,
+        format!(
+            "valid={} matched={} codes={actual_codes:?}",
+            report.valid, report.matched_cert_in_profile
+        ),
+    ))
+}
+
+fn eval_deliver_preflight(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let platform = fixture["platform"].as_str().unwrap_or("ios");
+    let mut meta_files = BTreeMap::new();
+    if let Some(obj) = fixture.get("metadata_files").and_then(|v| v.as_object()) {
+        for (k, v) in obj {
+            if let Some(s) = v.as_str() {
+                meta_files.insert(k.clone(), s.to_string());
+            }
+        }
+    }
+
+    let mut shots = BTreeMap::new();
+    if let Some(arr) = fixture.get("screenshots").and_then(|v| v.as_array()) {
+        for item in arr {
+            let path = item["path"].as_str().unwrap_or("en-US/1.png").to_string();
+            let fmt = item["format"].as_str().unwrap_or("png");
+            let w = item["width"].as_u64().unwrap_or(1290) as u32;
+            let h = item["height"].as_u64().unwrap_or(2796) as u32;
+            let bytes = if fmt == "jpeg" {
+                build_minimal_jpeg(
+                    w as u16,
+                    h as u16,
+                    item["progressive"].as_bool().unwrap_or(false),
+                )
+            } else {
+                build_minimal_png(
+                    w,
+                    h,
+                    item["color_type"].as_u64().unwrap_or(2) as u8,
+                    item["with_trns"].as_bool().unwrap_or(false),
+                )
+            };
+            shots.insert(path, bytes);
+        }
+    }
+
+    let (report, html) = if platform == "android" {
+        let meta = parse_android_metadata_map(&meta_files);
+        let rep = preflight_android_supply(&meta, &shots);
+        let preview = render_deliver_html_preview(&rep, None, Some(&meta));
+        (rep, preview)
+    } else {
+        let meta = parse_ios_metadata_map(&meta_files);
+        let rep = preflight_ios_deliver(&meta, &shots);
+        let preview = render_deliver_html_preview(&rep, Some(&meta), None);
+        (rep, preview)
+    };
+
+    let mut ok = report.valid == fixture["expected_valid"].as_bool().unwrap_or(false)
+        && report.metadata.errors.len()
+            == fixture["expected_metadata_errors"].as_u64().unwrap_or(0) as usize
+        && report.screenshot_errors.len()
+            == fixture["expected_screenshot_errors"].as_u64().unwrap_or(0) as usize;
+
+    if let Some(slots) = fixture.get("expected_slots").and_then(|v| v.as_object()) {
+        for (p, exp) in slots {
+            let found = report
+                .screenshots
+                .iter()
+                .find(|s| &s.path == p)
+                .and_then(|s| s.detected_slot.as_deref());
+            if found != exp.as_str() {
+                ok = false;
+            }
+        }
+    }
+
+    let all_err_text: String = report
+        .metadata
+        .errors
+        .iter()
+        .chain(report.screenshot_errors.iter())
+        .map(|e| e.message.as_str())
+        .collect::<Vec<_>>()
+        .join("\n");
+    if let Some(subs) = fixture
+        .get("expected_error_substrings")
+        .and_then(|v| v.as_array())
+    {
+        for s in subs {
+            if let Some(sub) = s.as_str() {
+                if !all_err_text.contains(sub) {
+                    ok = false;
+                }
+            }
+        }
+    }
+
+    if let Some(contains) = fixture
+        .get("expected_html_contains")
+        .and_then(|v| v.as_array())
+    {
+        for c in contains {
+            if let Some(sub) = c.as_str() {
+                if !html.contains(sub) {
+                    ok = false;
+                }
+            }
+        }
+    }
+
+    if let Some(forbids) = fixture
+        .get("expected_html_forbids")
+        .and_then(|v| v.as_array())
+    {
+        for f in forbids {
+            if let Some(sub) = f.as_str() {
+                if html.contains(sub) {
+                    ok = false;
+                }
+            }
+        }
+    }
+
+    Ok((
+        ok,
+        format!(
+            "platform={platform} valid={} meta_err={} shot_err={} html={}B",
+            report.valid,
+            report.metadata.errors.len(),
+            report.screenshot_errors.len(),
+            html.len()
+        ),
+    ))
+}
+
+fn eval_changelog_commits(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let commits: Vec<GitCommit> = serde_json::from_value(fixture["commits"].clone())?;
+
+    let excl = format_changelog_from_commits(
+        &commits,
+        &ChangelogOptions {
+            pretty: "- [%h] %s (%an)".to_string(),
+            merge_commit_filtering: MergeCommitFiltering::ExcludeMerges,
+            ..ChangelogOptions::default()
+        },
+    );
+    let incl = format_changelog_from_commits(&commits, &ChangelogOptions::default());
+    let only = format_changelog_from_commits(
+        &commits,
+        &ChangelogOptions {
+            merge_commit_filtering: MergeCommitFiltering::OnlyIncludeMerges,
+            ..ChangelogOptions::default()
+        },
+    );
+
+    let ff = parse_fastfile(fixture["fastfile"].as_str().unwrap_or(""))?;
+    let trace = execute_fastfile(&ff, Some("ios"), "notes", &ExecutionConfig::default())?;
+    let ctx_cl = trace
+        .lane_context
+        .get("FL_CHANGELOG")
+        .and_then(Value::as_str)
+        .unwrap_or("");
+    let ret_cl = trace
+        .return_value
+        .as_ref()
+        .and_then(Value::as_str)
+        .unwrap_or("");
+
+    let exp_excl = fixture["expected_exclude_merges"].as_str().unwrap_or("");
+    let exp_incl = fixture["expected_include_merges"].as_str().unwrap_or("");
+    let exp_only = fixture["expected_only_merges"].as_str().unwrap_or("");
+
+    let ok = excl == exp_excl
+        && incl == exp_incl
+        && only == exp_only
+        && ctx_cl == exp_excl
+        && ret_cl == exp_excl;
+
+    Ok((
+        ok,
+        format!(
+            "excl_lines={} incl_lines={} only_lines={} fl_changelog_matched={}",
+            excl.lines().count(),
+            incl.lines().count(),
+            only.lines().count(),
+            ctx_cl == exp_excl
+        ),
+    ))
+}
+
+fn eval_lane_return_and_ci(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let ff = parse_fastfile(fixture["fastfile"].as_str().unwrap_or(""))?;
+    let exp_ret = fixture["expected_return_value"].as_str().unwrap_or("");
+    let mut ok = true;
+    let mut checked = 0usize;
+
+    if let Some(cases) = fixture.get("ci_env_cases").and_then(|v| v.as_array()) {
+        for c in cases {
+            let mut env = BTreeMap::new();
+            if let Some(obj) = c.get("env").and_then(|v| v.as_object()) {
+                for (k, v) in obj {
+                    if let Some(s) = v.as_str() {
+                        env.insert(k.clone(), s.to_string());
+                    }
+                }
+            }
+            let exp_ci = c["expected_is_ci"].as_bool().unwrap_or(false);
+            let exp_ch = c["expected_channel"].as_str().unwrap_or("");
+            if is_ci_env(&env) != exp_ci {
+                ok = false;
+            }
+            let cfg = ExecutionConfig {
+                dry_run: true,
+                env,
+                ..ExecutionConfig::default()
+            };
+            let trace = execute_fastfile(&ff, Some("ios"), "deploy", &cfg)?;
+            if trace.return_value.as_ref().and_then(Value::as_str) != Some(exp_ret) {
+                ok = false;
+            }
+            let msg_ok = trace.steps.iter().any(|s| {
+                s.action == "UI.message"
+                    && s.detail
+                        .as_deref()
+                        .is_some_and(|d| d.contains(exp_ch) && d.contains(exp_ret))
+            });
+            if !msg_ok {
+                ok = false;
+            }
+            checked += 1;
+        }
+    }
+
+    Ok((ok, format!("ci_cases={checked} return_value={exp_ret}")))
+}
+
+fn eval_slack_live_webhook(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let mut routes = BTreeMap::new();
+    routes.insert(
+        (
+            "POST".to_string(),
+            "/services/T00/B00/SECRET_TOK".to_string(),
+        ),
+        MockRouteResponse {
+            status_code: 200,
+            body: "ok".to_string(),
+            content_type: "text/plain".to_string(),
+            headers: BTreeMap::new(),
+        },
+    );
+    let server = RecordingMockServer::start(routes)?;
+    let webhook_url = format!("{}/services/T00/B00/SECRET_TOK", server.base_url());
+
+    let mut env = BTreeMap::new();
+    if let Some(obj) = fixture.get("env").and_then(|v| v.as_object()) {
+        for (k, v) in obj {
+            if let Some(s) = v.as_str() {
+                env.insert(k.clone(), s.to_string());
+            }
+        }
+    }
+    env.insert("SLACK_URL".to_string(), webhook_url.clone());
+
+    let ff = parse_fastfile(fixture["fastfile"].as_str().unwrap_or(""))?;
+    let cfg = ExecutionConfig {
+        dry_run: false,
+        env,
+        ..ExecutionConfig::default()
+    };
+    let trace = execute_fastfile(&ff, Some("ios"), "notify", &cfg)?;
+    let recorded = server.finish();
+
+    let trace_json = serde_json::to_string(&trace)?;
+    let mut ok = trace.succeeded && recorded.len() == 1;
+
+    let mut block_count = 0usize;
+    if let Some(req) = recorded.first() {
+        let body_json: serde_json::Value = serde_json::from_str(&req.body)?;
+        block_count = body_json["blocks"].as_array().map(Vec::len).unwrap_or(0);
+        if body_json["channel"].as_str() != fixture["expected_channel"].as_str()
+            || body_json["username"].as_str() != fixture["expected_username"].as_str()
+            || body_json["attachments"][0]["color"].as_str() != fixture["expected_color"].as_str()
+            || block_count < 3
+        {
+            ok = false;
+        }
+        if let Some(forbids) = fixture.get("forbidden_secrets").and_then(|v| v.as_array()) {
+            for f in forbids {
+                if let Some(sec) = f.as_str() {
+                    if req.body.contains(sec) || trace_json.contains(sec) {
+                        ok = false;
+                    }
+                }
+            }
+        }
+        if trace_json.contains(&webhook_url) {
+            ok = false;
+        }
+    }
+
+    Ok((
+        ok,
+        format!(
+            "http_posts={} blocks={block_count} secrets_scrubbed={ok}",
+            recorded.len()
+        ),
+    ))
+}
+
+fn eval_secret_redaction_audit(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let mut env = BTreeMap::new();
+    if let Some(obj) = fixture.get("env").and_then(|v| v.as_object()) {
+        for (k, v) in obj {
+            if let Some(s) = v.as_str() {
+                env.insert(k.clone(), s.to_string());
+            }
+        }
+    }
+    let ff = parse_fastfile(fixture["fastfile"].as_str().unwrap_or(""))?;
+    let cfg = ExecutionConfig {
+        dry_run: false,
+        env,
+        ..ExecutionConfig::default()
+    };
+    let trace = execute_fastfile(&ff, Some("ios"), "leaky_pipeline", &cfg)?;
+    let trace_json = serde_json::to_string(&trace)?;
+
+    let mut ok = !trace.succeeded && trace.error_handler_ran;
+    let mut leaked = Vec::new();
+    if let Some(forbids) = fixture
+        .get("forbidden_substrings")
+        .and_then(|v| v.as_array())
+    {
+        for f in forbids {
+            if let Some(sec) = f.as_str() {
+                if trace_json.contains(sec) {
+                    ok = false;
+                    leaked.push(sec.to_string());
+                }
+            }
+        }
+    }
+    if let Some(markers) = fixture
+        .get("expected_redaction_markers")
+        .and_then(|v| v.as_array())
+    {
+        for m in markers {
+            if let Some(ms) = m.as_str() {
+                if !trace_json.contains(ms) {
+                    ok = false;
+                }
+            }
+        }
+    }
+
+    Ok((
+        ok,
+        format!(
+            "error_handler={} leaked_count={} markers_present={ok}",
+            trace.error_handler_ran,
+            leaked.len()
+        ),
+    ))
+}
+
 fn eval_fixture(
     fixture: serde_json::Value,
     run_external_openssl: bool,
@@ -2096,6 +2794,14 @@ fn eval_fixture(
         "fastfile_imports" => eval_fastfile_imports(&fixture),
         "build_cmd_argv" => eval_build_cmd_argv(&fixture),
         "cobertura_junit_agg" => eval_cobertura_junit_agg(&fixture),
+        "pbxproj_mutation" => eval_pbxproj_mutation(&fixture),
+        "x509_parse" => eval_x509_parse(&fixture, run_external_openssl),
+        "signing_verify" => eval_signing_verify(&fixture),
+        "deliver_preflight" => eval_deliver_preflight(&fixture),
+        "changelog_commits" => eval_changelog_commits(&fixture),
+        "lane_return_and_ci" => eval_lane_return_and_ci(&fixture),
+        "slack_live_webhook" => eval_slack_live_webhook(&fixture),
+        "secret_redaction_audit" => eval_secret_redaction_audit(&fixture),
         other => Err(format!("unknown fixture kind: {other}").into()),
     }
 }

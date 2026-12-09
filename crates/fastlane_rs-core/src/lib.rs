@@ -7,7 +7,9 @@ pub mod ast;
 pub mod bplist;
 pub mod build_cmd;
 pub mod build_log;
+pub mod ci_helpers;
 pub mod crypto;
+pub mod deliver_preflight;
 pub mod dotenv;
 pub mod engine;
 pub mod error;
@@ -17,7 +19,10 @@ pub mod lexer;
 pub mod match_vault;
 pub mod metadata;
 pub mod parser;
+pub mod pbxproj;
 pub mod plist;
+pub mod redact;
+pub mod x509;
 pub mod zip;
 
 pub use api::{
@@ -57,11 +62,24 @@ pub use build_log::{
     BuildLogReport, BuildTool, CoberturaPackageSummary, CoberturaReport, DiagnosticSeverity,
     TestCaseResult, TestStatus, TestSuiteSummary,
 };
+pub use ci_helpers::{
+    build_slack_block_kit_payload, changelog_from_git_repo, format_changelog_from_commits,
+    is_ci_env, parse_git_log_records, send_slack_notification, ChangelogOptions, GitCommit,
+    MergeCommitFiltering, SlackNotificationParams,
+};
 pub use crypto::{
     base64_decode, base64_encode, base64_encode_wrapped, base64url_decode, base64url_encode,
     es256_generate_keypair_pem, es256_public_key_pem_from_private, es256_sign_p8_pem,
     es256_verify_pem, hex_decode, hex_encode, hmac_sha256, md5_digest, rs256_generate_keypair_pem,
-    rs256_public_key_pem_from_private, rs256_sign_pem, rs256_verify_pem, sha256,
+    rs256_public_key_pem_from_private, rs256_sign_pem, rs256_verify_pem, sha1, sha256,
+};
+pub use deliver_preflight::{
+    build_minimal_jpeg, build_minimal_png, classify_ios_screenshot_slot, escape_html,
+    inspect_image_header, load_screenshots_dir, preflight_android_dir, preflight_android_supply,
+    preflight_ios_deliver, preflight_ios_dir, render_deliver_html_preview, sanitize_href,
+    DeliverPreflightReport, ImageFormat, ImageHeaderInfo, ScreenshotInspection,
+    ANDROID_MAX_SCREENSHOTS_PER_SLOT, ANDROID_MAX_SCREENSHOT_PX, ANDROID_MIN_SCREENSHOT_PX,
+    IOS_MAX_SCREENSHOTS_PER_SLOT,
 };
 pub use dotenv::{
     load_fastlane_dotenv, load_fastlane_dotenv_from_map, parse_dotenv, parse_dotenv_with_context,
@@ -100,9 +118,26 @@ pub use parser::{
     load_fastfile_with_imports, parse_appfile, parse_deliverfile, parse_fastfile,
     parse_fastfile_with_imports, parse_gymfile, parse_matchfile, resolve_confined_import_path,
 };
+pub use pbxproj::{
+    format_openstep_string, increment_pbxproj_build_number, increment_pbxproj_version_number,
+    inspect_pbxproj, parse_openstep_plist, update_pbxproj_app_identifier,
+    update_pbxproj_code_signing, ByteSpan, CodeSigningUpdate, OpenStepEntry, OpenStepNode,
+    OpenStepValue, PbxBuildConfigSummary, PbxFilter, PbxMutationResult, PbxSettingChange,
+    PbxTargetSummary, PbxprojSummary,
+};
 pub use plist::{
     bump_plist, bump_semver, get_plist_string, increment_build_string, parse_plist_top_level,
     BuildNumberUpdate, PlistBumpResult, VersionBumpKind, VersionUpdate,
+};
+pub use redact::{
+    is_sensitive_key, SecretRedactor, REDACTED_PLACEHOLDER, REDACTED_PRIVATE_KEY,
+    REDACTED_SLACK_TOKEN, REDACTED_SLACK_WEBHOOK,
+};
+pub use x509::{
+    build_x509_cert_der, bundle_id_matches_pattern, parse_iso8601_utc_to_unix, parse_x509_auto,
+    parse_x509_der, parse_x509_pem, pem_to_x509_der, utc_ymdhms_to_unix, verify_signing_identity,
+    x509_der_to_pem, SigningIssue, SigningIssueSeverity, SigningVerificationReport,
+    SigningVerifyOptions, TestX509Spec, X509Certificate,
 };
 pub use zip::{
     crc32_ieee, validate_entry_path, SafeZipArchive, ZipEntryMeta, ZipLimits, ZipWriter,

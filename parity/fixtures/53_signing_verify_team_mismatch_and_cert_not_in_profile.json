@@ -1,0 +1,34 @@
+{
+  "kind": "signing_verify",
+  "cert_spec": {
+    "serial_bytes": [88, 99, 111],
+    "subject_cn": "Apple Distribution: Wrong Team LLC (WRONGTEAM9)",
+    "subject_ou": "WRONGTEAM9",
+    "subject_o": "Wrong Team LLC",
+    "subject_c": "US",
+    "issuer_cn": "Apple Worldwide Developer Relations Certification Authority",
+    "issuer_o": "Apple Inc.",
+    "not_before_asn1": "260101000000Z",
+    "not_after_asn1": "271231235959Z"
+  },
+  "embed_cert_in_profile": false,
+  "other_profile_cert_serial": [1, 2, 3, 4],
+  "profile_name": "match AppStore com.example.*",
+  "profile_team_id": "TEAM123456",
+  "profile_app_identifier": "TEAM123456.com.example.*",
+  "profile_expiration": "2027-06-01T00:00:00Z",
+  "profile_get_task_allow": false,
+  "profile_aps_environment": "production",
+  "profile_devices": [],
+  "expected_bundle_id": "com.otherorg.app",
+  "expected_team_id": "TEAM123456",
+  "now_iso": "2026-06-15T12:00:00Z",
+  "expected_valid": false,
+  "expected_matched_cert": false,
+  "expected_error_codes": [
+    "certificate_not_in_profile",
+    "team_id_mismatch",
+    "expected_team_id_mismatch",
+    "bundle_id_mismatch"
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "pbxproj_mutation",
+  "pbxproj": "// !$*UTF8*$!\n{\n\tarchiveVersion = 1;\n\tclasses = {\n\t};\n\tobjectVersion = 56;\n\tobjects = {\n/* Begin PBXNativeTarget section */\n\t\t1D6058900D05DD3D006BFB54 /* MyApp */ = {\n\t\t\tisa = PBXNativeTarget;\n\t\t\tbuildConfigurationList = 1D6058960D05DD3E006BFB54 /* Build configuration list for PBXNativeTarget \"MyApp\" */;\n\t\t\tname = MyApp;\n\t\t\tproductName = MyApp;\n\t\t\tproductType = \"com.apple.product-type.application\";\n\t\t};\n/* End PBXNativeTarget section */\n\n/* Begin PBXProject section */\n\t\t29B97313FDCFA39411CA2CEA /* Project object */ = {\n\t\t\tisa = PBXProject;\n\t\t\tbuildConfigurationList = C01FCF4E08A954540054247B /* Build configuration list for PBXProject \"MyApp\" */;\n\t\t\ttargets = (\n\t\t\t\t1D6058900D05DD3D006BFB54 /* MyApp */,\n\t\t\t);\n\t\t};\n/* End PBXProject section */\n\n/* Begin XCBuildConfiguration section */\n\t\t1D6058940D05DD3E006BFB54 /* Debug */ = {\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = {\n\t\t\t\tCODE_SIGN_STYLE = Automatic;\n\t\t\t\tCURRENT_PROJECT_VERSION = 41;\n\t\t\t\tDEVELOPMENT_TEAM = TEAM123456;\n\t\t\t\tMARKETING_VERSION = 2.3.4;\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.example.myapp;\n\t\t\t};\n\t\t\tname = Debug;\n\t\t};\n\t\t1D6058950D05DD3E006BFB54 /* Release */ = {\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = {\n\t\t\t\tCODE_SIGN_STYLE = Automatic;\n\t\t\t\tCURRENT_PROJECT_VERSION = 41;\n\t\t\t\tDEVELOPMENT_TEAM = TEAM123456;\n\t\t\t\tMARKETING_VERSION = 2.3.4;\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.example.myapp;\n\t\t\t};\n\t\t\tname = Release;\n\t\t};\n/* End XCBuildConfiguration section */\n\n/* Begin XCConfigurationList section */\n\t\t1D6058960D05DD3E006BFB54 /* Build configuration list for PBXNativeTarget \"MyApp\" */ = {\n\t\t\tisa = XCConfigurationList;\n\t\t\tbuildConfigurations = (\n\t\t\t\t1D6058940D05DD3E006BFB54 /* Debug */,\n\t\t\t\t1D6058950D05DD3E006BFB54 /* Release */,\n\t\t\t);\n\t\t\tdefaultConfigurationName = Release;\n\t\t};\n/* End XCConfigurationList section */\n\t};\n\trootObject = 29B97313FDCFA39411CA2CEA /* Project object */;\n}\n",
+  "operations": [
+    {
+      "op": "increment_version_number",
+      "bump_type": "minor"
+    },
+    {
+      "op": "increment_build_number"
+    }
+  ],
+  "expected_preserved_comments": [
+    "// !$*UTF8*$!",
+    "/* Begin XCBuildConfiguration section */",
+    "1D6058940D05DD3E006BFB54 /* Debug */ = {",
+    "1D6058950D05DD3E006BFB54 /* Release */ = {",
+    "/* End XCConfigurationList section */"
+  ],
+  "expected_configs": {
+    "MyApp/Debug": {
+      "MARKETING_VERSION": "2.4.0",
+      "CURRENT_PROJECT_VERSION": "42",
+      "PRODUCT_BUNDLE_IDENTIFIER": "com.example.myapp"
+    },
+    "MyApp/Release": {
+      "MARKETING_VERSION": "2.4.0",
+      "CURRENT_PROJECT_VERSION": "42",
+      "PRODUCT_BUNDLE_IDENTIFIER": "com.example.myapp"
+    }
+  }
+}

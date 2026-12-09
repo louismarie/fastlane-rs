@@ -1,0 +1,49 @@
+{
+  "kind": "deliver_preflight",
+  "platform": "ios",
+  "metadata_files": {
+    "en-US/name.txt": "FastApp Pro",
+    "en-US/description.txt": "Valid description."
+  },
+  "screenshots": [
+    {
+      "path": "en-US/1_rgba_alpha.png",
+      "format": "png",
+      "width": 1290,
+      "height": 2796,
+      "color_type": 6,
+      "with_trns": false
+    },
+    {
+      "path": "en-US/2_gray_alpha.png",
+      "format": "png",
+      "width": 1290,
+      "height": 2796,
+      "color_type": 4,
+      "with_trns": false
+    },
+    {
+      "path": "en-US/3_indexed_trns.png",
+      "format": "png",
+      "width": 1290,
+      "height": 2796,
+      "color_type": 3,
+      "with_trns": true
+    },
+    {
+      "path": "en-US/4_bad_dimensions.png",
+      "format": "png",
+      "width": 800,
+      "height": 600,
+      "color_type": 2,
+      "with_trns": false
+    }
+  ],
+  "expected_valid": false,
+  "expected_metadata_errors": 0,
+  "expected_screenshot_errors": 4,
+  "expected_error_substrings": [
+    "alpha channel",
+    "unsupported App Store screenshot dimensions 800x600"
+  ]
+}

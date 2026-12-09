@@ -31,14 +31,14 @@ Clone and work on https://github.com/louismarie/fastlane-rs.
 
 Every feature in this repository is gated by a **differential parity harness** (`crates/fastlane_rs-parity`) and **property-based stability tests** (`proptest`):
 
-- **Current Parity Score:** **47/47 (100.0%)** across Fastfile/Appfile/Matchfile/Deliverfile/Gymfile parsing (including `before_each`/`after_each`, `lane_context[SharedValues::*]`, and confined `import()` with cycle detection), `.env.<flavor>` precedence, real binary mobile archive inspection (`.ipa` with XML & `bplist00` plists, CMS `.mobileprovision`, and Mach-O Fat/Thin headers; `.aab`/`.apk` with protobuf & binary AXML manifests, `BundleConfig.pb`, signing checks, and ZIP-bomb/path-traversal protection), surgical `Info.plist` & `build.gradle`/`build.gradle.kts` bumpers, deterministic `gym`/`scan`/`gradle` argv compilation, real cryptographic **ES256** (`.p8` ECDSA P-256) & **RS256** (`service-account.json` RSA-2048) JWT signing + verification, OpenSSL-compatible `fastlane match` AES-256-CBC certificate vault (cross-verified live against `openssl`), iOS `deliver` & Android `supply` metadata validation, `xcodebuild`/`gradle` log parsing + JUnit/Cobertura XML aggregation, and full stateful TestFlight (external groups, `links.next` pagination, multi-locale `whats_new`, `expire_previous_builds`, `429`/`503` retry) & Google Play (track promotion, staged rollouts `0.1 -> 0.5 -> 1.0`, `inAppUpdatePriority`, `draft`/`completed`, `409`/`429` retry) HTTP release workflows.
+- **Current Parity Score:** **62/62 (100.0%)** across Fastfile/Appfile/Matchfile/Deliverfile/Gymfile parsing (including `before_each`/`after_each`, `lane_context[SharedValues::*]`, lane return values, multi-provider `is_ci`, `changelog_from_git_commits`, live Slack Block Kit webhooks, global secret redaction, and confined `import()` with cycle detection), `.env.<flavor>` precedence, real Xcode `project.pbxproj` (OpenStep ASCII Plist) parser & non-destructive mutator preserving UUID comments, real pure-Rust ASN.1 DER/PEM X.509 certificate parser & `.mobileprovision` signing identity verifier (wildcard bundle IDs, Team ID, expiry, entitlements), real binary mobile archive inspection (`.ipa` with XML & `bplist00` plists, CMS `.mobileprovision`, and Mach-O Fat/Thin headers; `.aab`/`.apk` with protobuf & binary AXML manifests, `BundleConfig.pb`, signing checks, and ZIP-bomb/path-traversal protection), surgical `Info.plist` & `build.gradle`/`build.gradle.kts` bumpers, deterministic `gym`/`scan`/`gradle` argv compilation, real cryptographic **ES256** (`.p8` ECDSA P-256) & **RS256** (`service-account.json` RSA-2048) JWT signing + verification, OpenSSL-compatible `fastlane match` AES-256-CBC certificate vault (cross-verified live against `openssl`), iOS `deliver` & Android `supply` metadata + PNG/JPEG screenshot preflight validator (alpha-channel & dimension checks + XSS-safe static HTML preview), `xcodebuild`/`gradle` log parsing + JUnit/Cobertura XML aggregation, and full stateful TestFlight & Google Play HTTP release workflows.
 - **Benchmark (`./scripts/bench.sh`, release):**
-  - Single binary size: **2.9 MB**, cold CLI startup: **~4 ms** (`fastlane-rs --version`).
-  - Fastfile DSL parser: **10,000 parses in 314.09 ms** (**31.41 µs/parse**).
-  - Full 47-fixture parity corpus (including binary `.ipa`/`.aab`/`.apk` inspection, real ES256/RS256 signing, 10,000-iter PBKDF2-SHA256 AES-256-CBC, and stateful TCP/HTTP mock servers): **25 iterations in 4.94 s** (**197.65 ms/iter**).
-- **Test Suite:** **56 tests passing** (`cargo test --workspace`), including 36 core unit/integration tests (with live bidirectional `openssl` cross-interop), 15 `proptest` fuzz & property suites (corrupt ZIPs/zip bombs, `bplist00`, `.mobileprovision`, Fastfile/import cycles, tampered `match` ciphertext), and 5 CLI parser tests.
+  - Single binary size: **3.4 MB**, cold CLI startup: **~4 ms** (`fastlane-rs --version`).
+  - Fastfile DSL parser: **10,000 parses in 243.26 ms** (**24.33 µs/parse**).
+  - Full 62-fixture parity corpus (including `.pbxproj` mutations, X.509 signing verification, PNG/JPEG preflight, binary `.ipa`/`.aab`/`.apk` inspection, real ES256/RS256 signing, 10,000-iter PBKDF2-SHA256 AES-256-CBC, and stateful TCP/HTTP mock servers): **25 iterations in 9.29 s** (**371.71 ms/iter**).
+- **Test Suite:** **67 tests passing** (`cargo test --workspace`), including 41 core unit/integration tests (with live bidirectional `openssl` cross-interop & real `git log` changelog tests), 20 `proptest` fuzz & property suites (malformed `.pbxproj`, X.509 DER/PEM, PNG/JPEG headers, HTML XSS escaping, secret redaction, corrupt ZIPs/zip bombs, `bplist00`, `.mobileprovision`, Fastfile/import cycles, tampered `match` ciphertext), and 6 CLI parser tests.
 - **Modes:**
-  - `cargo run -p fastlane_rs-parity -- verify` — runs the Rust engine against all 47 recorded fixtures, live `openssl` cross-interop checks, and stateful local HTTP mock servers; regenerates `PARITY.md` and `parity/parity-report.json`.
+  - `cargo run -p fastlane_rs-parity -- verify` — runs the Rust engine against all 62 recorded fixtures, live `openssl` cross-interop checks, and stateful local HTTP mock servers; regenerates `PARITY.md` and `parity/parity-report.json`.
   - `cargo run -p fastlane_rs-parity -- verify --live-oracle` — runs differential verification with live oracle flag.
   - `./scripts/verify-parity.sh` — full local & CI quality gate (`fmt`, `clippy -D warnings`, unit tests, `proptest` fuzzing, parity harness, release build).
   - `./scripts/bench.sh` — reproducible release latency benchmark.
@@ -46,7 +46,13 @@ Every feature in this repository is gated by a **differential parity harness** (
 ### Parity Matrix Status
 
 - [x] **Fastfile & Config DSL:** `Fastfile`, `Appfile` (with `for_lane > for_platform > top-level` overrides), `Matchfile`, `Deliverfile`, `Gymfile`, `import("./OtherFastfile")` with strict root confinement & circular-import detection, and `.env` / `.env.default` / `.env.<flavor>` (`--env staging,ci`) with exact Fastlane precedence
-- [x] **Core Actions & Execution Engine:** `before_all`, `after_all`, `before_each`, `after_each`, `error`, `desc`, `lane`, `private_lane`, `lane_context[SharedValues::*]`, lane-to-lane calls, options, `ENV["KEY"]` interpolation, conditionals, alias normalization (`gym`, `pilot`, `supply`, `deliver`, `scan`, `match`), deterministic `gym`/`scan`/`gradle` argv compilation, deterministic `--dry-run` JSON trace
+- [x] **Core Actions, CI Helpers & Secret Redaction:** `before_all`, `after_all`, `before_each`, `after_each`, `error`, `desc`, `lane`, `private_lane`, lane return values (implicit & `return ... if is_ci`), multi-provider `is_ci`, `changelog_from_git_commits`, live `slack` Block Kit webhooks, `lane_context[SharedValues::*]`, lane-to-lane calls, options, `ENV["KEY"]` interpolation, conditionals, alias normalization (`gym`, `pilot`, `supply`, `deliver`, `scan`, `match`), deterministic `gym`/`scan`/`gradle` argv compilation, deterministic `--dry-run` JSON trace, and global secret redaction (`MATCH_PASSWORD`, PEM private keys, `APP_STORE_CONNECT_API_KEY`, `SLACK_URL`, Bearer/Slack/OAuth tokens)
+- [x] **Real Xcode `project.pbxproj` Parser & Non-Destructive Mutator (`fastlane-rs pbxproj`):**
+  - Full OpenStep ASCII Plist span-preserving parser & surgical mutator preserving `/* Release */` UUID comments, section headers, and formatting
+  - Supports `increment_version_number` (`MARKETING_VERSION`), `increment_build_number` (`CURRENT_PROJECT_VERSION`), `update_app_identifier` (`PRODUCT_BUNDLE_IDENTIFIER`), and `update_code_signing_settings` (`CODE_SIGN_STYLE`, `DEVELOPMENT_TEAM`, `PROVISIONING_PROFILE_SPECIFIER`, `CODE_SIGN_IDENTITY`) with target/configuration scoping
+- [x] **Real X.509 Certificate (`cert`) & Provisioning Profile (`sigh`) Signing Verifier (`fastlane-rs verify-signing`):**
+  - Pure-Rust ASN.1 DER & PEM X.509 parser (`#![forbid(unsafe_code)]`) extracting Subject CN, Team ID (OU), Serial Number, NotBefore/NotAfter validity window, and SHA-1/SHA-256 fingerprints (cross-verified against `openssl x509`)
+  - Pre-build identity verification matching certificates against `.mobileprovision` `DeveloperCertificates`, wildcard bundle IDs (`com.example.*`), Team IDs, expiry windows, and entitlement consistency (`get-task-allow`, `aps-environment`)
 - [x] **Real Binary Mobile Archive Inspector (`fastlane-rs inspect`):**
   - `.ipa`: XML & Apple binary `bplist00` `Info.plist`, CMS `embedded.mobileprovision`, and Mach-O Fat/Thin architecture header detection (`arm64`, `arm64e`, `x86_64`, `armv7`)
   - `.aab` / `.apk`: AAPT2 protobuf & binary AXML `AndroidManifest.xml`, `BundleConfig.pb`, `META-INF/*.RSA` & APK Sig Block v2 signing presence, native ABIs, and strict ZIP-bomb / path-traversal protection (32 MiB cap)
@@ -55,16 +61,17 @@ Every feature in this repository is gated by a **differential parity harness** (
   - Google Play Developer API **RS256** (RSA-2048) OAuth2 JWT assertions from `service-account.json` + public-key verification + `/token` exchange
 - [x] **OpenSSL-Compatible `fastlane match` Vault & `.mobileprovision` Parser:**
   - Exact OpenSSL `Salted__` AES-256-CBC (`PBKDF2-SHA256` & legacy `EVP_BytesToKey` MD5, raw binary & Base64 `-a` armor) verified bidirectionally against real `openssl`
-  - CMS/PKCS#7 `.mobileprovision` XML plist extraction (`UUID`, `TeamIdentifier`, `AppIDName`, `ExpirationDate`, `ProvisionedDevices`, `Entitlements`, profile type classification)
-- [x] **Store Metadata Engine (`deliver` / `supply`):**
-  - iOS `fastlane/metadata/<locale>/` validation (`name <= 30`, `subtitle <= 30`, `keywords <= 100`, `promotional_text <= 170`, `description <= 4000`, `release_notes <= 4000`, URL checks)
-  - Android `fastlane/metadata/android/<locale>/` validation (`title <= 30`, `short_description <= 80`, `full_description <= 4000`, `changelogs/<versionCode>.txt <= 500`)
+  - CMS/PKCS#7 `.mobileprovision` XML plist extraction (`UUID`, `TeamIdentifier`, `AppIDName`, `ExpirationDate`, `ProvisionedDevices`, `DeveloperCertificates`, `Entitlements`, profile type classification)
+- [x] **Store Metadata & Screenshot Preflight (`deliver` / `supply` + `fastlane-rs preflight`):**
+  - iOS `fastlane/metadata/<locale>/` validation (`name <= 30`, `subtitle <= 30`, `keywords <= 100`, `promotional_text <= 170`, `description <= 4000`, `release_notes <= 4000`, URL checks) + PNG `IHDR`/`tRNS` alpha-channel rejection & JPEG `SOF0`/`SOF2` App Store slot validation
+  - Android `fastlane/metadata/android/<locale>/` validation (`title <= 30`, `short_description <= 80`, `full_description <= 4000`, `changelogs/<versionCode>.txt <= 500`) + Google Play screenshot aspect ratio, `featureGraphic` (`1024x500`), and `icon` (`512x512`) checks
+  - Safe, XSS-escaped static HTML5 release preview report generator (blocks `javascript:` URLs)
 - [x] **`xcbeautify`-Style Build Log Parser -> JUnit XML & Cobertura Aggregation:**
   - Parses `xcodebuild` (Swift/Clang warnings, errors, XCTest suites) and `gradle` (Kotlin/Java warnings, failed tasks, unit test suites) into structured summaries and deterministic JUnit XML, plus multi-suite JUnit XML & Cobertura XML coverage aggregation
 - [x] **Stateful Production Store Upload & Rollout Protocols:**
   - App Store Connect `pilot`: `buildUploads` -> `buildUploadFiles` -> chunked binary `PUT` with `Content-MD5` & `X-Checksum-SHA256` -> commit -> paginated `links.next` external beta groups & builds -> multi-locale `whats_new` sync -> `distribute_external` -> `expire_previous_builds` -> `429 Retry-After` / `503` backoff + idempotent retry
   - Google Play `supply`: OAuth2 `/token` -> `edits.insert` -> binary `bundles.upload` with SHA-256/MD5 -> track promotion (`internal` -> `beta` -> `production`), staged rollouts (`0.1` -> `0.5` -> `1.0`), `inAppUpdatePriority`, multi-locale release notes (`en-US`, `fr-FR`, `ja-JP`), `draft` vs `completed`, and `409`/`429` retry recovery
-- [x] **Surgical Version Bumpers:** `Info.plist` XML & Android `build.gradle` / `build.gradle.kts` (Groovy & Kotlin DSL)
+- [x] **Surgical Version Bumpers:** Xcode `project.pbxproj`, `Info.plist` XML & Android `build.gradle` / `build.gradle.kts` (Groovy & Kotlin DSL)
 
 See [PARITY.md](./PARITY.md) for the live auto-generated scoreboard.
 
@@ -76,6 +83,13 @@ fastlane-rs lanes --fastfile fastlane/Fastfile
 
 # Execute or dry-run a lane with dotenv flavor (`--env staging`) and inline ENV overrides
 fastlane-rs ios beta --fastfile fastlane/Fastfile --dry-run --env staging --env CI=true --json
+
+# Inspect or non-destructively mutate Xcode project.pbxproj (preserving UUID comments)
+fastlane-rs pbxproj ios/App.xcodeproj --json
+fastlane-rs pbxproj ios/App.xcodeproj --target MyApp --configuration Release --version minor --build-number increment --code-sign-style Manual --team-id TEAM123456
+
+# Verify X.509 signing certificate against .mobileprovision before starting Xcode build
+fastlane-rs verify-signing --cert dist.cer --profile AppStore.mobileprovision --bundle-id com.example.app --team-id TEAM123456 --aps-env production --json
 
 # Surgically bump iOS Info.plist or Android build.gradle / build.gradle.kts
 fastlane-rs bump-plist ios/App/Info.plist --build-number increment --version patch
@@ -90,9 +104,9 @@ fastlane-rs match-encrypt cert.p12 --output cert.p12.enc --base64 --passphrase "
 fastlane-rs match-decrypt cert.p12.enc --output cert.p12 --passphrase "$MATCH_PASSWORD"
 fastlane-rs inspect-profile AppStore_com.example.app.mobileprovision --json
 
-# Validate iOS (`deliver`) and Android (`supply`) metadata directories
+# Validate iOS (`deliver`) and Android (`supply`) metadata + screenshots & generate XSS-safe HTML preview
 fastlane-rs validate-metadata --platform ios --path fastlane/metadata
-fastlane-rs validate-metadata --platform android --path fastlane/metadata/android --json
+fastlane-rs preflight --platform ios --metadata fastlane/metadata --screenshots fastlane/screenshots --html-out build/preview.html --json
 
 # Inspect binary mobile archives (`.ipa` with XML/bplist00 + Mach-O, `.aab` protobuf, `.apk` AXML)
 fastlane-rs inspect build/MyApp.ipa --json
@@ -108,13 +122,13 @@ fastlane-rs parse-log --tool gradle gradle.log --junit build/android-junit.xml -
 ```text
 fastlane-rs/
 ├── crates/
-│   ├── fastlane_rs-core/     # Pure Rust engine (#![forbid(unsafe_code)], zero unwrap/expect) + 51 unit & proptest suites
+│   ├── fastlane_rs-core/     # Pure Rust engine (#![forbid(unsafe_code)], zero unwrap/expect) + 61 unit & proptest suites
 │   ├── fastlane_rs-cli/      # Single-binary CLI (`fastlane-rs`)
 │   └── fastlane_rs-parity/   # Differential parity runner, live OpenSSL & stateful HTTP mock oracles, PARITY.md generator
 ├── parity/
 │   ├── manifest.json         # Fixture registry & categories
 │   ├── parity-report.json    # Machine-readable parity report
-│   └── fixtures/             # 47 DSL, archive inspector, plist, gradle, ES256/RS256, OpenSSL match, mobileprovision, metadata, log, argv, dotenv & HTTP fixtures
+│   └── fixtures/             # 62 DSL, pbxproj, X.509/signing, preflight/HTML, archive inspector, plist, gradle, ES256/RS256, OpenSSL match, mobileprovision, metadata, log, argv, dotenv, CI & redaction fixtures
 ├── scripts/
 │   ├── verify-parity.sh      # Complete verification gate (used by CI & agents)
 │   └── bench.sh              # Release performance benchmark

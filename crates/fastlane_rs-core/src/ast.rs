@@ -155,6 +155,14 @@ pub enum Stmt {
         message: Expr,
         line: usize,
     },
+    Return {
+        value: Option<Expr>,
+        line: usize,
+    },
+    Expr {
+        expr: Expr,
+        line: usize,
+    },
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]

@@ -1,0 +1,11 @@
+{
+  "kind": "lane_return_and_ci",
+  "fastfile": "platform :ios do\n  private_lane :resolve_channel do\n    return \"#ci-releases\" if is_ci\n    \"#local-dev\"\n  end\n\n  private_lane :compute_tag do |options|\n    prefix = options[:prefix] || \"v\"\n    \"#{prefix}3.1.0\"\n  end\n\n  lane :deploy do\n    channel = resolve_channel\n    tag = compute_tag(prefix: \"ios-\")\n    UI.message(\"Publishing #{tag} to #{channel}\")\n    tag\n  end\nend\n",
+  "ci_env_cases": [
+    { "env": {}, "expected_is_ci": false, "expected_channel": "#local-dev" },
+    { "env": { "GITHUB_ACTIONS": "true" }, "expected_is_ci": true, "expected_channel": "#ci-releases" },
+    { "env": { "GITLAB_CI": "1" }, "expected_is_ci": true, "expected_channel": "#ci-releases" },
+    { "env": { "BITRISE_IO": "true" }, "expected_is_ci": true, "expected_channel": "#ci-releases" }
+  ],
+  "expected_return_value": "ios-3.1.0"
+}

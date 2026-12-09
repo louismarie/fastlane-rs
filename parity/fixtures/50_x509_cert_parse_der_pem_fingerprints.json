@@ -1,0 +1,20 @@
+{
+  "kind": "x509_parse",
+  "cert_spec": {
+    "serial_bytes": [1, 162, 179, 196, 213, 230],
+    "subject_cn": "Apple Distribution: Example Labs Inc. (TEAM123456)",
+    "subject_ou": "TEAM123456",
+    "subject_o": "Example Labs Inc.",
+    "subject_c": "US",
+    "issuer_cn": "Apple Worldwide Developer Relations Certification Authority",
+    "issuer_o": "Apple Inc.",
+    "not_before_asn1": "260101000000Z",
+    "not_after_asn1": "270101000000Z"
+  },
+  "expected_version": 3,
+  "expected_serial": "01A2B3C4D5E6",
+  "expected_subject_cn": "Apple Distribution: Example Labs Inc. (TEAM123456)",
+  "expected_subject_ou": "TEAM123456",
+  "expected_not_before": "2026-01-01T00:00:00Z",
+  "expected_not_after": "2027-01-01T00:00:00Z"
+}

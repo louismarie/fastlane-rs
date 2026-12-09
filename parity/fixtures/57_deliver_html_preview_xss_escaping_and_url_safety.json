@@ -1,0 +1,26 @@
+{
+  "kind": "deliver_preflight",
+  "platform": "ios",
+  "metadata_files": {
+    "en-US/name.txt": "<script>alert(1)</script>App",
+    "en-US/subtitle.txt": "Sub \"quoted\" & <tag>",
+    "en-US/description.txt": "<img src=x onerror=alert(2)> Release notes & details",
+    "en-US/support_url.txt": "javascript:alert(3)",
+    "en-US/marketing_url.txt": "https://example.com/app?a=1&b=2"
+  },
+  "screenshots": [],
+  "expected_valid": false,
+  "expected_metadata_errors": 1,
+  "expected_screenshot_errors": 0,
+  "expected_html_contains": [
+    "&lt;script&gt;alert(1)&lt;/script&gt;App",
+    "&lt;img src=x onerror=alert(2)&gt;",
+    "unsafe URL blocked",
+    "https://example.com/app?a=1&amp;b=2"
+  ],
+  "expected_html_forbids": [
+    "<script>alert(1)</script>",
+    "<img src=x",
+    "href=\"javascript:"
+  ]
+}

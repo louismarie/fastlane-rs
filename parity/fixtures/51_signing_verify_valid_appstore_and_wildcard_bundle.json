@@ -1,0 +1,30 @@
+{
+  "kind": "signing_verify",
+  "cert_spec": {
+    "serial_bytes": [74, 15, 32, 99],
+    "subject_cn": "Apple Distribution: Example Labs Inc. (TEAM123456)",
+    "subject_ou": "TEAM123456",
+    "subject_o": "Example Labs Inc.",
+    "subject_c": "US",
+    "issuer_cn": "Apple Worldwide Developer Relations Certification Authority",
+    "issuer_o": "Apple Inc.",
+    "not_before_asn1": "260101000000Z",
+    "not_after_asn1": "271231235959Z"
+  },
+  "embed_cert_in_profile": true,
+  "profile_name": "match AppStore com.example.*",
+  "profile_team_id": "TEAM123456",
+  "profile_app_identifier": "TEAM123456.com.example.*",
+  "profile_expiration": "2027-06-01T00:00:00Z",
+  "profile_get_task_allow": false,
+  "profile_aps_environment": "production",
+  "profile_devices": [],
+  "expected_bundle_id": "com.example.shop.pro",
+  "expected_team_id": "TEAM123456",
+  "expected_aps_environment": "production",
+  "expected_profile_type": "app_store",
+  "now_iso": "2026-06-15T12:00:00Z",
+  "expected_valid": true,
+  "expected_matched_cert": true,
+  "expected_error_codes": []
+}

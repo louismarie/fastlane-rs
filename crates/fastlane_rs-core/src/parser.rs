@@ -621,6 +621,25 @@ impl Parser {
                     line: span.line,
                 }
             }
+            TokenKind::Ident(ref name) if name == "return" => {
+                self.advance();
+                let value = if matches!(
+                    self.peek(),
+                    TokenKind::Newline
+                        | TokenKind::End
+                        | TokenKind::Eof
+                        | TokenKind::If
+                        | TokenKind::Unless
+                ) {
+                    None
+                } else {
+                    Some(self.parse_expr()?)
+                };
+                Stmt::Return {
+                    value,
+                    line: span.line,
+                }
+            }
             TokenKind::Ident(ref name)
                 if name == "ENV" && matches!(self.peek_n(1), TokenKind::LBracket) =>
             {
@@ -702,6 +721,20 @@ impl Parser {
                 } else {
                     let call = self.parse_call_stmt()?;
                     Stmt::Call(call)
+                }
+            }
+            TokenKind::StringLit(_)
+            | TokenKind::InterpString(_)
+            | TokenKind::Int(_)
+            | TokenKind::Bool(_)
+            | TokenKind::Nil
+            | TokenKind::Symbol(_)
+            | TokenKind::LBracket
+            | TokenKind::LBrace => {
+                let expr = self.parse_expr()?;
+                Stmt::Expr {
+                    expr,
+                    line: span.line,
                 }
             }
             other => {

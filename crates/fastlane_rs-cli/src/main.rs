@@ -3,13 +3,17 @@
 use clap::{Parser, Subcommand};
 use fastlane_rs_core::{
     bump_gradle, bump_plist, decrypt_match_file_auto, encrypt_openssl_base64, encrypt_openssl_raw,
-    execute_fastfile, inspect_archive_file, list_lanes, load_android_metadata,
+    execute_fastfile, increment_pbxproj_build_number, increment_pbxproj_version_number,
+    inspect_archive_file, inspect_pbxproj, list_lanes, load_android_metadata,
     load_fastfile_with_imports, load_fastlane_dotenv, load_ios_metadata, parse_appfile,
     parse_build_log, parse_deliverfile, parse_fastfile, parse_gymfile, parse_matchfile,
-    parse_mobileprovision, validate_android_metadata, validate_ios_metadata,
-    AppStoreConnectJwtConfig, BuildNumberUpdate, BuildTool, ExecutionConfig,
-    GoogleServiceAccountJson, MobileArchiveReport, OpenSslKdf, Value, VersionBumpKind,
-    VersionCodeUpdate, VersionUpdate, ZipLimits,
+    parse_mobileprovision, parse_x509_auto, preflight_android_dir, preflight_ios_dir,
+    render_deliver_html_preview, update_pbxproj_app_identifier, update_pbxproj_code_signing,
+    validate_android_metadata, validate_ios_metadata, verify_signing_identity,
+    AppStoreConnectJwtConfig, BuildNumberUpdate, BuildTool, CodeSigningUpdate, ExecutionConfig,
+    GoogleServiceAccountJson, MobileArchiveReport, OpenSslKdf, PbxFilter, ProvisioningProfileType,
+    SecretRedactor, SigningVerifyOptions, Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate,
+    ZipLimits,
 };
 use std::collections::BTreeMap;
 use std::fs;
@@ -214,6 +218,107 @@ enum Command {
         /// Token TTL in seconds (default 600 for ASC, 3600 for Google Play)
         #[arg(long)]
         ttl: Option<u64>,
+    },
+    /// Inspect or non-destructively mutate an Xcode `project.pbxproj` (preserving UUID comments & formatting)
+    Pbxproj {
+        /// Path to `project.pbxproj` or `<App>.xcodeproj`
+        path: PathBuf,
+
+        /// Filter to a specific native target name
+        #[arg(long)]
+        target: Option<String>,
+
+        /// Filter to a specific build configuration (e.g. Release, Debug)
+        #[arg(long)]
+        configuration: Option<String>,
+
+        /// Set or bump MARKETING_VERSION (`patch`, `minor`, `major`, or explicit version)
+        #[arg(long = "version")]
+        version: Option<String>,
+
+        /// Set or increment CURRENT_PROJECT_VERSION (`increment` or explicit build number)
+        #[arg(long = "build-number")]
+        build_number: Option<String>,
+
+        /// Set PRODUCT_BUNDLE_IDENTIFIER
+        #[arg(long = "bundle-id")]
+        bundle_id: Option<String>,
+
+        /// Set CODE_SIGN_STYLE (`Automatic` or `Manual`)
+        #[arg(long = "code-sign-style")]
+        code_sign_style: Option<String>,
+
+        /// Set DEVELOPMENT_TEAM
+        #[arg(long = "team-id")]
+        team_id: Option<String>,
+
+        /// Set PROVISIONING_PROFILE_SPECIFIER
+        #[arg(long = "profile-name")]
+        profile_name: Option<String>,
+
+        /// Set CODE_SIGN_IDENTITY
+        #[arg(long = "code-sign-identity")]
+        code_sign_identity: Option<String>,
+
+        /// Preview changes without writing to disk
+        #[arg(long)]
+        dry_run: bool,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Verify X.509 signing certificate compatibility against a `.mobileprovision` profile before building
+    VerifySigning {
+        /// Path to X.509 certificate (.cer DER or .pem)
+        #[arg(long)]
+        cert: PathBuf,
+
+        /// Path to `.mobileprovision` file
+        #[arg(long)]
+        profile: PathBuf,
+
+        /// Expected app bundle identifier (supports wildcard profile matching)
+        #[arg(long)]
+        bundle_id: Option<String>,
+
+        /// Expected Apple Developer Team ID
+        #[arg(long)]
+        team_id: Option<String>,
+
+        /// Expected aps-environment entitlement (`development` or `production`)
+        #[arg(long)]
+        aps_env: Option<String>,
+
+        /// Expected profile type (`development`, `ad_hoc`, `app_store`, `enterprise`)
+        #[arg(long)]
+        profile_type: Option<String>,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Run `deliver` (iOS) or `supply` (Android) metadata + screenshot preflight and optional XSS-safe HTML preview
+    Preflight {
+        /// Target store platform (`ios` or `android`)
+        #[arg(long, default_value = "ios")]
+        platform: String,
+
+        /// Path to metadata directory
+        #[arg(long)]
+        metadata: Option<PathBuf>,
+
+        /// Path to screenshots directory
+        #[arg(long)]
+        screenshots: Option<PathBuf>,
+
+        /// Optional path to write static XSS-escaped HTML preview report
+        #[arg(long)]
+        html_out: Option<PathBuf>,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -657,6 +762,272 @@ fn run(cli: Cli) -> Result<(), String> {
             }
             Ok(())
         }
+        Some(Command::Pbxproj {
+            path,
+            target,
+            configuration,
+            version,
+            build_number,
+            bundle_id,
+            code_sign_style,
+            team_id,
+            profile_name,
+            code_sign_identity,
+            dry_run,
+            json,
+        }) => {
+            let pbx_path = if path.is_dir()
+                || path
+                    .extension()
+                    .and_then(|e| e.to_str())
+                    .is_some_and(|e| e == "xcodeproj")
+            {
+                path.join("project.pbxproj")
+            } else {
+                path
+            };
+            let mut content = fs::read_to_string(&pbx_path)
+                .map_err(|e| format!("failed reading {}: {e}", pbx_path.display()))?;
+            let has_mutations = version.is_some()
+                || build_number.is_some()
+                || bundle_id.is_some()
+                || code_sign_style.is_some()
+                || team_id.is_some()
+                || profile_name.is_some()
+                || code_sign_identity.is_some();
+
+            if !has_mutations {
+                let summary = inspect_pbxproj(&content).map_err(|e| e.to_string())?;
+                if json {
+                    let out = serde_json::to_string_pretty(&summary).map_err(|e| e.to_string())?;
+                    println!("{out}");
+                } else {
+                    println!(
+                        "Xcode project: {} ({} targets, objectVersion={})",
+                        pbx_path.display(),
+                        summary.targets.len(),
+                        summary.object_version.as_deref().unwrap_or("?")
+                    );
+                    for t in &summary.targets {
+                        println!("  Target: {} ({})", t.name, t.uuid);
+                        for cfg in &t.configurations {
+                            println!(
+                                "    [{}] version={} build={} bundle={} sign_style={} team={}",
+                                cfg.name,
+                                cfg.marketing_version.as_deref().unwrap_or("-"),
+                                cfg.current_project_version.as_deref().unwrap_or("-"),
+                                cfg.product_bundle_identifier.as_deref().unwrap_or("-"),
+                                cfg.code_sign_style.as_deref().unwrap_or("-"),
+                                cfg.development_team.as_deref().unwrap_or("-"),
+                            );
+                        }
+                    }
+                }
+                return Ok(());
+            }
+
+            let filter = PbxFilter {
+                target,
+                build_configuration: configuration,
+                include_project_level: false,
+            };
+            let mut all_changes = Vec::new();
+            if let Some(ref ver) = version {
+                let res =
+                    increment_pbxproj_version_number(&content, parse_version_update(ver), &filter)
+                        .map_err(|e| e.to_string())?;
+                content = res.content;
+                all_changes.extend(res.changes);
+            }
+            if let Some(ref bn) = build_number {
+                let upd = if bn == "increment" {
+                    BuildNumberUpdate::Increment
+                } else {
+                    BuildNumberUpdate::Set(bn.clone())
+                };
+                let res = increment_pbxproj_build_number(&content, upd, &filter)
+                    .map_err(|e| e.to_string())?;
+                content = res.content;
+                all_changes.extend(res.changes);
+            }
+            if let Some(ref bid) = bundle_id {
+                let res = update_pbxproj_app_identifier(&content, bid, &filter)
+                    .map_err(|e| e.to_string())?;
+                content = res.content;
+                all_changes.extend(res.changes);
+            }
+            if code_sign_style.is_some()
+                || team_id.is_some()
+                || profile_name.is_some()
+                || code_sign_identity.is_some()
+            {
+                let upd = CodeSigningUpdate {
+                    code_sign_style,
+                    team_id,
+                    profile_name,
+                    code_sign_identity,
+                    bundle_identifier: None,
+                };
+                let res = update_pbxproj_code_signing(&content, &upd, &filter)
+                    .map_err(|e| e.to_string())?;
+                content = res.content;
+                all_changes.extend(res.changes);
+            }
+            if !dry_run {
+                fs::write(&pbx_path, &content)
+                    .map_err(|e| format!("failed writing {}: {e}", pbx_path.display()))?;
+            }
+            if json {
+                let out = serde_json::to_string_pretty(&all_changes).map_err(|e| e.to_string())?;
+                println!("{out}");
+            } else {
+                let mode = if dry_run { " [dry-run]" } else { "" };
+                println!(
+                    "Updated {} ({} change(s)){mode}",
+                    pbx_path.display(),
+                    all_changes.len()
+                );
+                for ch in &all_changes {
+                    println!(
+                        "  [{} / {}] {}: {:?} -> {}",
+                        ch.target_name.as_deref().unwrap_or("Project"),
+                        ch.config_name,
+                        ch.key,
+                        ch.old_value,
+                        ch.new_value
+                    );
+                }
+            }
+            Ok(())
+        }
+        Some(Command::VerifySigning {
+            cert,
+            profile,
+            bundle_id,
+            team_id,
+            aps_env,
+            profile_type,
+            json,
+        }) => {
+            let cert_bytes =
+                fs::read(&cert).map_err(|e| format!("failed reading {}: {e}", cert.display()))?;
+            let parsed_cert = parse_x509_auto(&cert_bytes).map_err(|e| e.to_string())?;
+            let prof_bytes = fs::read(&profile)
+                .map_err(|e| format!("failed reading {}: {e}", profile.display()))?;
+            let parsed_prof = parse_mobileprovision(&prof_bytes).map_err(|e| e.to_string())?;
+            let exp_type = match profile_type.as_deref() {
+                None => None,
+                Some("development") => Some(ProvisioningProfileType::Development),
+                Some("ad_hoc" | "adhoc") => Some(ProvisioningProfileType::AdHoc),
+                Some("app_store" | "appstore") => Some(ProvisioningProfileType::AppStore),
+                Some("enterprise") => Some(ProvisioningProfileType::Enterprise),
+                Some(other) => {
+                    return Err(format!(
+                        "unsupported --profile-type '{other}'; expected development|ad_hoc|app_store|enterprise"
+                    ));
+                }
+            };
+            let opts = SigningVerifyOptions {
+                expected_bundle_id: bundle_id,
+                expected_team_id: team_id,
+                expected_aps_environment: aps_env,
+                expected_profile_type: exp_type,
+                now_unix: now_unix_secs() as i64,
+            };
+            let report = verify_signing_identity(&parsed_cert, &parsed_prof, &opts);
+            if json {
+                let out = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+                println!("{out}");
+            } else {
+                println!(
+                    "Signing verification: {} (cert='{}', team={:?}, profile='{}' [{:?}], matched_in_profile={})",
+                    if report.valid { "VALID" } else { "INVALID" },
+                    report.certificate.subject_cn.as_deref().unwrap_or("<unknown>"),
+                    report.team_id,
+                    report.profile_name,
+                    report.profile_type,
+                    report.matched_cert_in_profile
+                );
+                for err in &report.errors {
+                    println!("  ERROR [{}]: {}", err.code, err.message);
+                }
+                for warn in &report.warnings {
+                    println!("  WARN  [{}]: {}", warn.code, warn.message);
+                }
+            }
+            if !report.valid {
+                return Err(format!(
+                    "signing verification failed with {} error(s)",
+                    report.errors.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::Preflight {
+            platform,
+            metadata,
+            screenshots,
+            html_out,
+            json,
+        }) => {
+            let (report, html) = match platform.as_str() {
+                "ios" => {
+                    let meta_dir = metadata.unwrap_or_else(|| PathBuf::from("fastlane/metadata"));
+                    let shot_dir =
+                        screenshots.or_else(|| Some(PathBuf::from("fastlane/screenshots")));
+                    let (meta, rep) = preflight_ios_dir(&meta_dir, shot_dir.as_deref())
+                        .map_err(|e| e.to_string())?;
+                    let preview = render_deliver_html_preview(&rep, Some(&meta), None);
+                    (rep, preview)
+                }
+                "android" => {
+                    let meta_dir =
+                        metadata.unwrap_or_else(|| PathBuf::from("fastlane/metadata/android"));
+                    let (meta, rep) = preflight_android_dir(&meta_dir, screenshots.as_deref())
+                        .map_err(|e| e.to_string())?;
+                    let preview = render_deliver_html_preview(&rep, None, Some(&meta));
+                    (rep, preview)
+                }
+                other => {
+                    return Err(format!(
+                        "unsupported platform '{other}'; expected 'ios' or 'android'"
+                    ));
+                }
+            };
+            if let Some(ref out_path) = html_out {
+                fs::write(out_path, &html)
+                    .map_err(|e| format!("failed writing {}: {e}", out_path.display()))?;
+            }
+            if json {
+                let out = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+                println!("{out}");
+            } else {
+                println!(
+                    "Preflight ({}): {} ({} locales, {} screenshots, {} metadata errors, {} screenshot errors)",
+                    report.platform,
+                    if report.valid { "VALID" } else { "INVALID" },
+                    report.metadata.locale_count,
+                    report.screenshots.len(),
+                    report.metadata.errors.len(),
+                    report.screenshot_errors.len()
+                );
+                for err in report
+                    .metadata
+                    .errors
+                    .iter()
+                    .chain(report.screenshot_errors.iter())
+                {
+                    println!("  ERROR: {}", err.message);
+                }
+            }
+            if !report.valid {
+                return Err(format!(
+                    "preflight failed with {} error(s)",
+                    report.metadata.errors.len() + report.screenshot_errors.len()
+                ));
+            }
+            Ok(())
+        }
         None => {
             let (Some(platform), Some(lane)) = (cli.platform, cli.lane) else {
                 println!(
@@ -785,10 +1156,11 @@ fn run(cli: Cli) -> Result<(), String> {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    let redactor = SecretRedactor::from_process_env();
     match run(cli) {
         Ok(()) => ExitCode::SUCCESS,
         Err(msg) => {
-            eprintln!("error: {msg}");
+            eprintln!("error: {}", redactor.redact_str(&msg));
             ExitCode::FAILURE
         }
     }
@@ -927,5 +1299,64 @@ mod tests {
                 ..
             })
         ));
+    }
+
+    #[test]
+    fn cli_parses_pass4_subcommands() {
+        let pbx = Cli::try_parse_from([
+            "fastlane-rs",
+            "pbxproj",
+            "ios/App.xcodeproj",
+            "--target",
+            "MyApp",
+            "--configuration",
+            "Release",
+            "--version",
+            "minor",
+            "--build-number",
+            "increment",
+            "--code-sign-style",
+            "Manual",
+            "--team-id",
+            "TEAM123456",
+            "--dry-run",
+            "--json",
+        ])
+        .expect("parse pbxproj");
+        assert!(matches!(pbx.command, Some(Command::Pbxproj { .. })));
+
+        let vs = Cli::try_parse_from([
+            "fastlane-rs",
+            "verify-signing",
+            "--cert",
+            "dist.cer",
+            "--profile",
+            "AppStore.mobileprovision",
+            "--bundle-id",
+            "com.example.app",
+            "--team-id",
+            "TEAM123456",
+            "--aps-env",
+            "production",
+            "--json",
+        ])
+        .expect("parse verify-signing");
+        assert!(matches!(vs.command, Some(Command::VerifySigning { .. })));
+
+        let pf = Cli::try_parse_from([
+            "fastlane-rs",
+            "preflight",
+            "--platform",
+            "ios",
+            "--metadata",
+            "fastlane/metadata",
+            "--screenshots",
+            "fastlane/screenshots",
+            "--html-out",
+            "build/preview.html",
+            "--json",
+        ])
+        .expect("parse preflight");
+        assert!(matches!(pf.command, Some(Command::Preflight { .. })));
     }
 }

@@ -1,0 +1,33 @@
+{
+  "kind": "changelog_commits",
+  "commits": [
+    {
+      "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "short_hash": "aaaaaaa",
+      "author": "Alice",
+      "date": "2026-12-01",
+      "subject": "feat: add dark mode toggle",
+      "is_merge": false
+    },
+    {
+      "hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "short_hash": "bbbbbbb",
+      "author": "Bob",
+      "date": "2026-12-02",
+      "subject": "Merge pull request #42 from feature/dark-mode",
+      "is_merge": true
+    },
+    {
+      "hash": "cccccccccccccccccccccccccccccccccccccccc",
+      "short_hash": "ccccccc",
+      "author": "Carol",
+      "date": "2026-12-03",
+      "subject": "fix: prevent crash on cold launch",
+      "is_merge": false
+    }
+  ],
+  "fastfile": "platform :ios do\n  lane :notes do\n    cl = changelog_from_git_commits(\n      pretty: \"- [%h] %s (%an)\",\n      merge_commit_filtering: \"exclude_merges\",\n      commits: [\n        { hash: \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", short_hash: \"aaaaaaa\", author: \"Alice\", date: \"2026-12-01\", subject: \"feat: add dark mode toggle\", is_merge: false },\n        { hash: \"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\", short_hash: \"bbbbbbb\", author: \"Bob\", date: \"2026-12-02\", subject: \"Merge pull request #42\", is_merge: true },\n        { hash: \"cccccccccccccccccccccccccccccccccccccccc\", short_hash: \"ccccccc\", author: \"Carol\", date: \"2026-12-03\", subject: \"fix: prevent crash on cold launch\", is_merge: false }\n      ]\n    )\n    cl\n  end\nend\n",
+  "expected_exclude_merges": "- [aaaaaaa] feat: add dark mode toggle (Alice)\n- [ccccccc] fix: prevent crash on cold launch (Carol)",
+  "expected_include_merges": "- feat: add dark mode toggle\n- Merge pull request #42 from feature/dark-mode\n- fix: prevent crash on cold launch",
+  "expected_only_merges": "- Merge pull request #42 from feature/dark-mode"
+}

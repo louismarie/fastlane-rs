@@ -229,6 +229,84 @@ pub fn sha256(data: &[u8]) -> [u8; 32] {
     out
 }
 
+/// Pure-Rust FIPS 180-4 SHA-1 digest (used for X.509 certificate fingerprints matching Apple `security find-identity`).
+pub fn sha1(data: &[u8]) -> [u8; 20] {
+    let mut h0: u32 = 0x6745_2301;
+    let mut h1: u32 = 0xEFCD_AB89;
+    let mut h2: u32 = 0x98BA_DCFE;
+    let mut h3: u32 = 0x1032_5476;
+    let mut h4: u32 = 0xC3D2_E1F0;
+
+    let bit_len = (data.len() as u64).wrapping_mul(8);
+    let mut padded = Vec::with_capacity(data.len() + 72);
+    padded.extend_from_slice(data);
+    padded.push(0x80);
+    while padded.len() % 64 != 56 {
+        padded.push(0x00);
+    }
+    padded.extend_from_slice(&bit_len.to_be_bytes());
+
+    for block in padded.as_chunks::<64>().0 {
+        let mut w = [0u32; 80];
+        for (i, chunk) in block.as_chunks::<4>().0.iter().enumerate() {
+            if let Some(slot) = w.get_mut(i) {
+                *slot = u32::from_be_bytes(*chunk);
+            }
+        }
+        for i in 16..80 {
+            let v = w.get(i - 3).copied().unwrap_or(0)
+                ^ w.get(i - 8).copied().unwrap_or(0)
+                ^ w.get(i - 14).copied().unwrap_or(0)
+                ^ w.get(i - 16).copied().unwrap_or(0);
+            if let Some(slot) = w.get_mut(i) {
+                *slot = v.rotate_left(1);
+            }
+        }
+
+        let mut a = h0;
+        let mut b = h1;
+        let mut c = h2;
+        let mut d = h3;
+        let mut e = h4;
+
+        for (i, &wi) in w.iter().enumerate() {
+            let (f, k) = match i {
+                0..=19 => ((b & c) | ((!b) & d), 0x5A82_7999u32),
+                20..=39 => (b ^ c ^ d, 0x6ED9_EBA1u32),
+                40..=59 => ((b & c) | (b & d) | (c & d), 0x8F1B_BCDC_u32),
+                _ => (b ^ c ^ d, 0xCA62_C1D6u32),
+            };
+            let temp = a
+                .rotate_left(5)
+                .wrapping_add(f)
+                .wrapping_add(e)
+                .wrapping_add(k)
+                .wrapping_add(wi);
+            e = d;
+            d = c;
+            c = b.rotate_left(30);
+            b = a;
+            a = temp;
+        }
+
+        h0 = h0.wrapping_add(a);
+        h1 = h1.wrapping_add(b);
+        h2 = h2.wrapping_add(c);
+        h3 = h3.wrapping_add(d);
+        h4 = h4.wrapping_add(e);
+    }
+
+    let mut out = [0u8; 20];
+    let words = [h0, h1, h2, h3, h4];
+    for (idx, word) in words.iter().enumerate() {
+        let bytes = word.to_be_bytes();
+        if let Some(dest) = out.get_mut(idx * 4..idx * 4 + 4) {
+            dest.copy_from_slice(&bytes);
+        }
+    }
+    out
+}
+
 pub fn md5_digest(data: &[u8]) -> [u8; 16] {
     let digest = Md5::digest(data);
     let mut out = [0u8; 16];
