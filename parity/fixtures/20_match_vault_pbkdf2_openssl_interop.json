@@ -1,0 +1,10 @@
+{
+  "kind": "match_vault_openssl",
+  "kdf": "pbkdf2_sha256",
+  "iterations": 10000,
+  "salt_hex": "0102030405060708",
+  "passphrase": "match-vault-pbkdf2-passphrase!",
+  "plaintext": "-----BEGIN CERTIFICATE-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8A-fastlane-match-pbkdf2\n-----END CERTIFICATE-----\n",
+  "expected_salted_base64": "U2FsdGVkX18BAgMEBQYHCLKUUg86C9ALGk6ArF5oqcTqT00QggSE6GXKb3ctJ3E1uBn68dJpCiznmodouCGgpTQaRkoLSrtfW2P9LXG2iWNrgjD8EZpvL+4QDe6wKrAGIj+oooikcobIx9tryvFEeRSKJ28CmWDlexJ3bV2nzR8=",
+  "verify_live_openssl": true
+}

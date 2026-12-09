@@ -1,0 +1,27 @@
+{
+  "kind": "metadata_validate",
+  "platform": "android",
+  "files": {
+    "en-US/title.txt": "Android Title Exceeding Thirty Characters",
+    "en-US/short_description.txt": {
+      "repeat_char": "s",
+      "count": 81
+    },
+    "en-US/full_description.txt": {
+      "repeat_char": "f",
+      "count": 4001
+    },
+    "en-US/changelogs/42.txt": {
+      "repeat_char": "c",
+      "count": 501
+    }
+  },
+  "expected_valid": false,
+  "expected_locale_count": 1,
+  "expected_error_fields": [
+    "en-US/title.txt",
+    "en-US/short_description.txt",
+    "en-US/full_description.txt",
+    "en-US/changelogs/42.txt"
+  ]
+}

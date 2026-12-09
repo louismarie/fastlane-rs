@@ -3,7 +3,8 @@ use crate::api::{
     PlayUploadParams, TestFlightUploadParams,
 };
 use crate::ast::{
-    Appfile, CallExpr, Expr, Fastfile, HookBlock, LaneDef, Matchfile, Stmt, StringPart, Value,
+    Appfile, CallExpr, Deliverfile, Expr, Fastfile, Gymfile, HookBlock, LaneDef, Matchfile, Stmt,
+    StringPart, Value,
 };
 use crate::error::FastlaneError;
 use crate::gradle::{bump_gradle, VersionCodeUpdate};
@@ -79,6 +80,8 @@ pub struct ExecutionConfig {
     pub work_dir: Option<PathBuf>,
     pub appfile: Option<Appfile>,
     pub matchfile: Option<Matchfile>,
+    pub deliverfile: Option<Deliverfile>,
+    pub gymfile: Option<Gymfile>,
     pub asc_base_url: Option<String>,
     pub gplay_base_url: Option<String>,
 }
@@ -508,20 +511,147 @@ impl<'a> Runner<'a> {
             }
         }
 
-        // Merge Appfile defaults when calling upload actions
-        if let Some(ref af) = self.config.appfile {
-            if canonical == "upload_to_testflight" || canonical == "upload_to_app_store" {
-                if let Some(ref id) = af.app_identifier {
+        // Merge Gymfile defaults when calling `gym` / `build_app`
+        if canonical == "build_app" {
+            if let Some(ref gf) = self.config.gymfile {
+                if let Some(ref s) = gf.scheme {
+                    kwargs
+                        .entry("scheme".to_string())
+                        .or_insert_with(|| Value::String(s.clone()));
+                }
+                if let Some(ref ws) = gf.workspace {
+                    kwargs
+                        .entry("workspace".to_string())
+                        .or_insert_with(|| Value::String(ws.clone()));
+                }
+                if let Some(ref proj) = gf.project {
+                    kwargs
+                        .entry("project".to_string())
+                        .or_insert_with(|| Value::String(proj.clone()));
+                }
+                if let Some(ref cfg_name) = gf.configuration {
+                    kwargs
+                        .entry("configuration".to_string())
+                        .or_insert_with(|| Value::String(cfg_name.clone()));
+                }
+                if let Some(ref em) = gf.export_method {
+                    kwargs
+                        .entry("export_method".to_string())
+                        .or_insert_with(|| Value::String(em.clone()));
+                }
+                if let Some(ref out_dir) = gf.output_directory {
+                    kwargs
+                        .entry("output_directory".to_string())
+                        .or_insert_with(|| Value::String(out_dir.clone()));
+                }
+                if let Some(ref out_name) = gf.output_name {
+                    kwargs
+                        .entry("output_name".to_string())
+                        .or_insert_with(|| Value::String(out_name.clone()));
+                }
+                if let Some(clean) = gf.clean {
+                    kwargs
+                        .entry("clean".to_string())
+                        .or_insert(Value::Bool(clean));
+                }
+                if let Some(ref eo) = gf.export_options {
+                    kwargs
+                        .entry("export_options".to_string())
+                        .or_insert_with(|| eo.clone());
+                }
+            }
+        }
+
+        // Merge Deliverfile defaults when calling `deliver` / `upload_to_app_store`
+        if canonical == "upload_to_app_store" {
+            if let Some(ref df) = self.config.deliverfile {
+                if let Some(ref u) = df.username {
+                    kwargs
+                        .entry("username".to_string())
+                        .or_insert_with(|| Value::String(u.clone()));
+                }
+                if let Some(ref id) = df.app_identifier {
                     kwargs
                         .entry("app_identifier".to_string())
                         .or_insert_with(|| Value::String(id.clone()));
                 }
+                if let Some(ref ver) = df.app_version {
+                    kwargs
+                        .entry("app_version".to_string())
+                        .or_insert_with(|| Value::String(ver.clone()));
+                }
+                if let Some(ref ipa) = df.ipa {
+                    kwargs
+                        .entry("ipa".to_string())
+                        .or_insert_with(|| Value::String(ipa.clone()));
+                }
+                if let Some(ref mp) = df.metadata_path {
+                    kwargs
+                        .entry("metadata_path".to_string())
+                        .or_insert_with(|| Value::String(mp.clone()));
+                }
+                if let Some(sub) = df.submit_for_review {
+                    kwargs
+                        .entry("submit_for_review".to_string())
+                        .or_insert(Value::Bool(sub));
+                }
+                if let Some(auto) = df.automatic_release {
+                    kwargs
+                        .entry("automatic_release".to_string())
+                        .or_insert(Value::Bool(auto));
+                }
+                if let Some(skip_sc) = df.skip_screenshots {
+                    kwargs
+                        .entry("skip_screenshots".to_string())
+                        .or_insert(Value::Bool(skip_sc));
+                }
+                if let Some(skip_md) = df.skip_metadata {
+                    kwargs
+                        .entry("skip_metadata".to_string())
+                        .or_insert(Value::Bool(skip_md));
+                }
+            }
+        }
+
+        // Merge Appfile defaults (respecting for_lane > for_platform > top-level precedence)
+        if let Some(ref af) = self.config.appfile {
+            let current_lane = self
+                .lane_context
+                .get("LANE_NAME")
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let resolve_appfile_str = |key: &str, base: Option<&String>| -> Option<String> {
+                if let Some(lane_map) = af.for_lane.get(current_lane) {
+                    if let Some(v) = lane_map.get(key) {
+                        return Some(v.to_display_string());
+                    }
+                }
+                if let Some(plat_map) = af.for_platform.get(&self.platform) {
+                    if let Some(v) = plat_map.get(key) {
+                        return Some(v.to_display_string());
+                    }
+                }
+                base.cloned()
+            };
+
+            if canonical == "upload_to_testflight" || canonical == "upload_to_app_store" {
+                if let Some(id) = resolve_appfile_str("app_identifier", af.app_identifier.as_ref())
+                {
+                    kwargs
+                        .entry("app_identifier".to_string())
+                        .or_insert(Value::String(id));
+                }
             }
             if canonical == "upload_to_play_store" {
-                if let Some(ref pkg) = af.package_name {
+                if let Some(pkg) = resolve_appfile_str("package_name", af.package_name.as_ref()) {
                     kwargs
                         .entry("package_name".to_string())
-                        .or_insert_with(|| Value::String(pkg.clone()));
+                        .or_insert(Value::String(pkg));
+                }
+                if let Some(jk) = resolve_appfile_str("json_key_file", af.json_key_file.as_ref()) {
+                    kwargs
+                        .entry("json_key".to_string())
+                        .or_insert(Value::String(jk));
                 }
             }
         }
@@ -641,7 +771,11 @@ impl<'a> Runner<'a> {
                             ttl_seconds: 600,
                             scope: Vec::new(),
                         };
-                        let token = jwt_cfg.build_deterministic_token(b"fastlane-rs-mock-key")?;
+                        let token = if let Some(p8_pem) = self.env.get("ASC_PRIVATE_KEY_PEM") {
+                            jwt_cfg.sign_es256_pem(p8_pem)?
+                        } else {
+                            jwt_cfg.build_deterministic_token(b"fastlane-rs-mock-key")?
+                        };
                         let client = AppStoreConnectClient::new(base_url.clone(), token);
                         let bundle_id = kwargs
                             .get("app_identifier")

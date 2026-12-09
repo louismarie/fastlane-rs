@@ -1,9 +1,54 @@
 use crate::error::FastlaneError;
+use hmac::{Hmac, Mac};
+use md5::{Digest as Md5Digest, Md5};
+use p256::ecdsa::{
+    Signature as P256Signature, SigningKey as P256SigningKey, VerifyingKey as P256VerifyingKey,
+};
+use p256::pkcs8::{
+    DecodePrivateKey, DecodePublicKey, EncodePrivateKey, EncodePublicKey, LineEnding,
+};
+use rand_core::OsRng;
+use rsa::pkcs1::{DecodeRsaPrivateKey, DecodeRsaPublicKey};
+use rsa::pkcs1v15::{
+    Signature as RsaSignature, SigningKey as RsaSigningKey, VerifyingKey as RsaVerifyingKey,
+};
+use rsa::{RsaPrivateKey, RsaPublicKey};
+use sha2::Sha256;
+use signature::{SignatureEncoding, Signer, Verifier};
 
 const B64URL_ALPHABET: &[u8; 64] =
     b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+const B64STD_ALPHABET: &[u8; 64] =
+    b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
 pub fn base64url_encode(input: &[u8]) -> String {
+    encode_b64_with_alphabet(input, B64URL_ALPHABET, false)
+}
+
+pub fn base64_encode(input: &[u8]) -> String {
+    encode_b64_with_alphabet(input, B64STD_ALPHABET, true)
+}
+
+pub fn base64_encode_wrapped(input: &[u8], line_len: usize) -> String {
+    let raw = base64_encode(input);
+    if line_len == 0 || raw.is_empty() {
+        return raw;
+    }
+    let mut out = String::with_capacity(raw.len() + raw.len() / line_len + 2);
+    let bytes = raw.as_bytes();
+    let mut idx = 0;
+    while idx < bytes.len() {
+        let end = (idx + line_len).min(bytes.len());
+        if let Some(chunk) = raw.get(idx..end) {
+            out.push_str(chunk);
+            out.push('\n');
+        }
+        idx = end;
+    }
+    out
+}
+
+fn encode_b64_with_alphabet(input: &[u8], alphabet: &[u8; 64], pad: bool) -> String {
     let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
     let (chunks, rem) = input.as_chunks::<3>();
     for chunk in chunks {
@@ -11,30 +56,36 @@ pub fn base64url_encode(input: &[u8]) -> String {
         let b1 = chunk[1] as u32;
         let b2 = chunk[2] as u32;
         let n = (b0 << 16) | (b1 << 8) | b2;
-        push_b64(&mut out, ((n >> 18) & 0x3f) as usize);
-        push_b64(&mut out, ((n >> 12) & 0x3f) as usize);
-        push_b64(&mut out, ((n >> 6) & 0x3f) as usize);
-        push_b64(&mut out, (n & 0x3f) as usize);
+        push_b64(&mut out, alphabet, ((n >> 18) & 0x3f) as usize);
+        push_b64(&mut out, alphabet, ((n >> 12) & 0x3f) as usize);
+        push_b64(&mut out, alphabet, ((n >> 6) & 0x3f) as usize);
+        push_b64(&mut out, alphabet, (n & 0x3f) as usize);
     }
     match rem {
         [b0] => {
             let n = (*b0 as u32) << 16;
-            push_b64(&mut out, ((n >> 18) & 0x3f) as usize);
-            push_b64(&mut out, ((n >> 12) & 0x3f) as usize);
+            push_b64(&mut out, alphabet, ((n >> 18) & 0x3f) as usize);
+            push_b64(&mut out, alphabet, ((n >> 12) & 0x3f) as usize);
+            if pad {
+                out.push_str("==");
+            }
         }
         [b0, b1] => {
             let n = ((*b0 as u32) << 16) | ((*b1 as u32) << 8);
-            push_b64(&mut out, ((n >> 18) & 0x3f) as usize);
-            push_b64(&mut out, ((n >> 12) & 0x3f) as usize);
-            push_b64(&mut out, ((n >> 6) & 0x3f) as usize);
+            push_b64(&mut out, alphabet, ((n >> 18) & 0x3f) as usize);
+            push_b64(&mut out, alphabet, ((n >> 12) & 0x3f) as usize);
+            push_b64(&mut out, alphabet, ((n >> 6) & 0x3f) as usize);
+            if pad {
+                out.push('=');
+            }
         }
         _ => {}
     }
     out
 }
 
-fn push_b64(out: &mut String, idx: usize) {
-    if let Some(&ch) = B64URL_ALPHABET.get(idx) {
+fn push_b64(out: &mut String, alphabet: &[u8; 64], idx: usize) {
+    if let Some(&ch) = alphabet.get(idx) {
         out.push(ch as char);
     }
 }
@@ -63,7 +114,44 @@ pub fn base64url_decode(input: &str) -> Result<Vec<u8>, FastlaneError> {
         };
         vals.push(v);
     }
-    let mut out = Vec::with_capacity(bytes.len() * 3 / 4);
+    decode_b64_vals(&vals)
+}
+
+pub fn base64_decode(input: &str) -> Result<Vec<u8>, FastlaneError> {
+    let cleaned: Vec<u8> = input
+        .bytes()
+        .filter(|b| !matches!(b, b' ' | b'\t' | b'\r' | b'\n'))
+        .collect();
+    let trimmed = match cleaned.iter().rposition(|&b| b != b'=') {
+        Some(last) => cleaned.get(..=last).unwrap_or(&[]),
+        None => &[],
+    };
+    if trimmed.len() % 4 == 1 {
+        return Err(FastlaneError::CryptoError {
+            message: "invalid base64 length".to_string(),
+        });
+    }
+    let mut vals = Vec::with_capacity(trimmed.len());
+    for &b in trimmed {
+        let v = match b {
+            b'A'..=b'Z' => b - b'A',
+            b'a'..=b'z' => b - b'a' + 26,
+            b'0'..=b'9' => b - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            _ => {
+                return Err(FastlaneError::CryptoError {
+                    message: format!("invalid base64 byte: {b}"),
+                });
+            }
+        };
+        vals.push(v);
+    }
+    decode_b64_vals(&vals)
+}
+
+fn decode_b64_vals(vals: &[u8]) -> Result<Vec<u8>, FastlaneError> {
+    let mut out = Vec::with_capacity(vals.len() * 3 / 4);
     let (chunks, rem) = vals.as_chunks::<4>();
     for c in chunks {
         let v0 = c[0] as u32;
@@ -90,136 +178,221 @@ pub fn base64url_decode(input: &str) -> Result<Vec<u8>, FastlaneError> {
     Ok(out)
 }
 
-const SHA256_K: [u32; 64] = [
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-];
+pub fn hex_encode(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for &b in bytes {
+        if let Some(&hi) = HEX.get((b >> 4) as usize) {
+            out.push(hi as char);
+        }
+        if let Some(&lo) = HEX.get((b & 0x0f) as usize) {
+            out.push(lo as char);
+        }
+    }
+    out
+}
+
+pub fn hex_decode(input: &str) -> Result<Vec<u8>, FastlaneError> {
+    let clean = input.trim();
+    if !clean.len().is_multiple_of(2) {
+        return Err(FastlaneError::CryptoError {
+            message: "hex string must have even length".to_string(),
+        });
+    }
+    let mut out = Vec::with_capacity(clean.len() / 2);
+    let bytes = clean.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        let hi = decode_hex_nibble(bytes.get(i).copied().unwrap_or(0))?;
+        let lo = decode_hex_nibble(bytes.get(i + 1).copied().unwrap_or(0))?;
+        out.push((hi << 4) | lo);
+        i += 2;
+    }
+    Ok(out)
+}
+
+fn decode_hex_nibble(b: u8) -> Result<u8, FastlaneError> {
+    match b {
+        b'0'..=b'9' => Ok(b - b'0'),
+        b'a'..=b'f' => Ok(b - b'a' + 10),
+        b'A'..=b'F' => Ok(b - b'A' + 10),
+        _ => Err(FastlaneError::CryptoError {
+            message: format!("invalid hex byte: {b}"),
+        }),
+    }
+}
 
 pub fn sha256(data: &[u8]) -> [u8; 32] {
-    let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
+    let digest = Sha256::digest(data);
+    let mut out = [0u8; 32];
+    out.copy_from_slice(&digest);
+    out
+}
 
-    let bit_len = (data.len() as u64).wrapping_mul(8);
-    let mut padded = Vec::with_capacity(data.len() + 72);
-    padded.extend_from_slice(data);
-    padded.push(0x80);
-    while (padded.len() % 64) != 56 {
-        padded.push(0);
-    }
-    padded.extend_from_slice(&bit_len.to_be_bytes());
-
-    for block in padded.as_chunks::<64>().0 {
-        let mut w = [0u32; 64];
-        for i in 0..16 {
-            let base = i * 4;
-            let b0 = block.get(base).copied().unwrap_or(0);
-            let b1 = block.get(base + 1).copied().unwrap_or(0);
-            let b2 = block.get(base + 2).copied().unwrap_or(0);
-            let b3 = block.get(base + 3).copied().unwrap_or(0);
-            if let Some(slot) = w.get_mut(i) {
-                *slot = u32::from_be_bytes([b0, b1, b2, b3]);
-            }
-        }
-        for i in 16..64 {
-            let w15 = w.get(i - 15).copied().unwrap_or(0);
-            let w2 = w.get(i - 2).copied().unwrap_or(0);
-            let w16 = w.get(i - 16).copied().unwrap_or(0);
-            let w7 = w.get(i - 7).copied().unwrap_or(0);
-            let s0 = w15.rotate_right(7) ^ w15.rotate_right(18) ^ (w15 >> 3);
-            let s1 = w2.rotate_right(17) ^ w2.rotate_right(19) ^ (w2 >> 10);
-            if let Some(slot) = w.get_mut(i) {
-                *slot = w16.wrapping_add(s0).wrapping_add(w7).wrapping_add(s1);
-            }
-        }
-
-        let mut a = h[0];
-        let mut b = h[1];
-        let mut c = h[2];
-        let mut d = h[3];
-        let mut e = h[4];
-        let mut f = h[5];
-        let mut g = h[6];
-        let mut hh = h[7];
-
-        for i in 0..64 {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ ((!e) & g);
-            let ki = SHA256_K.get(i).copied().unwrap_or(0);
-            let wi = w.get(i).copied().unwrap_or(0);
-            let temp1 = hh
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(ki)
-                .wrapping_add(wi);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let temp2 = s0.wrapping_add(maj);
-
-            hh = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(temp1);
-            d = c;
-            c = b;
-            b = a;
-            a = temp1.wrapping_add(temp2);
-        }
-
-        h[0] = h[0].wrapping_add(a);
-        h[1] = h[1].wrapping_add(b);
-        h[2] = h[2].wrapping_add(c);
-        h[3] = h[3].wrapping_add(d);
-        h[4] = h[4].wrapping_add(e);
-        h[5] = h[5].wrapping_add(f);
-        h[6] = h[6].wrapping_add(g);
-        h[7] = h[7].wrapping_add(hh);
-    }
-
-    let mut digest = [0u8; 32];
-    for (idx, word) in h.iter().enumerate() {
-        let bytes = word.to_be_bytes();
-        if let Some(slice) = digest.get_mut(idx * 4..idx * 4 + 4) {
-            slice.copy_from_slice(&bytes);
-        }
-    }
-    digest
+pub fn md5_digest(data: &[u8]) -> [u8; 16] {
+    let digest = Md5::digest(data);
+    let mut out = [0u8; 16];
+    out.copy_from_slice(&digest);
+    out
 }
 
 pub fn hmac_sha256(key: &[u8], data: &[u8]) -> [u8; 32] {
-    let mut k_block = [0u8; 64];
-    if key.len() > 64 {
-        let hashed = sha256(key);
-        if let Some(slice) = k_block.get_mut(..32) {
-            slice.copy_from_slice(&hashed);
-        }
-    } else if let Some(slice) = k_block.get_mut(..key.len()) {
-        slice.copy_from_slice(key);
+    type HmacSha256 = Hmac<Sha256>;
+    let mut out = [0u8; 32];
+    if let Ok(mut mac) = HmacSha256::new_from_slice(key) {
+        mac.update(data);
+        let result = mac.finalize().into_bytes();
+        out.copy_from_slice(&result);
     }
+    out
+}
 
-    let mut ipad = [0x36u8; 64];
-    let mut opad = [0x5cu8; 64];
-    for i in 0..64 {
-        if let (Some(kb), Some(ip), Some(op)) = (k_block.get(i), ipad.get_mut(i), opad.get_mut(i)) {
-            *ip ^= *kb;
-            *op ^= *kb;
-        }
+fn load_p256_signing_key(pkcs8_pem: &str) -> Result<P256SigningKey, FastlaneError> {
+    P256SigningKey::from_pkcs8_pem(pkcs8_pem)
+        .or_else(|_| p256::SecretKey::from_sec1_pem(pkcs8_pem).map(P256SigningKey::from))
+        .map_err(|e| FastlaneError::CryptoError {
+            message: format!("failed to parse P-256 private key PEM: {e}"),
+        })
+}
+
+/// Sign an RFC 7515 ES256 signing input (`header.claims`) using a PKCS#8 `.p8` (or SEC1) P-256 PEM private key.
+/// Returns the raw 64-byte `R || S` big-endian signature specified by RFC 7515 Section 3.4.
+pub fn es256_sign_p8_pem(pkcs8_pem: &str, signing_input: &[u8]) -> Result<[u8; 64], FastlaneError> {
+    let signing_key = load_p256_signing_key(pkcs8_pem)?;
+    let sig: P256Signature = signing_key.sign(signing_input);
+    let bytes = sig.to_bytes();
+    let mut out = [0u8; 64];
+    if bytes.len() != 64 {
+        return Err(FastlaneError::CryptoError {
+            message: format!("unexpected ES256 signature length: {}", bytes.len()),
+        });
     }
+    out.copy_from_slice(&bytes);
+    Ok(out)
+}
 
-    let mut inner = Vec::with_capacity(64 + data.len());
-    inner.extend_from_slice(&ipad);
-    inner.extend_from_slice(data);
-    let inner_hash = sha256(&inner);
+/// Verify an RFC 7515 ES256 raw 64-byte `R || S` signature against a P-256 SPKI PEM public key.
+pub fn es256_verify_pem(
+    public_key_pem: &str,
+    signing_input: &[u8],
+    raw_rs_sig: &[u8],
+) -> Result<(), FastlaneError> {
+    let verifying_key = P256VerifyingKey::from_public_key_pem(public_key_pem).map_err(|e| {
+        FastlaneError::CryptoError {
+            message: format!("failed to parse P-256 public key PEM: {e}"),
+        }
+    })?;
+    let sig = P256Signature::from_slice(raw_rs_sig).map_err(|e| FastlaneError::CryptoError {
+        message: format!("invalid ES256 signature bytes: {e}"),
+    })?;
+    verifying_key
+        .verify(signing_input, &sig)
+        .map_err(|e| FastlaneError::CryptoError {
+            message: format!("ES256 signature verification failed: {e}"),
+        })
+}
 
-    let mut outer = Vec::with_capacity(64 + 32);
-    outer.extend_from_slice(&opad);
-    outer.extend_from_slice(&inner_hash);
-    sha256(&outer)
+/// Derive the SPKI public key PEM from a P-256 `.p8` PKCS#8 (or SEC1) private key PEM.
+pub fn es256_public_key_pem_from_private(pkcs8_pem: &str) -> Result<String, FastlaneError> {
+    let signing_key = load_p256_signing_key(pkcs8_pem)?;
+    let verifying_key = signing_key.verifying_key();
+    verifying_key
+        .to_public_key_pem(LineEnding::LF)
+        .map_err(|e| FastlaneError::CryptoError {
+            message: format!("failed encoding P-256 public key PEM: {e}"),
+        })
+}
+
+/// Generate a fresh P-256 keypair as `(pkcs8_private_pem, spki_public_pem)`.
+pub fn es256_generate_keypair_pem() -> Result<(String, String), FastlaneError> {
+    let signing_key = P256SigningKey::random(&mut OsRng);
+    let priv_pem = signing_key
+        .to_pkcs8_pem(LineEnding::LF)
+        .map_err(|e| FastlaneError::CryptoError {
+            message: format!("failed encoding P-256 PKCS#8 PEM: {e}"),
+        })?
+        .to_string();
+    let pub_pem = signing_key
+        .verifying_key()
+        .to_public_key_pem(LineEnding::LF)
+        .map_err(|e| FastlaneError::CryptoError {
+            message: format!("failed encoding P-256 public key PEM: {e}"),
+        })?;
+    Ok((priv_pem, pub_pem))
+}
+
+fn load_rsa_private_key(pem: &str) -> Result<RsaPrivateKey, FastlaneError> {
+    RsaPrivateKey::from_pkcs8_pem(pem)
+        .or_else(|_| RsaPrivateKey::from_pkcs1_pem(pem))
+        .map_err(|e| FastlaneError::CryptoError {
+            message: format!("failed to parse RSA private key PEM: {e}"),
+        })
+}
+
+fn load_rsa_public_key(pem: &str) -> Result<RsaPublicKey, FastlaneError> {
+    RsaPublicKey::from_public_key_pem(pem)
+        .or_else(|_| RsaPublicKey::from_pkcs1_pem(pem))
+        .map_err(|e| FastlaneError::CryptoError {
+            message: format!("failed to parse RSA public key PEM: {e}"),
+        })
+}
+
+/// Sign an RFC 7515 RS256 (RSASSA-PKCS1-v1_5 SHA-256) signing input using an RSA PKCS#8 or PKCS#1 PEM private key.
+pub fn rs256_sign_pem(
+    private_key_pem: &str,
+    signing_input: &[u8],
+) -> Result<Vec<u8>, FastlaneError> {
+    let private_key = load_rsa_private_key(private_key_pem)?;
+    let signing_key = RsaSigningKey::<Sha256>::new(private_key);
+    let sig = signing_key.sign(signing_input);
+    Ok(sig.to_bytes().to_vec())
+}
+
+/// Verify an RFC 7515 RS256 signature against an RSA SPKI or PKCS#1 PEM public key.
+pub fn rs256_verify_pem(
+    public_key_pem: &str,
+    signing_input: &[u8],
+    sig_bytes: &[u8],
+) -> Result<(), FastlaneError> {
+    let public_key = load_rsa_public_key(public_key_pem)?;
+    let verifying_key = RsaVerifyingKey::<Sha256>::new(public_key);
+    let sig = RsaSignature::try_from(sig_bytes).map_err(|e| FastlaneError::CryptoError {
+        message: format!("invalid RS256 signature bytes: {e}"),
+    })?;
+    verifying_key
+        .verify(signing_input, &sig)
+        .map_err(|e| FastlaneError::CryptoError {
+            message: format!("RS256 signature verification failed: {e}"),
+        })
+}
+
+/// Derive the SPKI public key PEM from an RSA PKCS#8 or PKCS#1 private key PEM.
+pub fn rs256_public_key_pem_from_private(private_key_pem: &str) -> Result<String, FastlaneError> {
+    let private_key = load_rsa_private_key(private_key_pem)?;
+    let public_key = RsaPublicKey::from(&private_key);
+    public_key
+        .to_public_key_pem(LineEnding::LF)
+        .map_err(|e| FastlaneError::CryptoError {
+            message: format!("failed encoding RSA public key PEM: {e}"),
+        })
+}
+
+/// Generate a fresh RSA keypair of `bits` (e.g. 2048) as `(pkcs8_private_pem, spki_public_pem)`.
+pub fn rs256_generate_keypair_pem(bits: usize) -> Result<(String, String), FastlaneError> {
+    let private_key =
+        RsaPrivateKey::new(&mut OsRng, bits).map_err(|e| FastlaneError::CryptoError {
+            message: format!("failed generating RSA-{bits} key: {e}"),
+        })?;
+    let priv_pem = private_key
+        .to_pkcs8_pem(LineEnding::LF)
+        .map_err(|e| FastlaneError::CryptoError {
+            message: format!("failed encoding RSA PKCS#8 PEM: {e}"),
+        })?
+        .to_string();
+    let pub_pem = RsaPublicKey::from(&private_key)
+        .to_public_key_pem(LineEnding::LF)
+        .map_err(|e| FastlaneError::CryptoError {
+            message: format!("failed encoding RSA public key PEM: {e}"),
+        })?;
+    Ok((priv_pem, pub_pem))
 }

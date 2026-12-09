@@ -1,0 +1,17 @@
+{
+  "kind": "stateful_http_testflight",
+  "private_key_pem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgMIOGMnW6/850nQaf\ne+ITOmQyJQFmFzCgwgGwQjU3WnihRANCAAQl55WOKkxHXQvz2NOTsUpRKcxKKkDG\nzOe5tG6wD0Ol1fobZuXXnGyPQ9ZyaRZLr+67wMBjGMYdfqP2Z+kbpFZh\n-----END PRIVATE KEY-----\n",
+  "key_id": "ASCKEY01",
+  "issuer_id": "57246542-96fe-1a63-e053-0824d011072a",
+  "bundle_id": "com.example.rocket",
+  "short_version": "2.4.0",
+  "build_version": "104",
+  "file_name": "Rocket.ipa",
+  "chunk_size": 64,
+  "payload_size": 210,
+  "beta_group_id": "grp-external-qa",
+  "whats_new": "Multi-chunk TestFlight upload verified end-to-end.",
+  "submit_for_review": true,
+  "expected_chunks": 4,
+  "expected_request_count": 11
+}

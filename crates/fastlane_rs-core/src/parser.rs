@@ -1,6 +1,6 @@
 use crate::ast::{
-    Appfile, CallExpr, Expr, Fastfile, HookBlock, LaneDef, Matchfile, PlatformBlock, Span, Stmt,
-    StringPart, Value,
+    Appfile, CallExpr, Deliverfile, Expr, Fastfile, Gymfile, HookBlock, LaneDef, Matchfile,
+    PlatformBlock, Span, Stmt, StringPart, Value,
 };
 use crate::error::FastlaneError;
 use crate::lexer::{tokenize, RawStringSegment, Token, TokenKind};
@@ -24,6 +24,18 @@ pub fn parse_matchfile(input: &str) -> Result<Matchfile, FastlaneError> {
     let tokens = tokenize(input)?;
     let mut parser = Parser::new(tokens);
     parser.parse_matchfile()
+}
+
+pub fn parse_deliverfile(input: &str) -> Result<Deliverfile, FastlaneError> {
+    let tokens = tokenize(input)?;
+    let mut parser = Parser::new(tokens);
+    parser.parse_deliverfile()
+}
+
+pub fn parse_gymfile(input: &str) -> Result<Gymfile, FastlaneError> {
+    let tokens = tokenize(input)?;
+    let mut parser = Parser::new(tokens);
+    parser.parse_gymfile()
 }
 
 struct Parser {
@@ -1033,6 +1045,89 @@ impl Parser {
             self.skip_newlines();
         }
         Ok(mf)
+    }
+
+    fn parse_deliverfile(&mut self) -> Result<Deliverfile, FastlaneError> {
+        let mut df = Deliverfile::default();
+        self.skip_newlines();
+        while !matches!(self.peek(), TokenKind::Eof) {
+            let before_pos = self.pos;
+            let stmt = self.parse_stmt()?;
+            if let Stmt::Call(call) = stmt {
+                let first_val = call.positional.first().map(static_eval_expr);
+                if let Some(val) = first_val {
+                    match call.name.as_str() {
+                        "username" => df.username = Some(val.to_display_string()),
+                        "app_identifier" => df.app_identifier = Some(val.to_display_string()),
+                        "app_version" => df.app_version = Some(val.to_display_string()),
+                        "ipa" => df.ipa = Some(val.to_display_string()),
+                        "pkg" => df.pkg = Some(val.to_display_string()),
+                        "metadata_path" => df.metadata_path = Some(val.to_display_string()),
+                        "screenshots_path" => df.screenshots_path = Some(val.to_display_string()),
+                        "submit_for_review" => df.submit_for_review = val.as_bool(),
+                        "automatic_release" => df.automatic_release = val.as_bool(),
+                        "force" => df.force = val.as_bool(),
+                        "skip_screenshots" => df.skip_screenshots = val.as_bool(),
+                        "skip_metadata" => df.skip_metadata = val.as_bool(),
+                        other => {
+                            df.extra.insert(other.to_string(), val);
+                        }
+                    }
+                }
+            }
+            if self.pos == before_pos {
+                let span = self.current_span();
+                return Err(FastlaneError::ParseError {
+                    line: span.line,
+                    column: span.column,
+                    message: format!("unexpected token in Deliverfile: {:?}", self.peek()),
+                });
+            }
+            self.skip_newlines();
+        }
+        Ok(df)
+    }
+
+    fn parse_gymfile(&mut self) -> Result<Gymfile, FastlaneError> {
+        let mut gf = Gymfile::default();
+        self.skip_newlines();
+        while !matches!(self.peek(), TokenKind::Eof) {
+            let before_pos = self.pos;
+            let stmt = self.parse_stmt()?;
+            if let Stmt::Call(call) = stmt {
+                let first_val = call.positional.first().map(static_eval_expr);
+                if let Some(val) = first_val {
+                    match call.name.as_str() {
+                        "scheme" => gf.scheme = Some(val.to_display_string()),
+                        "workspace" => gf.workspace = Some(val.to_display_string()),
+                        "project" => gf.project = Some(val.to_display_string()),
+                        "configuration" => gf.configuration = Some(val.to_display_string()),
+                        "export_method" => gf.export_method = Some(val.to_display_string()),
+                        "output_directory" => gf.output_directory = Some(val.to_display_string()),
+                        "output_name" => gf.output_name = Some(val.to_display_string()),
+                        "clean" => gf.clean = val.as_bool(),
+                        "silent" => gf.silent = val.as_bool(),
+                        "include_bitcode" => gf.include_bitcode = val.as_bool(),
+                        "include_symbols" => gf.include_symbols = val.as_bool(),
+                        "xcargs" => gf.xcargs = Some(val.to_display_string()),
+                        "export_options" => gf.export_options = Some(val),
+                        other => {
+                            gf.extra.insert(other.to_string(), val);
+                        }
+                    }
+                }
+            }
+            if self.pos == before_pos {
+                let span = self.current_span();
+                return Err(FastlaneError::ParseError {
+                    line: span.line,
+                    column: span.column,
+                    message: format!("unexpected token in Gymfile: {:?}", self.peek()),
+                });
+            }
+            self.skip_newlines();
+        }
+        Ok(gf)
     }
 }
 

@@ -212,3 +212,38 @@ pub struct Matchfile {
     pub git_branch: Option<String>,
     pub extra: BTreeMap<String, Value>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct Deliverfile {
+    pub username: Option<String>,
+    pub app_identifier: Option<String>,
+    pub app_version: Option<String>,
+    pub ipa: Option<String>,
+    pub pkg: Option<String>,
+    pub metadata_path: Option<String>,
+    pub screenshots_path: Option<String>,
+    pub submit_for_review: Option<bool>,
+    pub automatic_release: Option<bool>,
+    pub force: Option<bool>,
+    pub skip_screenshots: Option<bool>,
+    pub skip_metadata: Option<bool>,
+    pub extra: BTreeMap<String, Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct Gymfile {
+    pub scheme: Option<String>,
+    pub workspace: Option<String>,
+    pub project: Option<String>,
+    pub configuration: Option<String>,
+    pub export_method: Option<String>,
+    pub output_directory: Option<String>,
+    pub output_name: Option<String>,
+    pub clean: Option<bool>,
+    pub silent: Option<bool>,
+    pub include_bitcode: Option<bool>,
+    pub include_symbols: Option<bool>,
+    pub xcargs: Option<String>,
+    pub export_options: Option<Value>,
+    pub extra: BTreeMap<String, Value>,
+}

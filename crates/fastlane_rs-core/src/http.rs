@@ -30,6 +30,8 @@ pub struct RecordedRequest {
     pub headers: BTreeMap<String, String>,
     pub body: String,
     pub json_body: Option<serde_json::Value>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub raw_body: Vec<u8>,
 }
 
 #[derive(Debug, Clone)]
@@ -84,7 +86,40 @@ pub fn parse_http_host_port(base_url: &str) -> Result<String, FastlaneError> {
     }
 }
 
+/// Split an `http://host:port/path?query` URL into `(base_url, path_and_query)`.
+pub fn split_http_url(url: &str) -> Result<(String, String), FastlaneError> {
+    let rest = url
+        .strip_prefix("http://")
+        .ok_or_else(|| FastlaneError::HttpError {
+            message: format!("expected http:// URL, got: {url}"),
+        })?;
+    match rest.find('/') {
+        Some(slash) => {
+            let host = rest.get(..slash).unwrap_or("");
+            let path = rest.get(slash..).unwrap_or("/");
+            Ok((format!("http://{host}"), path.to_string()))
+        }
+        None => Ok((format!("http://{rest}"), "/".to_string())),
+    }
+}
+
 pub fn send_http_request(base_url: &str, req: &HttpRequest) -> Result<HttpResponse, FastlaneError> {
+    send_http_request_binary(
+        base_url,
+        &req.method,
+        &req.path,
+        &req.headers,
+        req.body.as_bytes(),
+    )
+}
+
+pub fn send_http_request_binary(
+    base_url: &str,
+    method: &str,
+    path: &str,
+    headers: &BTreeMap<String, String>,
+    body: &[u8],
+) -> Result<HttpResponse, FastlaneError> {
     let host_port = parse_http_host_port(base_url)?;
     let mut stream = TcpStream::connect(&host_port).map_err(|e| FastlaneError::HttpError {
         message: format!("failed to connect to {host_port}: {e}"),
@@ -92,19 +127,22 @@ pub fn send_http_request(base_url: &str, req: &HttpRequest) -> Result<HttpRespon
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
 
-    let mut raw = format!("{} {} HTTP/1.1\r\n", req.method, req.path);
-    if !req.headers.contains_key("Host") && !req.headers.contains_key("host") {
-        raw.push_str(&format!("Host: {host_port}\r\n"));
+    let mut head = format!("{method} {path} HTTP/1.1\r\n");
+    if !headers.contains_key("Host") && !headers.contains_key("host") {
+        head.push_str(&format!("Host: {host_port}\r\n"));
     }
-    for (k, v) in &req.headers {
-        raw.push_str(&format!("{k}: {v}\r\n"));
+    for (k, v) in headers {
+        head.push_str(&format!("{k}: {v}\r\n"));
     }
-    raw.push_str(&format!("Content-Length: {}\r\n", req.body.len()));
-    raw.push_str("Connection: close\r\n\r\n");
-    raw.push_str(&req.body);
+    head.push_str(&format!("Content-Length: {}\r\n", body.len()));
+    head.push_str("Connection: close\r\n\r\n");
+
+    let mut wire = Vec::with_capacity(head.len() + body.len());
+    wire.extend_from_slice(head.as_bytes());
+    wire.extend_from_slice(body);
 
     stream
-        .write_all(raw.as_bytes())
+        .write_all(&wire)
         .map_err(|e| FastlaneError::HttpError {
             message: format!("failed writing HTTP request: {e}"),
         })?;
@@ -120,14 +158,14 @@ pub fn send_http_request(base_url: &str, req: &HttpRequest) -> Result<HttpRespon
         })?;
 
     let response_text = String::from_utf8_lossy(&response_bytes);
-    let (head, body) =
+    let (resp_head, resp_body) =
         response_text
             .split_once("\r\n\r\n")
             .ok_or_else(|| FastlaneError::HttpError {
                 message: "malformed HTTP response: missing header separator".to_string(),
             })?;
 
-    let mut lines = head.lines();
+    let mut lines = resp_head.lines();
     let status_line = lines.next().ok_or_else(|| FastlaneError::HttpError {
         message: "malformed HTTP response: missing status line".to_string(),
     })?;
@@ -139,17 +177,17 @@ pub fn send_http_request(base_url: &str, req: &HttpRequest) -> Result<HttpRespon
             message: format!("malformed HTTP status line: {status_line}"),
         })?;
 
-    let mut headers = BTreeMap::new();
+    let mut resp_headers = BTreeMap::new();
     for line in lines {
         if let Some((k, v)) = line.split_once(':') {
-            headers.insert(k.trim().to_ascii_lowercase(), v.trim().to_string());
+            resp_headers.insert(k.trim().to_ascii_lowercase(), v.trim().to_string());
         }
     }
 
     Ok(HttpResponse {
         status_code,
-        headers,
-        body: body.to_string(),
+        headers: resp_headers,
+        body: resp_body.to_string(),
     })
 }
 
@@ -164,6 +202,26 @@ impl RecordingMockServer {
     pub fn start(
         routes: BTreeMap<(String, String), MockRouteResponse>,
     ) -> Result<Self, FastlaneError> {
+        Self::start_with_handler(move |rec| {
+            routes
+                .get(&(rec.method.clone(), rec.path.clone()))
+                .or_else(|| {
+                    let path_no_query = rec.path.split('?').next().unwrap_or(&rec.path).to_string();
+                    routes.get(&(rec.method.clone(), path_no_query))
+                })
+                .cloned()
+                .unwrap_or_else(|| MockRouteResponse {
+                    status_code: 200,
+                    body: r#"{"ok":true}"#.to_string(),
+                    content_type: "application/json".to_string(),
+                })
+        })
+    }
+
+    pub fn start_with_handler<F>(mut handler: F) -> Result<Self, FastlaneError>
+    where
+        F: FnMut(&RecordedRequest) -> MockRouteResponse + Send + 'static,
+    {
         let listener = TcpListener::bind("127.0.0.1:0").map_err(|e| FastlaneError::HttpError {
             message: format!("failed binding local mock server: {e}"),
         })?;
@@ -186,7 +244,7 @@ impl RecordingMockServer {
                         if stop_bg.load(Ordering::Relaxed) {
                             break;
                         }
-                        handle_connection(stream, &routes, &recorded_bg);
+                        handle_connection(stream, &mut handler, &recorded_bg);
                     }
                     Err(_) => break,
                 }
@@ -228,11 +286,13 @@ impl Drop for RecordingMockServer {
     }
 }
 
-fn handle_connection(
+fn handle_connection<F>(
     mut stream: TcpStream,
-    routes: &BTreeMap<(String, String), MockRouteResponse>,
+    handler: &mut F,
     recorded: &Arc<Mutex<Vec<RecordedRequest>>>,
-) {
+) where
+    F: FnMut(&RecordedRequest) -> MockRouteResponse,
+{
     let _ = stream.set_nonblocking(false);
     let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
     let _ = stream.set_write_timeout(Some(Duration::from_secs(2)));
@@ -280,28 +340,20 @@ fn handle_connection(
     let body = String::from_utf8_lossy(&body_bytes).to_string();
     let json_body = serde_json::from_str::<serde_json::Value>(&body).ok();
 
+    let rec = RecordedRequest {
+        method,
+        path,
+        headers,
+        body,
+        json_body,
+        raw_body: body_bytes,
+    };
+
     if let Ok(mut guard) = recorded.lock() {
-        guard.push(RecordedRequest {
-            method: method.clone(),
-            path: path.clone(),
-            headers,
-            body,
-            json_body,
-        });
+        guard.push(rec.clone());
     }
 
-    let resp = routes
-        .get(&(method.clone(), path.clone()))
-        .or_else(|| {
-            let path_no_query = path.split('?').next().unwrap_or(&path).to_string();
-            routes.get(&(method, path_no_query))
-        })
-        .cloned()
-        .unwrap_or_else(|| MockRouteResponse {
-            status_code: 200,
-            body: r#"{"ok":true}"#.to_string(),
-            content_type: "application/json".to_string(),
-        });
+    let resp = handler(&rec);
 
     let reason = match resp.status_code {
         200 => "OK",
@@ -309,7 +361,10 @@ fn handle_connection(
         204 => "No Content",
         400 => "Bad Request",
         401 => "Unauthorized",
+        403 => "Forbidden",
         404 => "Not Found",
+        409 => "Conflict",
+        422 => "Unprocessable Entity",
         _ => "OK",
     };
 

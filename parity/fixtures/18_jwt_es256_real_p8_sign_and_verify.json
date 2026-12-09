@@ -1,0 +1,27 @@
+{
+  "kind": "jwt_es256_real",
+  "key_id": "9R2X4HXF88",
+  "issuer_id": "57246542-96fe-1a63-e053-0824d011072a",
+  "issued_at": 1700000000,
+  "ttl_seconds": 900,
+  "scope": [
+    "GET /v1/apps",
+    "POST /v1/buildUploads"
+  ],
+  "private_key_pem": "-----BEGIN PRIVATE KEY-----\nMIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQgMIOGMnW6/850nQaf\ne+ITOmQyJQFmFzCgwgGwQjU3WnihRANCAAQl55WOKkxHXQvz2NOTsUpRKcxKKkDG\nzOe5tG6wD0Ol1fobZuXXnGyPQ9ZyaRZLr+67wMBjGMYdfqP2Z+kbpFZh\n-----END PRIVATE KEY-----\n",
+  "expected_header": {
+    "alg": "ES256",
+    "kid": "9R2X4HXF88",
+    "typ": "JWT"
+  },
+  "expected_claims": {
+    "aud": "appstoreconnect-v1",
+    "exp": 1700000900,
+    "iat": 1700000000,
+    "iss": "57246542-96fe-1a63-e053-0824d011072a",
+    "scope": [
+      "GET /v1/apps",
+      "POST /v1/buildUploads"
+    ]
+  }
+}

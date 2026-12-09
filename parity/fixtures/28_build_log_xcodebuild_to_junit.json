@@ -1,0 +1,18 @@
+{
+  "kind": "build_log_parse",
+  "tool": "xcodebuild",
+  "log": "CompileSwift normal arm64 /Users/ci/App/Sources/Auth.swift\n/Users/ci/App/Sources/Auth.swift:18:9: warning: variable 'token' was never mutated; consider changing to 'let'\nTest Suite 'All tests' started at 2026-12-09 10:00:00.000\nTest Suite 'AuthTests' started at 2026-12-09 10:00:00.010\nTest Case '-[AuthTests testValidLogin]' passed (0.025 seconds).\n/Users/ci/App/Tests/AuthTests.swift:44: error: -[AuthTests testExpiredToken] : XCTAssertEqual failed: (\"401\") is not equal to (\"200\")\nTest Case '-[AuthTests testExpiredToken]' failed (0.112 seconds).\nTest Case '-[AuthTests testBiometricSkip]' skipped (0.001 seconds).\nExecuted 3 tests, with 1 failure (0 unexpected) in 0.138 (0.140) seconds\n** TEST FAILED **",
+  "expected_succeeded": false,
+  "expected_errors": 1,
+  "expected_warnings": 1,
+  "expected_total_tests": 3,
+  "expected_total_failures": 1,
+  "expected_total_skipped": 1,
+  "expected_junit_contains": [
+    "<testsuites tests=\"3\" failures=\"1\" skipped=\"1\">",
+    "<testsuite name=\"AuthTests\" tests=\"3\" failures=\"1\" skipped=\"1\" time=\"0.138\">",
+    "<testcase classname=\"AuthTests\" name=\"testValidLogin\" time=\"0.025\"/>",
+    "<failure message=\"XCTAssertEqual failed: (&quot;401&quot;) is not equal to (&quot;200&quot;)\">",
+    "<skipped/>"
+  ]
+}

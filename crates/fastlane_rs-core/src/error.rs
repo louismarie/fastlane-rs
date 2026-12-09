@@ -40,6 +40,24 @@ pub enum FastlaneError {
     #[error("http error: {message}")]
     HttpError { message: String },
 
+    #[error("crypto error: {message}")]
+    CryptoError { message: String },
+
+    #[error("match vault error: {message}")]
+    VaultError { message: String },
+
+    #[error("provisioning profile error: {message}")]
+    ProvisioningProfileError { message: String },
+
+    #[error("metadata error: {message}")]
+    MetadataError { message: String },
+
+    #[error("dotenv error: {message}")]
+    DotenvError { message: String },
+
+    #[error("build log error: {message}")]
+    BuildLogError { message: String },
+
     #[error("i/o error: {0}")]
     IoError(#[from] std::io::Error),
 

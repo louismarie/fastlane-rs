@@ -1,0 +1,29 @@
+{
+  "kind": "dotenv_precedence",
+  "base_env": {
+    "CI": "true",
+    "PROCESS_VAR": "from-process",
+    "FLAVOR_OVERRIDABLE": "from-process"
+  },
+  "files": {
+    ".env.default": "SCHEME=DefaultApp\nAPI_URL=https://default.example.com\nPROCESS_VAR=from-default\nONLY_DEFAULT=yes\n",
+    ".env": "# base overrides default but NOT process env\nSCHEME=BaseApp\nPROCESS_VAR=from-dot-env\nQUOTED_LINE=\"hello\\nworld\"\nSINGLE='literal $SCHEME'\n",
+    ".env.staging": "export SCHEME=StagingApp\nAPI_URL=\"https://staging.example.com/${SCHEME}\"\nFLAVOR_OVERRIDABLE=from-staging # inline comment\n",
+    ".env.ci": "API_URL=https://ci-staging.example.com\nCI_TAG=build-42\n"
+  },
+  "flavors": [
+    "staging",
+    "ci"
+  ],
+  "expected_env": {
+    "CI": "true",
+    "PROCESS_VAR": "from-process",
+    "ONLY_DEFAULT": "yes",
+    "SCHEME": "StagingApp",
+    "API_URL": "https://ci-staging.example.com",
+    "FLAVOR_OVERRIDABLE": "from-staging",
+    "QUOTED_LINE": "hello\nworld",
+    "SINGLE": "literal $SCHEME",
+    "CI_TAG": "build-42"
+  }
+}

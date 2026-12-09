@@ -1,0 +1,20 @@
+{
+  "kind": "mobileprovision",
+  "plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n    <key>AppIDName</key>\n    <string>DemoApp Dev</string>\n    <key>CreationDate</key>\n    <date>2026-01-15T10:00:00Z</date>\n    <key>Entitlements</key>\n    <dict>\n        <key>application-identifier</key>\n        <string>TEAM123456.com.example.demo</string>\n        <key>aps-environment</key>\n        <string>development</string>\n        <key>com.apple.developer.team-identifier</key>\n        <string>TEAM123456</string>\n        <key>get-task-allow</key>\n        <true/>\n    </dict>\n    <key>ExpirationDate</key>\n    <date>2027-01-15T10:00:00Z</date>\n    <key>Name</key>\n    <string>match Development com.example.demo</string>\n    <key>ProvisionedDevices</key>\n    <array>\n        <string>00008110-0011223344556677</string>\n        <string>00008120-8899AABBCCDDEEFF</string>\n    </array>\n    <key>TeamIdentifier</key>\n    <array>\n        <string>TEAM123456</string>\n    </array>\n    <key>TeamName</key>\n    <string>Example Labs Inc.</string>\n    <key>UUID</key>\n    <string>A1B2C3D4-E5F6-4789-ABCD-0123456789AB</string>\n</dict>\n</plist>",
+  "expected_uuid": "A1B2C3D4-E5F6-4789-ABCD-0123456789AB",
+  "expected_app_id_name": "DemoApp Dev",
+  "expected_expiration_date": "2027-01-15T10:00:00Z",
+  "expected_team_identifier": [
+    "TEAM123456"
+  ],
+  "expected_provisioned_devices": [
+    "00008110-0011223344556677",
+    "00008120-8899AABBCCDDEEFF"
+  ],
+  "expected_profile_type": "development",
+  "expected_entitlements": {
+    "application-identifier": "TEAM123456.com.example.demo",
+    "aps-environment": "development",
+    "get-task-allow": true
+  }
+}

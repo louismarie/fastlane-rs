@@ -2,14 +2,18 @@
 
 use clap::{Parser, Subcommand};
 use fastlane_rs_core::{
-    bump_gradle, bump_plist, execute_fastfile, list_lanes, parse_appfile, parse_fastfile,
-    parse_matchfile, BuildNumberUpdate, ExecutionConfig, Value, VersionBumpKind, VersionCodeUpdate,
-    VersionUpdate,
+    bump_gradle, bump_plist, decrypt_match_file_auto, encrypt_openssl_base64, encrypt_openssl_raw,
+    execute_fastfile, list_lanes, load_android_metadata, load_fastlane_dotenv, load_ios_metadata,
+    parse_appfile, parse_build_log, parse_deliverfile, parse_fastfile, parse_gymfile,
+    parse_matchfile, parse_mobileprovision, validate_android_metadata, validate_ios_metadata,
+    AppStoreConnectJwtConfig, BuildNumberUpdate, BuildTool, ExecutionConfig,
+    GoogleServiceAccountJson, OpenSslKdf, Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate,
 };
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 #[derive(Debug, Parser)]
 #[command(
@@ -41,8 +45,8 @@ struct Cli {
     #[arg(long)]
     dry_run: bool,
 
-    /// Inject environment variable (repeatable, format: KEY=VAL)
-    #[arg(long = "env", value_name = "KEY=VAL")]
+    /// Dotenv flavor (e.g. `--env staging` or `--env staging,ci`) OR inline `KEY=VAL` injection (repeatable)
+    #[arg(long = "env", value_name = "FLAVOR_OR_KV")]
     envs: Vec<String>,
 
     /// Lane option (repeatable, format: key=val or key:val)
@@ -100,6 +104,102 @@ enum Command {
         #[arg(long)]
         dry_run: bool,
     },
+    /// Encrypt a certificate or provisioning profile in OpenSSL-compatible `fastlane match` format
+    MatchEncrypt {
+        /// Input plaintext file
+        input: PathBuf,
+
+        /// Output encrypted file path
+        #[arg(long, short)]
+        output: PathBuf,
+
+        /// Vault passphrase (defaults to MATCH_PASSWORD env var)
+        #[arg(long)]
+        passphrase: Option<String>,
+
+        /// Use legacy OpenSSL EVP_BytesToKey MD5 instead of PBKDF2-SHA256
+        #[arg(long)]
+        legacy_md5: bool,
+
+        /// Emit Base64-armored output (matching `openssl enc -a`)
+        #[arg(long)]
+        base64: bool,
+    },
+    /// Decrypt an OpenSSL-compatible `fastlane match` encrypted file
+    MatchDecrypt {
+        /// Input encrypted file (raw Salted__ or Base64-armored)
+        input: PathBuf,
+
+        /// Output decrypted file path
+        #[arg(long, short)]
+        output: PathBuf,
+
+        /// Vault passphrase (defaults to MATCH_PASSWORD env var)
+        #[arg(long)]
+        passphrase: Option<String>,
+    },
+    /// Inspect an Apple `.mobileprovision` CMS/PKCS#7 provisioning profile
+    InspectProfile {
+        /// Path to .mobileprovision file
+        path: PathBuf,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Validate iOS (`deliver`) or Android (`supply`) Fastlane metadata directory
+    ValidateMetadata {
+        /// Target store platform (`ios` or `android`)
+        #[arg(long, default_value = "ios")]
+        platform: String,
+
+        /// Path to metadata directory (defaults to fastlane/metadata or fastlane/metadata/android)
+        #[arg(long)]
+        path: Option<PathBuf>,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Parse `xcodebuild` or `gradle` build & test logs into structured output and optional JUnit XML
+    ParseLog {
+        /// Build tool (`xcodebuild` or `gradle`)
+        #[arg(long, default_value = "xcodebuild")]
+        tool: String,
+
+        /// Input build log file path
+        input: PathBuf,
+
+        /// Optional JUnit XML output path
+        #[arg(long)]
+        junit: Option<PathBuf>,
+
+        /// Output parsed report as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Sign a real cryptographic JWT (App Store Connect ES256 `.p8` or Google Play RS256 `service-account.json`)
+    SignJwt {
+        /// Provider (`asc` for App Store Connect ES256, `gplay` for Google Play RS256)
+        #[arg(long)]
+        provider: String,
+
+        /// Path to `.p8` key (for `asc`) or `service-account.json` (for `gplay`)
+        #[arg(long)]
+        key_file: PathBuf,
+
+        /// App Store Connect Key ID (`kid`, required for `asc`)
+        #[arg(long)]
+        key_id: Option<String>,
+
+        /// App Store Connect Issuer ID (`iss`, required for `asc`)
+        #[arg(long)]
+        issuer_id: Option<String>,
+
+        /// Token TTL in seconds (default 600 for ASC, 3600 for Google Play)
+        #[arg(long)]
+        ttl: Option<u64>,
+    },
 }
 
 fn resolve_fastfile_path(explicit: Option<&Path>) -> Result<PathBuf, String> {
@@ -133,6 +233,24 @@ fn parse_kv_pairs(items: &[String]) -> Result<BTreeMap<String, String>, String> 
     Ok(map)
 }
 
+fn split_env_args(items: &[String]) -> (Vec<String>, BTreeMap<String, String>) {
+    let mut flavors = Vec::new();
+    let mut overrides = BTreeMap::new();
+    for raw in items {
+        if let Some((k, v)) = raw.split_once('=') {
+            overrides.insert(k.to_string(), v.to_string());
+        } else {
+            for part in raw.split(',') {
+                let trimmed = part.trim();
+                if !trimmed.is_empty() {
+                    flavors.push(trimmed.to_string());
+                }
+            }
+        }
+    }
+    (flavors, overrides)
+}
+
 fn parse_version_update(raw: &str) -> VersionUpdate {
     match raw {
         "patch" => VersionUpdate::Bump(VersionBumpKind::Patch),
@@ -140,6 +258,20 @@ fn parse_version_update(raw: &str) -> VersionUpdate {
         "major" => VersionUpdate::Bump(VersionBumpKind::Major),
         other => VersionUpdate::Set(other.to_string()),
     }
+}
+
+fn resolve_passphrase(explicit: Option<String>) -> Result<String, String> {
+    explicit
+        .or_else(|| std::env::var("MATCH_PASSWORD").ok())
+        .filter(|s| !s.is_empty())
+        .ok_or_else(|| "missing passphrase: pass --passphrase or set MATCH_PASSWORD".to_string())
+}
+
+fn now_unix_secs() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(1_700_000_000)
 }
 
 fn run(cli: Cli) -> Result<(), String> {
@@ -245,6 +377,197 @@ fn run(cli: Cli) -> Result<(), String> {
             );
             Ok(())
         }
+        Some(Command::MatchEncrypt {
+            input,
+            output,
+            passphrase,
+            legacy_md5,
+            base64,
+        }) => {
+            let pass = resolve_passphrase(passphrase)?;
+            let plaintext =
+                fs::read(&input).map_err(|e| format!("failed reading {}: {e}", input.display()))?;
+            let kdf = if legacy_md5 {
+                OpenSslKdf::EvpBytesToKeyMd5
+            } else {
+                OpenSslKdf::default()
+            };
+            if base64 {
+                let encoded =
+                    encrypt_openssl_base64(&plaintext, &pass, kdf).map_err(|e| e.to_string())?;
+                fs::write(&output, encoded)
+                    .map_err(|e| format!("failed writing {}: {e}", output.display()))?;
+            } else {
+                let raw = encrypt_openssl_raw(&plaintext, &pass, kdf).map_err(|e| e.to_string())?;
+                fs::write(&output, raw)
+                    .map_err(|e| format!("failed writing {}: {e}", output.display()))?;
+            }
+            println!("Encrypted {} -> {}", input.display(), output.display());
+            Ok(())
+        }
+        Some(Command::MatchDecrypt {
+            input,
+            output,
+            passphrase,
+        }) => {
+            let pass = resolve_passphrase(passphrase)?;
+            let data =
+                fs::read(&input).map_err(|e| format!("failed reading {}: {e}", input.display()))?;
+            let dec = decrypt_match_file_auto(&data, &pass).map_err(|e| e.to_string())?;
+            fs::write(&output, &dec.plaintext)
+                .map_err(|e| format!("failed writing {}: {e}", output.display()))?;
+            println!(
+                "Decrypted {} -> {} ({} bytes, kdf={:?}, base64={})",
+                input.display(),
+                output.display(),
+                dec.plaintext.len(),
+                dec.kdf,
+                dec.was_base64
+            );
+            Ok(())
+        }
+        Some(Command::InspectProfile { path, json }) => {
+            let bytes =
+                fs::read(&path).map_err(|e| format!("failed reading {}: {e}", path.display()))?;
+            let profile = parse_mobileprovision(&bytes).map_err(|e| e.to_string())?;
+            if json {
+                let out = serde_json::to_string_pretty(&profile).map_err(|e| e.to_string())?;
+                println!("{out}");
+            } else {
+                println!("UUID: {}", profile.uuid);
+                println!("Name: {}", profile.name);
+                println!("AppIDName: {}", profile.app_id_name);
+                println!("Type: {:?}", profile.profile_type);
+                println!("TeamIdentifier: {:?}", profile.team_identifier);
+                println!("ExpirationDate: {}", profile.expiration_date);
+                println!("ProvisionedDevices: {}", profile.provisioned_devices.len());
+                println!("Entitlements: {} keys", profile.entitlements.len());
+            }
+            Ok(())
+        }
+        Some(Command::ValidateMetadata {
+            platform,
+            path,
+            json,
+        }) => {
+            let report = match platform.as_str() {
+                "ios" => {
+                    let dir = path.unwrap_or_else(|| PathBuf::from("fastlane/metadata"));
+                    let meta = load_ios_metadata(&dir).map_err(|e| e.to_string())?;
+                    validate_ios_metadata(&meta)
+                }
+                "android" => {
+                    let dir = path.unwrap_or_else(|| PathBuf::from("fastlane/metadata/android"));
+                    let meta = load_android_metadata(&dir).map_err(|e| e.to_string())?;
+                    validate_android_metadata(&meta)
+                }
+                other => {
+                    return Err(format!(
+                        "unsupported platform '{other}'; expected 'ios' or 'android'"
+                    ));
+                }
+            };
+            if json {
+                let out = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+                println!("{out}");
+            } else {
+                println!(
+                    "Metadata validation ({}): {} ({} locales, {} errors, {} warnings)",
+                    report.platform,
+                    if report.valid { "VALID" } else { "INVALID" },
+                    report.locale_count,
+                    report.errors.len(),
+                    report.warnings.len()
+                );
+                for err in &report.errors {
+                    println!("  ERROR: {}", err.message);
+                }
+                for warn in &report.warnings {
+                    println!("  WARN:  {}", warn.message);
+                }
+            }
+            if !report.valid {
+                return Err(format!(
+                    "metadata validation failed with {} errors",
+                    report.errors.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::ParseLog {
+            tool,
+            input,
+            junit,
+            json,
+        }) => {
+            let build_tool = match tool.as_str() {
+                "xcodebuild" | "xcode" | "ios" => BuildTool::Xcodebuild,
+                "gradle" | "android" => BuildTool::Gradle,
+                other => {
+                    return Err(format!(
+                        "unsupported tool '{other}'; expected 'xcodebuild' or 'gradle'"
+                    ));
+                }
+            };
+            let content = fs::read_to_string(&input)
+                .map_err(|e| format!("failed reading {}: {e}", input.display()))?;
+            let report = parse_build_log(build_tool, &content);
+            if let Some(junit_path) = junit {
+                fs::write(&junit_path, report.to_junit_xml())
+                    .map_err(|e| format!("failed writing {}: {e}", junit_path.display()))?;
+            }
+            if json {
+                let out = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+                println!("{out}");
+            } else {
+                println!("{}", report.format_pretty());
+            }
+            Ok(())
+        }
+        Some(Command::SignJwt {
+            provider,
+            key_file,
+            key_id,
+            issuer_id,
+            ttl,
+        }) => {
+            let key_content = fs::read_to_string(&key_file)
+                .map_err(|e| format!("failed reading {}: {e}", key_file.display()))?;
+            let now = now_unix_secs();
+            match provider.as_str() {
+                "asc" => {
+                    let kid = key_id
+                        .ok_or_else(|| "--key-id is required for provider 'asc'".to_string())?;
+                    let iss = issuer_id
+                        .ok_or_else(|| "--issuer-id is required for provider 'asc'".to_string())?;
+                    let cfg = AppStoreConnectJwtConfig {
+                        key_id: kid,
+                        issuer_id: iss,
+                        issued_at: now,
+                        ttl_seconds: ttl.unwrap_or(600),
+                        scope: Vec::new(),
+                    };
+                    let jwt = cfg
+                        .sign_es256_pem(&key_content)
+                        .map_err(|e| e.to_string())?;
+                    println!("{jwt}");
+                }
+                "gplay" => {
+                    let sa = GoogleServiceAccountJson::from_json_str(&key_content)
+                        .map_err(|e| e.to_string())?;
+                    let jwt = sa
+                        .sign_oauth_assertion(now, ttl.unwrap_or(3600))
+                        .map_err(|e| e.to_string())?;
+                    println!("{jwt}");
+                }
+                other => {
+                    return Err(format!(
+                        "unsupported provider '{other}'; expected 'asc' or 'gplay'"
+                    ));
+                }
+            }
+            Ok(())
+        }
         None => {
             let (Some(platform), Some(lane)) = (cli.platform, cli.lane) else {
                 println!(
@@ -259,8 +582,20 @@ fn run(cli: Cli) -> Result<(), String> {
                 .map_err(|e| format!("failed reading {}: {e}", path.display()))?;
             let parsed = parse_fastfile(&src).map_err(|e| e.to_string())?;
 
-            let mut env: BTreeMap<String, String> = std::env::vars().collect();
-            for (k, v) in parse_kv_pairs(&cli.envs)? {
+            let work_dir = path.parent().map(Path::to_path_buf);
+            let (flavors, cli_overrides) = split_env_args(&cli.envs);
+            let base_env: BTreeMap<String, String> = std::env::vars().collect();
+
+            let mut search_dirs: Vec<&Path> = Vec::new();
+            if let Some(ref wd) = work_dir {
+                search_dirs.push(wd.as_path());
+                if let Some(parent) = wd.parent() {
+                    search_dirs.push(parent);
+                }
+            }
+            let mut env = load_fastlane_dotenv(&search_dirs, &base_env, &flavors)
+                .map_err(|e| e.to_string())?;
+            for (k, v) in cli_overrides {
                 env.insert(k, v);
             }
 
@@ -278,7 +613,6 @@ fn run(cli: Cli) -> Result<(), String> {
                 options.insert(k, val);
             }
 
-            let work_dir = path.parent().map(Path::to_path_buf);
             let appfile = work_dir
                 .as_ref()
                 .map(|d| d.join("Appfile"))
@@ -291,6 +625,18 @@ fn run(cli: Cli) -> Result<(), String> {
                 .filter(|p| p.exists())
                 .and_then(|p| fs::read_to_string(p).ok())
                 .and_then(|s| parse_matchfile(&s).ok());
+            let deliverfile = work_dir
+                .as_ref()
+                .map(|d| d.join("Deliverfile"))
+                .filter(|p| p.exists())
+                .and_then(|p| fs::read_to_string(p).ok())
+                .and_then(|s| parse_deliverfile(&s).ok());
+            let gymfile = work_dir
+                .as_ref()
+                .map(|d| d.join("Gymfile"))
+                .filter(|p| p.exists())
+                .and_then(|p| fs::read_to_string(p).ok())
+                .and_then(|s| parse_gymfile(&s).ok());
 
             let cfg = ExecutionConfig {
                 dry_run: cli.dry_run,
@@ -299,6 +645,8 @@ fn run(cli: Cli) -> Result<(), String> {
                 work_dir,
                 appfile,
                 matchfile,
+                deliverfile,
+                gymfile,
                 asc_base_url: None,
                 gplay_base_url: None,
             };
@@ -365,6 +713,8 @@ mod tests {
             "fastlane/Fastfile",
             "--dry-run",
             "--env",
+            "staging",
+            "--env",
             "CI=true",
             "--env",
             "APP_ID=com.example.app",
@@ -376,7 +726,13 @@ mod tests {
         assert_eq!(cli.lane.as_deref(), Some("beta"));
         assert!(cli.dry_run);
         assert!(cli.json);
-        assert_eq!(cli.envs.len(), 2);
+        let (flavors, kvs) = split_env_args(&cli.envs);
+        assert_eq!(flavors, vec!["staging"]);
+        assert_eq!(kvs.get("CI").map(String::as_str), Some("true"));
+        assert_eq!(
+            kvs.get("APP_ID").map(String::as_str),
+            Some("com.example.app")
+        );
     }
 
     #[test]
@@ -414,5 +770,49 @@ mod tests {
         ])
         .expect("parse bump-gradle");
         assert!(matches!(cli.command, Some(Command::BumpGradle { .. })));
+    }
+
+    #[test]
+    fn cli_parses_new_pass2_subcommands() {
+        let c1 = Cli::try_parse_from([
+            "fastlane-rs",
+            "validate-metadata",
+            "--platform",
+            "android",
+            "--json",
+        ])
+        .expect("validate-metadata");
+        assert!(matches!(c1.command, Some(Command::ValidateMetadata { .. })));
+
+        let c2 = Cli::try_parse_from([
+            "fastlane-rs",
+            "parse-log",
+            "--tool",
+            "xcodebuild",
+            "build.log",
+            "--junit",
+            "junit.xml",
+        ])
+        .expect("parse-log");
+        assert!(matches!(c2.command, Some(Command::ParseLog { .. })));
+
+        let c3 = Cli::try_parse_from(["fastlane-rs", "inspect-profile", "app.mobileprovision"])
+            .expect("inspect-profile");
+        assert!(matches!(c3.command, Some(Command::InspectProfile { .. })));
+
+        let c4 = Cli::try_parse_from([
+            "fastlane-rs",
+            "sign-jwt",
+            "--provider",
+            "asc",
+            "--key-file",
+            "AuthKey.p8",
+            "--key-id",
+            "ABC123",
+            "--issuer-id",
+            "ISS-1",
+        ])
+        .expect("sign-jwt");
+        assert!(matches!(c4.command, Some(Command::SignJwt { .. })));
     }
 }

@@ -1,0 +1,18 @@
+{
+  "kind": "build_log_parse",
+  "tool": "gradle",
+  "log": "> Task :app:compileReleaseKotlin\nw: file:///workspace/app/src/Main.kt:14:9 Parameter 'unused' is never used\n> Task :app:testDebugUnitTest\ncom.example.AuthTest > testTokenRefresh PASSED\ncom.example.AuthTest > testOfflineCache FAILED\ncom.example.AuthTest > testLegacyMigration SKIPPED\n> Task :app:testDebugUnitTest FAILED\nBUILD FAILED in 8s",
+  "expected_succeeded": false,
+  "expected_errors": 1,
+  "expected_warnings": 1,
+  "expected_total_tests": 3,
+  "expected_total_failures": 1,
+  "expected_total_skipped": 1,
+  "expected_junit_contains": [
+    "<testsuites tests=\"3\" failures=\"1\" skipped=\"1\">",
+    "<testsuite name=\"com.example.AuthTest\" tests=\"3\" failures=\"1\" skipped=\"1\">",
+    "<testcase classname=\"com.example.AuthTest\" name=\"testTokenRefresh\"/>",
+    "<testcase classname=\"com.example.AuthTest\" name=\"testOfflineCache\">",
+    "<skipped/>"
+  ]
+}

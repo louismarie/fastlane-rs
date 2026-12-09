@@ -1,0 +1,21 @@
+{
+  "kind": "metadata_validate",
+  "platform": "ios",
+  "files": {
+    "copyright.txt": "2026 Example Labs",
+    "en-US/name.txt": "Rocket Notes",
+    "en-US/subtitle.txt": "Fast offline notes",
+    "en-US/keywords.txt": "notes,markdown,sync,offline,fast",
+    "en-US/description.txt": "Write and organize notes quickly across all your devices.",
+    "en-US/release_notes.txt": "Improved sync speed and bug fixes.",
+    "en-US/support_url.txt": "https://example.com/support",
+    "fr-FR/name.txt": "Rocket Notes",
+    "fr-FR/subtitle.txt": "Notes rapides hors ligne",
+    "fr-FR/keywords.txt": "notes,markdown,rapide",
+    "fr-FR/description.txt": "Prenez des notes rapidement sur tous vos appareils.",
+    "fr-FR/release_notes.txt": "Synchronisation am\u00e9lior\u00e9e."
+  },
+  "expected_valid": true,
+  "expected_locale_count": 2,
+  "expected_error_fields": []
+}

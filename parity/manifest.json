@@ -104,6 +104,102 @@
       "category": "http-mock-oracle",
       "description": "Live local TCP/HTTP mock server recording exact Google Play Developer API v3 edit/upload/track/commit calls",
       "fixture": "fixtures/17_http_mock_google_play_upload.json"
+    },
+    {
+      "id": "18_jwt_es256_real_p8_sign_and_verify",
+      "category": "crypto-auth",
+      "description": "Real ECDSA P-256 ES256 JWT signing from .p8 PKCS#8 key and public-key signature verification",
+      "fixture": "fixtures/18_jwt_es256_real_p8_sign_and_verify.json"
+    },
+    {
+      "id": "19_jwt_rs256_service_account_oauth_exchange",
+      "category": "crypto-auth",
+      "description": "Real RSA-2048 RS256 OAuth2 JWT assertion from service-account.json + live local /token exchange",
+      "fixture": "fixtures/19_jwt_rs256_service_account_oauth_exchange.json"
+    },
+    {
+      "id": "20_match_vault_pbkdf2_openssl_interop",
+      "category": "match-vault",
+      "description": "OpenSSL Salted__ AES-256-CBC PBKDF2-SHA256 encrypt/decrypt cross-verified against real openssl",
+      "fixture": "fixtures/20_match_vault_pbkdf2_openssl_interop.json"
+    },
+    {
+      "id": "21_match_vault_legacy_evp_md5_openssl_interop",
+      "category": "match-vault",
+      "description": "OpenSSL legacy EVP_BytesToKey MD5 Salted__ AES-256-CBC + base64 cross-verified against real openssl",
+      "fixture": "fixtures/21_match_vault_legacy_evp_md5_openssl_interop.json"
+    },
+    {
+      "id": "22_mobileprovision_cms_development_profile",
+      "category": "provisioning-profile",
+      "description": "Extract UUID, TeamIdentifier, AppIDName, ExpirationDate, devices & entitlements from CMS .mobileprovision",
+      "fixture": "fixtures/22_mobileprovision_cms_development_profile.json"
+    },
+    {
+      "id": "23_mobileprovision_cms_appstore_profile",
+      "category": "provisioning-profile",
+      "description": "Classify App Store distribution .mobileprovision profile and beta-reports-active entitlement",
+      "fixture": "fixtures/23_mobileprovision_cms_appstore_profile.json"
+    },
+    {
+      "id": "24_deliver_ios_metadata_valid",
+      "category": "store-metadata",
+      "description": "Parse and validate multi-locale iOS fastlane/metadata/<locale>/ within Apple character limits",
+      "fixture": "fixtures/24_deliver_ios_metadata_valid.json"
+    },
+    {
+      "id": "25_deliver_ios_metadata_limit_violations",
+      "category": "store-metadata",
+      "description": "Detect exact Apple App Store character limit and URL violations in iOS metadata",
+      "fixture": "fixtures/25_deliver_ios_metadata_limit_violations.json"
+    },
+    {
+      "id": "26_supply_android_metadata_valid",
+      "category": "store-metadata",
+      "description": "Parse and validate multi-locale Android fastlane/metadata/android/<locale>/ and versioned changelogs",
+      "fixture": "fixtures/26_supply_android_metadata_valid.json"
+    },
+    {
+      "id": "27_supply_android_metadata_limit_violations",
+      "category": "store-metadata",
+      "description": "Detect exact Google Play character limit violations (30/80/4000/500) in Android metadata",
+      "fixture": "fixtures/27_supply_android_metadata_limit_violations.json"
+    },
+    {
+      "id": "28_build_log_xcodebuild_to_junit",
+      "category": "build-log",
+      "description": "Parse xcodebuild warnings, errors, and XCTest results into deterministic JUnit XML",
+      "fixture": "fixtures/28_build_log_xcodebuild_to_junit.json"
+    },
+    {
+      "id": "29_build_log_gradle_to_junit",
+      "category": "build-log",
+      "description": "Parse Gradle Kotlin warnings, failed tasks, and unit test results into deterministic JUnit XML",
+      "fixture": "fixtures/29_build_log_gradle_to_junit.json"
+    },
+    {
+      "id": "30_deliverfile_gymfile_appfile_overrides",
+      "category": "config-files",
+      "description": "Parse Deliverfile/Gymfile defaults and Appfile for_lane > for_platform > top-level precedence",
+      "fixture": "fixtures/30_deliverfile_gymfile_appfile_overrides.json"
+    },
+    {
+      "id": "31_dotenv_flavor_precedence",
+      "category": "config-files",
+      "description": "Fastlane .env / .env.default / .env.<flavor> (--env staging,ci) loading and override precedence",
+      "fixture": "fixtures/31_dotenv_flavor_precedence.json"
+    },
+    {
+      "id": "32_stateful_http_chunked_testflight_upload",
+      "category": "stateful-http-upload",
+      "description": "Stateful App Store Connect ES256 auth -> buildUploads -> multi-chunk PUT with MD5/SHA256 -> commit -> beta group",
+      "fixture": "fixtures/32_stateful_http_chunked_testflight_upload.json"
+    },
+    {
+      "id": "33_stateful_http_google_play_staged_rollout",
+      "category": "stateful-http-upload",
+      "description": "Stateful Google Play RS256 OAuth2 -> edits.insert -> binary bundles.upload -> staged rollout tracks.update -> commit",
+      "fixture": "fixtures/33_stateful_http_google_play_staged_rollout.json"
     }
   ]
 }

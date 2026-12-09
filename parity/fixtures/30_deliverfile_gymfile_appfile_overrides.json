@@ -1,0 +1,35 @@
+{
+  "kind": "lane_plan",
+  "platform": "ios",
+  "lane": "release",
+  "appfile": "app_identifier(\"com.example.base\")\nfor_platform :ios do\n  app_identifier(\"com.example.ios\")\nend\nfor_lane :release do\n  app_identifier(\"com.example.ios.release\")\nend",
+  "gymfile": "scheme(\"RocketApp\")\nworkspace(\"RocketApp.xcworkspace\")\nconfiguration(\"Release\")\nexport_method(\"app-store\")\nclean(true)",
+  "deliverfile": "username(\"release@example.com\")\nmetadata_path(\"./fastlane/metadata\")\nsubmit_for_review(true)\nautomatic_release(false)\nskip_screenshots(true)",
+  "fastfile": "platform :ios do\n  lane :release do\n    gym(output_name: \"RocketApp.ipa\")\n    deliver\n  end\nend",
+  "expected_steps": [
+    "gym",
+    "deliver"
+  ],
+  "expected_canonical_steps": [
+    "build_app",
+    "upload_to_app_store"
+  ],
+  "expected_step_kwargs": {
+    "0": {
+      "scheme": "RocketApp",
+      "workspace": "RocketApp.xcworkspace",
+      "configuration": "Release",
+      "export_method": "app-store",
+      "clean": true,
+      "output_name": "RocketApp.ipa"
+    },
+    "1": {
+      "username": "release@example.com",
+      "app_identifier": "com.example.ios.release",
+      "metadata_path": "./fastlane/metadata",
+      "submit_for_review": true,
+      "automatic_release": false,
+      "skip_screenshots": true
+    }
+  }
+}

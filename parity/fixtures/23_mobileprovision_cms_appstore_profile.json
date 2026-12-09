@@ -1,0 +1,17 @@
+{
+  "kind": "mobileprovision",
+  "plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n    <key>AppIDName</key>\n    <string>DemoApp Prod</string>\n    <key>Entitlements</key>\n    <dict>\n        <key>application-identifier</key>\n        <string>TEAM123456.com.example.demo</string>\n        <key>aps-environment</key>\n        <string>production</string>\n        <key>beta-reports-active</key>\n        <true/>\n        <key>get-task-allow</key>\n        <false/>\n    </dict>\n    <key>ExpirationDate</key>\n    <date>2027-06-30T23:59:59Z</date>\n    <key>Name</key>\n    <string>match AppStore com.example.demo</string>\n    <key>TeamIdentifier</key>\n    <array>\n        <string>TEAM123456</string>\n    </array>\n    <key>UUID</key>\n    <string>11112222-3333-4444-5555-666677778888</string>\n</dict>\n</plist>",
+  "expected_uuid": "11112222-3333-4444-5555-666677778888",
+  "expected_app_id_name": "DemoApp Prod",
+  "expected_expiration_date": "2027-06-30T23:59:59Z",
+  "expected_team_identifier": [
+    "TEAM123456"
+  ],
+  "expected_provisioned_devices": [],
+  "expected_profile_type": "app_store",
+  "expected_entitlements": {
+    "application-identifier": "TEAM123456.com.example.demo",
+    "beta-reports-active": true,
+    "get-task-allow": false
+  }
+}

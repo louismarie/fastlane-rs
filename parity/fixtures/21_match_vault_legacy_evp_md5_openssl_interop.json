@@ -1,0 +1,9 @@
+{
+  "kind": "match_vault_openssl",
+  "kdf": "evp_bytes_to_key_md5",
+  "salt_hex": "aabbccddeeff0011",
+  "passphrase": "legacy-match-secret",
+  "plaintext": "legacy-fastlane-match-provisioning-profile-payload-v1\n",
+  "expected_salted_base64": "U2FsdGVkX1+qu8zd7v8AEdSvf97bslroLtmFuPQrMlTwKzJ27ynAGmad/U8Q/A7ZDE3QBEji+OfQR0xdBVkE1TBXMoarT0QBn0VAQCqsOAU=",
+  "verify_live_openssl": true
+}

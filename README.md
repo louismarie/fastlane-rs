@@ -31,23 +31,37 @@ Clone and work on https://github.com/louismarie/fastlane-rs.
 
 Every feature in this repository is gated by a **differential parity harness** (`crates/fastlane_rs-parity`) and **property-based stability tests** (`proptest`):
 
-- **Current Parity Score:** **17/17 (100.0%)** across Fastfile/Appfile/Matchfile parsing, execution hooks, surgical `Info.plist` & `build.gradle`/`build.gradle.kts` bumpers, App Store Connect JWT ES256 auth, and live local TCP/HTTP recording mock tests for TestFlight & Google Play Developer APIs.
-- **Benchmark (`./scripts/bench.sh`, release):** 100 full 17-fixture parity iterations (including 900 live local TCP/HTTP API requests against recording mock servers) complete in **~462 ms** (**~4.6 ms/iter**, total harness elapsed **~550 ms**).
-- **Test Suite:** 32 tests passing (`cargo test --workspace`), including 22 core unit tests, 6 `proptest` fuzz & monotonicity suites, and 4 CLI parser tests.
+- **Current Parity Score:** **33/33 (100.0%)** across Fastfile/Appfile/Matchfile/Deliverfile/Gymfile parsing, `.env.<flavor>` precedence, surgical `Info.plist` & `build.gradle`/`build.gradle.kts` bumpers, real cryptographic **ES256** (`.p8` ECDSA P-256) & **RS256** (`service-account.json` RSA-2048) JWT signing + verification, OpenSSL-compatible `fastlane match` AES-256-CBC certificate vault (cross-verified live against `openssl`), `.mobileprovision` CMS/PKCS#7 plist extraction, iOS `deliver` & Android `supply` metadata validation, `xcodebuild`/`gradle` log parsing to JUnit XML, and full stateful multi-step chunked TestFlight & Google Play HTTP release workflows.
+- **Benchmark (`./scripts/bench.sh`, release):**
+  - Single binary size: **2.6 MB**, cold CLI startup: **~1.9 ms** (`fastlane-rs --version`).
+  - Fastfile DSL parser: **10,000 parses in 152 ms** (**15.2 µs/parse**).
+  - Full 33-fixture parity corpus (including real ES256/RS256 signing, 10,000-iter PBKDF2-SHA256 AES-256-CBC, and stateful TCP/HTTP chunked uploads): **25 iterations in ~2.73 s** (**~109 ms/iter**).
+- **Test Suite:** **45 tests passing** (`cargo test --workspace`), including 30 core unit/integration tests (with live bidirectional `openssl` cross-interop), 10 `proptest` fuzz & round-trip suites, and 5 CLI parser tests.
 - **Modes:**
-  - `cargo run -p fastlane_rs-parity -- verify` — runs the Rust engine against all recorded fixtures & live local HTTP mock servers, regenerates `PARITY.md` and `parity/parity-report.json`.
+  - `cargo run -p fastlane_rs-parity -- verify` — runs the Rust engine against all 33 recorded fixtures, live `openssl` cross-interop checks, and stateful local HTTP mock servers; regenerates `PARITY.md` and `parity/parity-report.json`.
   - `cargo run -p fastlane_rs-parity -- verify --live-oracle` — runs differential verification with live oracle flag.
   - `./scripts/verify-parity.sh` — full local & CI quality gate (`fmt`, `clippy -D warnings`, unit tests, `proptest` fuzzing, parity harness, release build).
   - `./scripts/bench.sh` — reproducible release latency benchmark.
 
 ### Parity Matrix Status
 
-- [x] Fastfile / Appfile / Matchfile lexer & parser (`default_platform`, `platform`, `before_all`, `after_all`, `error`, `desc`, `lane`, `private_lane`, lane-to-lane calls, options, `ENV["KEY"]` interpolation, nested hashes & arrays, conditionals)
-- [x] Core actions & alias normalization: `increment_build_number`, `increment_version_number`, `increment_version_code`, `build_app`/`gym`, `upload_to_testflight`/`pilot`, `upload_to_play_store`/`supply`, `match`/`sync_code_signing`
-- [x] App Store Connect JWT (ES256) header/claims builder & REST API payload parity verified against live local TCP/HTTP recording mock server
-- [x] Google Play Developer API OAuth2 service-account assertion & edit/bundle/track/commit payload parity verified against live local TCP/HTTP recording mock server
-- [x] Surgical `Info.plist` XML & Android `build.gradle` / `build.gradle.kts` version mutation parity
-- [x] Deterministic `--dry-run` execution engine with `before_all` -> lane -> `after_all`, `error` handler on failure, and structured JSON trace
+- [x] **Fastfile & Config DSL:** `Fastfile`, `Appfile` (with `for_lane > for_platform > top-level` overrides), `Matchfile`, `Deliverfile`, `Gymfile`, and `.env` / `.env.default` / `.env.<flavor>` (`--env staging,ci`) with exact Fastlane precedence
+- [x] **Core Actions & Execution Engine:** `before_all`, `after_all`, `error`, `lane`, `private_lane`, lane-to-lane calls, options, `ENV["KEY"]` interpolation, conditionals, alias normalization (`gym`, `pilot`, `supply`, `deliver`, `scan`, `match`), deterministic `--dry-run` JSON trace
+- [x] **Real Cryptographic Auth (Pure Rust):**
+  - App Store Connect API **ES256** (ECDSA P-256) RFC 7515 JWT signing from `.p8` PKCS#8 keys + public-key signature verification
+  - Google Play Developer API **RS256** (RSA-2048) OAuth2 JWT assertions from `service-account.json` + public-key verification + `/token` exchange
+- [x] **OpenSSL-Compatible `fastlane match` Vault & `.mobileprovision` Parser:**
+  - Exact OpenSSL `Salted__` AES-256-CBC (`PBKDF2-SHA256` & legacy `EVP_BytesToKey` MD5, raw binary & Base64 `-a` armor) verified bidirectionally against real `openssl`
+  - CMS/PKCS#7 `.mobileprovision` XML plist extraction (`UUID`, `TeamIdentifier`, `AppIDName`, `ExpirationDate`, `ProvisionedDevices`, `Entitlements`, profile type classification)
+- [x] **Store Metadata Engine (`deliver` / `supply`):**
+  - iOS `fastlane/metadata/<locale>/` validation (`name <= 30`, `subtitle <= 30`, `keywords <= 100`, `promotional_text <= 170`, `description <= 4000`, `release_notes <= 4000`, URL checks)
+  - Android `fastlane/metadata/android/<locale>/` validation (`title <= 30`, `short_description <= 80`, `full_description <= 4000`, `changelogs/<versionCode>.txt <= 500`)
+- [x] **`xcbeautify`-Style Build Log Parser -> JUnit XML:**
+  - Parses `xcodebuild` (Swift/Clang warnings, errors, XCTest suites) and `gradle` (Kotlin/Java warnings, failed tasks, unit test suites) into structured summaries and deterministic JUnit XML
+- [x] **Stateful Chunked Binary Upload Protocols:**
+  - App Store Connect `buildUploads` -> `buildUploadFiles` -> chunked binary `PUT` with `Content-MD5` & `X-Checksum-SHA256` -> commit with composite & file checksums -> TestFlight beta group assignment
+  - Google Play OAuth2 `/token` -> `edits.insert` -> binary `bundles.upload` with SHA-256/MD5 -> `tracks.update` (staged rollout `userFraction`, multi-locale release notes) -> `edits.commit`
+- [x] **Surgical Version Bumpers:** `Info.plist` XML & Android `build.gradle` / `build.gradle.kts` (Groovy & Kotlin DSL)
 
 See [PARITY.md](./PARITY.md) for the live auto-generated scoreboard.
 
@@ -57,16 +71,29 @@ See [PARITY.md](./PARITY.md) for the live auto-generated scoreboard.
 # List platforms, descriptions, and lanes
 fastlane-rs lanes --fastfile fastlane/Fastfile
 
-# Execute or dry-run a lane with ENV injection and structured JSON trace
-fastlane-rs ios beta --fastfile fastlane/Fastfile --dry-run --env CI=true --env SCHEME=MyApp --json
+# Execute or dry-run a lane with dotenv flavor (`--env staging`) and inline ENV overrides
+fastlane-rs ios beta --fastfile fastlane/Fastfile --dry-run --env staging --env CI=true --json
 
-# Surgically bump iOS Info.plist (preserves comments, formatting, and nested dicts)
-fastlane-rs bump-plist ios/App/Info.plist --build-number 43 --version 1.2.4
+# Surgically bump iOS Info.plist or Android build.gradle / build.gradle.kts
 fastlane-rs bump-plist ios/App/Info.plist --build-number increment --version patch
+fastlane-rs bump-gradle android/app/build.gradle.kts --version-code increment --version-name minor
 
-# Surgically bump Android build.gradle or build.gradle.kts (Groovy & Kotlin DSL)
-fastlane-rs bump-gradle android/app/build.gradle.kts --version-code 101 --version-name 2.5.0
-fastlane-rs bump-gradle android/app/build.gradle --version-code increment --version-name minor
+# Sign real ES256 App Store Connect JWT or RS256 Google Play OAuth2 JWT
+fastlane-rs sign-jwt --provider asc --key-file AuthKey_ABC123.p8 --key-id ABC123 --issuer-id <uuid>
+fastlane-rs sign-jwt --provider gplay --key-file service-account.json
+
+# Encrypt / decrypt OpenSSL-compatible `fastlane match` vault files & inspect `.mobileprovision`
+fastlane-rs match-encrypt cert.p12 --output cert.p12.enc --base64 --passphrase "$MATCH_PASSWORD"
+fastlane-rs match-decrypt cert.p12.enc --output cert.p12 --passphrase "$MATCH_PASSWORD"
+fastlane-rs inspect-profile AppStore_com.example.app.mobileprovision --json
+
+# Validate iOS (`deliver`) and Android (`supply`) metadata directories
+fastlane-rs validate-metadata --platform ios --path fastlane/metadata
+fastlane-rs validate-metadata --platform android --path fastlane/metadata/android --json
+
+# Parse `xcodebuild` or `gradle` build logs and emit JUnit XML
+fastlane-rs parse-log --tool xcodebuild xcodebuild.log --junit build/junit.xml
+fastlane-rs parse-log --tool gradle gradle.log --junit build/android-junit.xml --json
 ```
 
 ## Workspace Layout
@@ -74,19 +101,21 @@ fastlane-rs bump-gradle android/app/build.gradle --version-code increment --vers
 ```text
 fastlane-rs/
 ├── crates/
-│   ├── fastlane_rs-core/     # Pure Rust engine (#![forbid(unsafe_code)], zero unwrap/expect) + unit & proptest suites
-│   ├── fastlane_rs-cli/      # Drop-in CLI binary (`fastlane-rs`)
-│   └── fastlane_rs-parity/   # Differential parity runner, live HTTP mock oracle, PARITY.md generator
+│   ├── fastlane_rs-core/     # Pure Rust engine (#![forbid(unsafe_code)], zero unwrap/expect) + 40 unit & proptest suites
+│   ├── fastlane_rs-cli/      # Single-binary CLI (`fastlane-rs`)
+│   └── fastlane_rs-parity/   # Differential parity runner, live OpenSSL & stateful HTTP mock oracles, PARITY.md generator
 ├── parity/
 │   ├── manifest.json         # Fixture registry & categories
 │   ├── parity-report.json    # Machine-readable parity report
-│   └── fixtures/             # 17 realistic DSL, plist, gradle, JWT, and live HTTP mock fixtures
+│   └── fixtures/             # 33 DSL, plist, gradle, ES256/RS256, OpenSSL match, mobileprovision, metadata, log, dotenv & HTTP fixtures
 ├── scripts/
 │   ├── verify-parity.sh      # Complete verification gate (used by CI & agents)
 │   └── bench.sh              # Release performance benchmark
 ├── AGENTS.md                 # Rules & workflow for AI coding agents
 ├── PARITY.md                 # Auto-generated parity scoreboard
-└── .github/workflows/ci.yml  # Automated CI gate
+└── .github/workflows/
+    ├── ci.yml                # Automated CI & parity gate
+    └── release.yml           # Multi-platform release matrix + SHA256SUMS
 ```
 
 ## Quickstart

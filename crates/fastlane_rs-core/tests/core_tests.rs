@@ -1,15 +1,27 @@
 use fastlane_rs_core::{
-    base64url_decode, base64url_encode, bump_gradle, bump_plist, bump_semver,
-    canonical_action_name, decode_jwt, execute_fastfile, get_plist_string, hmac_sha256, list_lanes,
-    parse_appfile, parse_fastfile, parse_gradle_version, parse_matchfile, plan_lane, sha256,
-    AppStoreConnectClient, AppStoreConnectJwtConfig, BuildNumberUpdate, ExecutionConfig,
-    FastlaneError, GooglePlayClient, GooglePlayServiceAccountJwt, MockRouteResponse,
-    PlayTrackRelease, PlayUploadParams, RecordingMockServer, StepPhase, StepStatus,
-    TestFlightUploadParams, Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate,
+    base64_decode, base64_encode, base64url_decode, base64url_encode, bump_gradle, bump_plist,
+    bump_semver, canonical_action_name, decode_jwt, decrypt_match_file_auto,
+    decrypt_openssl_base64, decrypt_openssl_raw, encrypt_openssl_base64_with_salt,
+    encrypt_openssl_raw, encrypt_openssl_raw_with_salt, es256_generate_keypair_pem,
+    es256_public_key_pem_from_private, execute_fastfile, get_plist_string, hmac_sha256, list_lanes,
+    load_android_metadata, load_fastlane_dotenv, load_ios_metadata, parse_appfile,
+    parse_deliverfile, parse_dotenv, parse_fastfile, parse_gradle_log, parse_gradle_version,
+    parse_gymfile, parse_matchfile, parse_mobileprovision, parse_xcodebuild_log, plan_lane,
+    rs256_generate_keypair_pem, rs256_public_key_pem_from_private, sha256, start_stateful_asc_mock,
+    start_stateful_gplay_mock, validate_android_metadata, validate_ios_metadata, verify_es256_jwt,
+    verify_rs256_jwt, wrap_plist_in_cms_envelope, AppStoreConnectClient, AppStoreConnectJwtConfig,
+    BuildNumberUpdate, ChunkedTestFlightUploadParams, ExecutionConfig, FastlaneError,
+    GooglePlayClient, GooglePlayServiceAccountJwt, GoogleServiceAccountJson, MockRouteResponse,
+    OpenSslKdf, PlayBinaryReleaseParams, PlayTrackRelease, PlayUploadParams, PlistValue,
+    ProvisioningProfileType, RecordingMockServer, StepPhase, StepStatus, TestFlightUploadParams,
+    Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate,
 };
 use proptest::prelude::*;
 use serde_json::json;
 use std::collections::BTreeMap;
+use std::fs;
+use std::io::Write;
+use std::process::{Command, Stdio};
 
 const SAMPLE_PLIST: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -355,7 +367,7 @@ git_branch("main")
     );
     assert_eq!(
         trace.steps[1].kwargs.get("app_identifier"),
-        Some(&Value::String("com.example.ios".to_string()))
+        Some(&Value::String("com.example.ios.prod".to_string()))
     );
 }
 
@@ -799,6 +811,433 @@ fn plan_lane_remains_deterministic_and_compatible() {
     assert_eq!(p1.steps, vec!["ensure_git_status_clean", "build_app"]);
 }
 
+#[test]
+fn real_es256_jwt_sign_and_verify_with_generated_p8_key() {
+    let (priv_pem, pub_pem) = es256_generate_keypair_pem().expect("generate P-256 keypair");
+    assert!(priv_pem.contains("BEGIN PRIVATE KEY"));
+    assert_eq!(
+        es256_public_key_pem_from_private(&priv_pem).expect("derive pub"),
+        pub_pem
+    );
+
+    let cfg = AppStoreConnectJwtConfig {
+        key_id: "P256KEY99".to_string(),
+        issuer_id: "57246542-96fe-1a63-e053-0824d011072a".to_string(),
+        issued_at: 1_700_000_000,
+        ttl_seconds: 900,
+        scope: vec!["GET /v1/apps".to_string()],
+    };
+    let jwt = cfg.sign_es256_pem(&priv_pem).expect("sign ES256");
+    let verified = verify_es256_jwt(&jwt, &pub_pem).expect("verify ES256");
+    assert_eq!(verified.header["alg"], "ES256");
+    assert_eq!(verified.header["kid"], "P256KEY99");
+    assert_eq!(verified.claims["aud"], "appstoreconnect-v1");
+    assert_eq!(verified.signature_len, 64);
+
+    // Tampered token or wrong public key MUST fail
+    let (_, other_pub) = es256_generate_keypair_pem().expect("other keypair");
+    assert!(verify_es256_jwt(&jwt, &other_pub).is_err());
+    assert!(verify_es256_jwt(&format!("{jwt}x"), &pub_pem).is_err());
+}
+
+#[test]
+fn real_rs256_service_account_jwt_sign_verify_and_oauth_exchange() {
+    let (priv_pem, pub_pem) = rs256_generate_keypair_pem(2048).expect("generate RSA-2048");
+    assert_eq!(
+        rs256_public_key_pem_from_private(&priv_pem).expect("derive rsa pub"),
+        pub_pem
+    );
+
+    let sa_json = json!({
+        "type": "service_account",
+        "project_id": "test-play-proj",
+        "private_key_id": "kid-123",
+        "private_key": priv_pem,
+        "client_email": "ci@test-play-proj.iam.gserviceaccount.com",
+        "token_uri": "https://oauth2.googleapis.com/token"
+    })
+    .to_string();
+
+    let sa = GoogleServiceAccountJson::from_json_str(&sa_json).expect("parse sa json");
+    let assertion = sa
+        .sign_oauth_assertion(1_700_000_000, 3600)
+        .expect("sign RS256");
+    let verified = verify_rs256_jwt(&assertion, &pub_pem).expect("verify RS256");
+    assert_eq!(verified.header["alg"], "RS256");
+    assert_eq!(verified.header["kid"], "kid-123");
+    assert_eq!(verified.signature_len, 256);
+
+    let server = start_stateful_gplay_mock(Some(pub_pem.clone()), 10).expect("gplay mock");
+    let token = sa
+        .exchange_oauth_token(&server.base_url(), 1_700_000_000, 3600)
+        .expect("oauth exchange");
+    assert_eq!(token.token_type, "Bearer");
+    assert!(token.access_token.starts_with("ya29."));
+
+    // Signing with a different key must be rejected by the stateful mock with HTTP 401
+    let (other_priv, _) = rs256_generate_keypair_pem(2048).expect("other rsa");
+    let wrong_sa = GoogleServiceAccountJson {
+        private_key: other_priv,
+        ..sa
+    };
+    assert!(wrong_sa
+        .exchange_oauth_token(&server.base_url(), 1_700_000_000, 3600)
+        .is_err());
+
+    let recorded = server.finish();
+    assert_eq!(recorded.len(), 2);
+}
+
+fn run_openssl(args: &[&str], input: &[u8]) -> Vec<u8> {
+    let mut child = Command::new("openssl")
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("spawn openssl");
+    child
+        .stdin
+        .as_mut()
+        .expect("stdin")
+        .write_all(input)
+        .expect("write stdin");
+    let out = child.wait_with_output().expect("wait openssl");
+    assert!(out.status.success(), "openssl failed: {:?}", out.status);
+    out.stdout
+}
+
+#[test]
+fn match_vault_live_openssl_bidirectional_pbkdf2_and_legacy_md5() {
+    let plaintext = b"-----BEGIN RSA PRIVATE KEY-----\nfastlane-match-cert-payload\n-----END RSA PRIVATE KEY-----\n";
+    let pass = "super-secret-match-vault-2026!";
+
+    // 1. Modern PBKDF2-SHA256 (10,000 iterations) — raw & base64 (-a)
+    let kdf_modern = OpenSslKdf::Pbkdf2Sha256 { iterations: 10_000 };
+    let ossl_modern_raw = run_openssl(
+        &[
+            "enc",
+            "-aes-256-cbc",
+            "-pbkdf2",
+            "-iter",
+            "10000",
+            "-md",
+            "sha256",
+            "-pass",
+            &format!("pass:{pass}"),
+        ],
+        plaintext,
+    );
+    let (dec_from_ossl, _) =
+        decrypt_openssl_raw(&ossl_modern_raw, pass, kdf_modern).expect("rust decrypts openssl");
+    assert_eq!(dec_from_ossl, plaintext);
+
+    let ossl_modern_b64 = run_openssl(
+        &[
+            "enc",
+            "-aes-256-cbc",
+            "-a",
+            "-pbkdf2",
+            "-iter",
+            "10000",
+            "-md",
+            "sha256",
+            "-pass",
+            &format!("pass:{pass}"),
+        ],
+        plaintext,
+    );
+    let auto_dec = decrypt_match_file_auto(&ossl_modern_b64, pass).expect("auto decrypt b64");
+    assert_eq!(auto_dec.plaintext, plaintext);
+    assert!(auto_dec.was_base64);
+    assert_eq!(auto_dec.kdf, kdf_modern);
+
+    let rust_modern = encrypt_openssl_raw(plaintext, pass, kdf_modern).expect("rust encrypt");
+    let ossl_dec_modern = run_openssl(
+        &[
+            "enc",
+            "-d",
+            "-aes-256-cbc",
+            "-pbkdf2",
+            "-iter",
+            "10000",
+            "-md",
+            "sha256",
+            "-pass",
+            &format!("pass:{pass}"),
+        ],
+        &rust_modern,
+    );
+    assert_eq!(ossl_dec_modern, plaintext);
+
+    // 2. Legacy EVP_BytesToKey MD5
+    let kdf_md5 = OpenSslKdf::EvpBytesToKeyMd5;
+    let ossl_md5_b64 = run_openssl(
+        &[
+            "enc",
+            "-aes-256-cbc",
+            "-a",
+            "-md",
+            "md5",
+            "-pass",
+            &format!("pass:{pass}"),
+        ],
+        plaintext,
+    );
+    let auto_md5 = decrypt_match_file_auto(&ossl_md5_b64, pass).expect("auto decrypt md5");
+    assert_eq!(auto_md5.plaintext, plaintext);
+    assert_eq!(auto_md5.kdf, kdf_md5);
+
+    let rust_md5 = encrypt_openssl_raw(plaintext, pass, kdf_md5).expect("rust encrypt md5");
+    let ossl_dec_md5 = run_openssl(
+        &[
+            "enc",
+            "-d",
+            "-aes-256-cbc",
+            "-md",
+            "md5",
+            "-pass",
+            &format!("pass:{pass}"),
+        ],
+        &rust_md5,
+    );
+    assert_eq!(ossl_dec_md5, plaintext);
+}
+
+#[test]
+fn mobileprovision_cms_parser_handles_profile_types_and_entitlements() {
+    let enterprise_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+    <key>AppIDName</key><string>Corp InHouse</string>
+    <key>ExpirationDate</key><date>2028-01-01T00:00:00Z</date>
+    <key>Name</key><string>Corp Enterprise</string>
+    <key>ProvisionsAllDevices</key><true/>
+    <key>TeamIdentifier</key><array><string>CORP999999</string></array>
+    <key>UUID</key><string>EEEEEEEE-1111-2222-3333-444444444444</string>
+    <key>Entitlements</key>
+    <dict>
+        <key>application-identifier</key><string>CORP999999.*</string>
+        <key>get-task-allow</key><false/>
+    </dict>
+</dict>
+</plist>"#;
+    let cms = wrap_plist_in_cms_envelope(enterprise_xml);
+    let prof = parse_mobileprovision(&cms).expect("parse enterprise");
+    assert_eq!(prof.profile_type, ProvisioningProfileType::Enterprise);
+    assert!(prof.provisions_all_devices);
+    assert_eq!(
+        prof.entitlements.get("application-identifier"),
+        Some(&PlistValue::String("CORP999999.*".to_string()))
+    );
+
+    let adhoc_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+    <key>AppIDName</key><string>AdHoc App</string>
+    <key>ExpirationDate</key><date>2027-05-01T00:00:00Z</date>
+    <key>ProvisionedDevices</key><array><string>UDID-1</string></array>
+    <key>TeamIdentifier</key><array><string>TEAM111111</string></array>
+    <key>UUID</key><string>AAAAAAAA-1111-2222-3333-444444444444</string>
+    <key>Entitlements</key>
+    <dict><key>get-task-allow</key><false/></dict>
+</dict>
+</plist>"#;
+    let adhoc = parse_mobileprovision(&wrap_plist_in_cms_envelope(adhoc_xml)).expect("parse adhoc");
+    assert_eq!(adhoc.profile_type, ProvisioningProfileType::AdHoc);
+    assert_eq!(adhoc.provisioned_devices, vec!["UDID-1"]);
+}
+
+#[test]
+fn deliver_and_supply_metadata_disk_loader_and_dotenv_precedence() {
+    let dir = std::env::temp_dir().join(format!("fastlane_rs_pass2_test_{}", std::process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    let ios_en = dir.join("metadata/en-US");
+    let android_en = dir.join("metadata/android/en-US/changelogs");
+    fs::create_dir_all(&ios_en).expect("mkdir ios");
+    fs::create_dir_all(&android_en).expect("mkdir android");
+
+    fs::write(ios_en.join("name.txt"), "Rocket App\n").expect("write");
+    fs::write(ios_en.join("subtitle.txt"), "Fast mobile CI\n").expect("write");
+    fs::write(ios_en.join("keywords.txt"), "ci,cd,fastlane\n").expect("write");
+    fs::write(ios_en.join("description.txt"), "Full description.\n").expect("write");
+    fs::write(ios_en.join("release_notes.txt"), "Release 1.0\n").expect("write");
+
+    fs::write(dir.join("metadata/android/en-US/title.txt"), "Rocket App\n").expect("write");
+    fs::write(
+        dir.join("metadata/android/en-US/short_description.txt"),
+        "Short desc\n",
+    )
+    .expect("write");
+    fs::write(
+        dir.join("metadata/android/en-US/full_description.txt"),
+        "Full desc\n",
+    )
+    .expect("write");
+    fs::write(android_en.join("42.txt"), "Bug fixes for build 42\n").expect("write");
+
+    let ios_meta = load_ios_metadata(&dir.join("metadata")).expect("load ios");
+    let ios_rep = validate_ios_metadata(&ios_meta);
+    assert!(ios_rep.valid);
+    assert_eq!(ios_rep.locale_count, 1);
+
+    let and_meta = load_android_metadata(&dir.join("metadata/android")).expect("load android");
+    let and_rep = validate_android_metadata(&and_meta);
+    assert!(and_rep.valid);
+    assert_eq!(
+        and_meta.locales["en-US"]
+            .changelogs
+            .get(&42)
+            .map(String::as_str),
+        Some("Bug fixes for build 42")
+    );
+
+    // Dotenv on disk
+    fs::write(dir.join(".env.default"), "A=default\nB=default\n").expect("write");
+    fs::write(dir.join(".env"), "A=base\n").expect("write");
+    fs::write(dir.join(".env.staging"), "A=staging\nC=staging\n").expect("write");
+
+    let mut base = BTreeMap::new();
+    base.insert("B".to_string(), "from_proc".to_string());
+    let loaded = load_fastlane_dotenv(&[dir.as_path()], &base, &["staging".to_string()])
+        .expect("load dotenv");
+    assert_eq!(loaded.get("A").map(String::as_str), Some("staging"));
+    assert_eq!(loaded.get("B").map(String::as_str), Some("from_proc"));
+    assert_eq!(loaded.get("C").map(String::as_str), Some("staging"));
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn deliverfile_gymfile_and_build_log_parser_unit() {
+    let df = parse_deliverfile("username(\"ci@example.com\")\nskip_screenshots(true)\n")
+        .expect("parse deliverfile");
+    assert_eq!(df.username.as_deref(), Some("ci@example.com"));
+    assert_eq!(df.skip_screenshots, Some(true));
+
+    let gf = parse_gymfile("scheme(\"Demo\")\nclean(true)\nexport_method(\"app-store\")\n")
+        .expect("parse gymfile");
+    assert_eq!(gf.scheme.as_deref(), Some("Demo"));
+    assert_eq!(gf.clean, Some(true));
+
+    let xlog = "/app/Foo.swift:10:2: warning: unused var\nTest Suite 'CoreTests' started at 2026-01-01\nTest Case '-[CoreTests testOk]' passed (0.010 seconds).\n** TEST SUCCEEDED **\n";
+    let xrep = parse_xcodebuild_log(xlog);
+    assert_eq!(xrep.succeeded, Some(true));
+    assert_eq!(xrep.warnings.len(), 1);
+    assert_eq!(xrep.total_tests, 1);
+    assert!(xrep.format_pretty().contains("Result: SUCCEEDED"));
+    assert!(xrep.to_junit_xml().contains("classname=\"CoreTests\""));
+
+    let glog = "> Task :app:testReleaseUnitTest\ncom.demo.CalcTest > testAdd PASSED\nBUILD SUCCESSFUL in 3s\n";
+    let grep = parse_gradle_log(glog);
+    assert_eq!(grep.succeeded, Some(true));
+    assert_eq!(grep.total_tests, 1);
+}
+
+#[test]
+fn stateful_chunked_testflight_upload_verifies_jwt_chunks_and_checksums() {
+    let (priv_pem, pub_pem) = es256_generate_keypair_pem().expect("p256 keypair");
+    let server = start_stateful_asc_mock(Some(pub_pem), 50).expect("start asc mock");
+
+    let jwt = AppStoreConnectJwtConfig {
+        key_id: "KEY01".to_string(),
+        issuer_id: "ISSUER01".to_string(),
+        issued_at: 1_700_000_000,
+        ttl_seconds: 600,
+        scope: Vec::new(),
+    }
+    .sign_es256_pem(&priv_pem)
+    .expect("sign");
+
+    let client = AppStoreConnectClient::new(server.base_url(), jwt);
+    let payload: Vec<u8> = (0..180u8).collect();
+    let res = client
+        .run_chunked_testflight_upload(&ChunkedTestFlightUploadParams {
+            bundle_id: "com.example.chunked".to_string(),
+            short_version: "1.5.0".to_string(),
+            build_version: "77".to_string(),
+            platform: "IOS".to_string(),
+            file_name: "Chunked.ipa".to_string(),
+            payload,
+            beta_group_id: Some("grp-beta".to_string()),
+            whats_new: Some("Chunked upload works!".to_string()),
+            submit_for_review: false,
+        })
+        .expect("chunked upload");
+    assert_eq!(res.chunks_uploaded, 4);
+    assert_eq!(res.total_bytes, 180);
+
+    // Invalid JWT must be rejected by stateful mock
+    let bad_client = AppStoreConnectClient::new(server.base_url(), "bad.jwt.token");
+    assert!(bad_client
+        .run_chunked_testflight_upload(&ChunkedTestFlightUploadParams {
+            bundle_id: "com.example.chunked".to_string(),
+            short_version: "1.5.0".to_string(),
+            build_version: "78".to_string(),
+            platform: "IOS".to_string(),
+            file_name: "Chunked.ipa".to_string(),
+            payload: vec![1, 2, 3],
+            beta_group_id: None,
+            whats_new: None,
+            submit_for_review: false,
+        })
+        .is_err());
+
+    let recorded = server.finish();
+    assert!(recorded.len() >= 10);
+}
+
+#[test]
+fn stateful_google_play_binary_release_with_staged_rollout() {
+    let (priv_pem, pub_pem) = rs256_generate_keypair_pem(2048).expect("rsa keypair");
+    let server = start_stateful_gplay_mock(Some(pub_pem), 300).expect("start gplay mock");
+
+    let sa = GoogleServiceAccountJson {
+        account_type: "service_account".to_string(),
+        project_id: "demo".to_string(),
+        private_key_id: Some("k1".to_string()),
+        private_key: priv_pem,
+        client_email: "ci@demo.iam.gserviceaccount.com".to_string(),
+        client_id: "123".to_string(),
+        token_uri: None,
+    };
+    let oauth = sa
+        .exchange_oauth_token(&server.base_url(), 1_700_000_000, 3600)
+        .expect("oauth");
+
+    let client = GooglePlayClient::new(server.base_url(), oauth.access_token);
+    let mut notes = BTreeMap::new();
+    notes.insert("en-US".to_string(), "Staged rollout".to_string());
+    notes.insert("de-DE".to_string(), "Schrittweise Einführung".to_string());
+
+    let res = client
+        .run_binary_play_release(&PlayBinaryReleaseParams {
+            package_name: "com.example.staged".to_string(),
+            track: "production".to_string(),
+            aab_bytes: vec![0x50, 0x4b, 0x03, 0x04, 1, 2, 3, 4],
+            release: PlayTrackRelease {
+                name: "3.0.0".to_string(),
+                status: "inProgress".to_string(),
+                version_codes: Vec::new(),
+                release_notes: notes,
+                rollout_fraction: Some("0.25".to_string()),
+            },
+        })
+        .expect("binary play release");
+    assert!(res.committed);
+    assert_eq!(res.uploaded_version_code, 300);
+
+    let recorded = server.finish();
+    assert_eq!(recorded.len(), 5);
+    assert_eq!(
+        recorded[3]
+            .json_body
+            .as_ref()
+            .and_then(|j| j.pointer("/releases/0/userFraction")),
+        Some(&json!(0.25))
+    );
+}
+
 proptest! {
     #[test]
     fn fuzz_fastfile_parser_never_panics(input in ".*") {
@@ -850,5 +1289,49 @@ proptest! {
         let encoded = base64url_encode(&bytes);
         let decoded = base64url_decode(&encoded).expect("decode");
         prop_assert_eq!(decoded, bytes);
+    }
+
+    #[test]
+    fn prop_base64_std_roundtrip(bytes in proptest::collection::vec(any::<u8>(), 0..256)) {
+        let encoded = base64_encode(&bytes);
+        let decoded = base64_decode(&encoded).expect("decode");
+        prop_assert_eq!(decoded, bytes);
+    }
+
+    #[test]
+    fn prop_match_vault_encrypt_decrypt_roundtrip(
+        plaintext in proptest::collection::vec(any::<u8>(), 0..256),
+        passphrase in "[a-zA-Z0-9_!@#]{1,32}",
+        salt in any::<[u8; 8]>(),
+        use_legacy_md5 in any::<bool>(),
+    ) {
+        let kdf = if use_legacy_md5 {
+            OpenSslKdf::EvpBytesToKeyMd5
+        } else {
+            OpenSslKdf::Pbkdf2Sha256 { iterations: 16 }
+        };
+        let raw = encrypt_openssl_raw_with_salt(&plaintext, &passphrase, salt, kdf).expect("enc raw");
+        let (dec_raw, dec_salt) = decrypt_openssl_raw(&raw, &passphrase, kdf).expect("dec raw");
+        prop_assert_eq!(dec_raw, plaintext.clone());
+        prop_assert_eq!(dec_salt, salt);
+
+        let b64 = encrypt_openssl_base64_with_salt(&plaintext, &passphrase, salt, kdf).expect("enc b64");
+        let (dec_b64, _) = decrypt_openssl_base64(&b64, &passphrase, kdf).expect("dec b64");
+        prop_assert_eq!(dec_b64, plaintext);
+    }
+
+    #[test]
+    fn fuzz_match_vault_and_mobileprovision_never_panic(data in proptest::collection::vec(any::<u8>(), 0..512)) {
+        let _ = decrypt_match_file_auto(&data, "pass");
+        let _ = parse_mobileprovision(&data);
+    }
+
+    #[test]
+    fn fuzz_dotenv_and_build_logs_never_panic(input in ".*") {
+        let _ = parse_dotenv(&input);
+        let x = parse_xcodebuild_log(&input);
+        let _ = x.to_junit_xml();
+        let g = parse_gradle_log(&input);
+        let _ = g.to_junit_xml();
     }
 }

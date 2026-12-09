@@ -1,0 +1,17 @@
+{
+  "kind": "metadata_validate",
+  "platform": "android",
+  "files": {
+    "android/en-US/title.txt": "Rocket Notes",
+    "android/en-US/short_description.txt": "Fast offline-first markdown notes for Android.",
+    "android/en-US/full_description.txt": "Organize your ideas with instant search and encrypted sync.",
+    "android/en-US/changelogs/101.txt": "Added dark theme and faster startup.",
+    "android/fr-FR/title.txt": "Rocket Notes",
+    "android/fr-FR/short_description.txt": "Notes markdown rapides hors ligne.",
+    "android/fr-FR/full_description.txt": "Organisez vos id\u00e9es avec recherche instantan\u00e9e.",
+    "android/fr-FR/changelogs/101.txt": "Th\u00e8me sombre et d\u00e9marrage acc\u00e9l\u00e9r\u00e9."
+  },
+  "expected_valid": true,
+  "expected_locale_count": 2,
+  "expected_error_fields": []
+}

@@ -1,0 +1,31 @@
+{
+  "kind": "metadata_validate",
+  "platform": "ios",
+  "files": {
+    "en-US/name.txt": "This Application Name Is Definitely Longer Than 30 Characters",
+    "en-US/subtitle.txt": "This Subtitle Exceeds Thirty Characters Limit",
+    "en-US/keywords.txt": {
+      "repeat_char": "k",
+      "count": 101
+    },
+    "en-US/description.txt": {
+      "repeat_char": "d",
+      "count": 4001
+    },
+    "en-US/release_notes.txt": {
+      "repeat_char": "r",
+      "count": 4001
+    },
+    "en-US/privacy_url.txt": "ftp://invalid.example.com/privacy"
+  },
+  "expected_valid": false,
+  "expected_locale_count": 1,
+  "expected_error_fields": [
+    "en-US/name.txt",
+    "en-US/subtitle.txt",
+    "en-US/keywords.txt",
+    "en-US/description.txt",
+    "en-US/release_notes.txt",
+    "en-US/privacy_url.txt"
+  ]
+}
