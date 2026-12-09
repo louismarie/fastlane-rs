@@ -1,0 +1,17 @@
+{
+  "repo": "fastlane-rs",
+  "upstream": "fastlane/fastlane (Ruby)",
+  "oracle_cmd": "bundle exec fastlane <platform> <lane>",
+  "cases": [
+    {
+      "id": "01_ios_beta_lane",
+      "description": "iOS lane with before_all, increment_build_number, gym, pilot",
+      "fixture": "fixtures/01_ios_beta_lane.json"
+    },
+    {
+      "id": "02_android_release_lane",
+      "description": "Android lane with gradle and upload_to_play_store",
+      "fixture": "fixtures/02_android_release_lane.json"
+    }
+  ]
+}

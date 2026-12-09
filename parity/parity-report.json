@@ -1,0 +1,24 @@
+{
+  "repo": "fastlane-rs",
+  "upstream": "fastlane/fastlane (Ruby)",
+  "passed": 2,
+  "total": 2,
+  "pass_rate_pct": 100.0,
+  "live_oracle": false,
+  "cases": [
+    {
+      "id": "01_ios_beta_lane",
+      "description": "iOS lane with before_all, increment_build_number, gym, pilot",
+      "passed": true,
+      "elapsed_us": 34,
+      "detail": "steps=[\"ensure_git_status_clean\", \"increment_build_number\", \"build_app\", \"upload_to_testflight\"]"
+    },
+    {
+      "id": "02_android_release_lane",
+      "description": "Android lane with gradle and upload_to_play_store",
+      "passed": true,
+      "elapsed_us": 12,
+      "detail": "steps=[\"gradle\", \"upload_to_play_store\"]"
+    }
+  ]
+}

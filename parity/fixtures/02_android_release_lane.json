@@ -1,0 +1,9 @@
+{
+  "fastfile": "platform :android do\n  lane :deploy do\n    gradle(task: \"bundle\", build_type: \"Release\")\n    upload_to_play_store(track: \"production\")\n  end\nend\n",
+  "platform": "android",
+  "lane": "deploy",
+  "expected_steps": [
+    "gradle",
+    "upload_to_play_store"
+  ]
+}

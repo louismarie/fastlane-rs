@@ -1,0 +1,11 @@
+{
+  "fastfile": "default_platform(:ios)\n\nplatform :ios do\n  before_all do\n    ensure_git_status_clean\n  end\n\n  desc \"Push a new beta build to TestFlight\"\n  lane :beta do\n    increment_build_number(xcodeproj: \"App.xcodeproj\")\n    build_app(scheme: \"App\")\n    upload_to_testflight(skip_waiting_for_build_processing: true)\n  end\nend\n",
+  "platform": "ios",
+  "lane": "beta",
+  "expected_steps": [
+    "ensure_git_status_clean",
+    "increment_build_number",
+    "build_app",
+    "upload_to_testflight"
+  ]
+}
