@@ -3,8 +3,8 @@ use crate::api::{
     PlayUploadParams, TestFlightUploadParams,
 };
 use crate::ast::{
-    Appfile, CallExpr, Deliverfile, Expr, Fastfile, Gymfile, HookBlock, LaneDef, Matchfile, Stmt,
-    StringPart, Value,
+    Appfile, CallExpr, Deliverfile, Expr, Fastfile, Gymfile, HookBlock, LaneDef, Matchfile,
+    Pluginfile, Scanfile, Snapfile, Stmt, StringPart, Supplyfile, Value,
 };
 use crate::build_cmd::{compile_gradle_command, compile_gym_command, compile_scan_command};
 use crate::ci_helpers::{
@@ -96,6 +96,10 @@ pub struct ExecutionConfig {
     pub matchfile: Option<Matchfile>,
     pub deliverfile: Option<Deliverfile>,
     pub gymfile: Option<Gymfile>,
+    pub scanfile: Option<Scanfile>,
+    pub supplyfile: Option<Supplyfile>,
+    pub snapfile: Option<Snapfile>,
+    pub pluginfile: Option<Pluginfile>,
     pub asc_base_url: Option<String>,
     pub gplay_base_url: Option<String>,
 }
@@ -677,10 +681,33 @@ impl<'a> Runner<'a> {
                         .entry("clean".to_string())
                         .or_insert(Value::Bool(clean));
                 }
+                if let Some(silent) = gf.silent {
+                    kwargs
+                        .entry("silent".to_string())
+                        .or_insert(Value::Bool(silent));
+                }
+                if let Some(ib) = gf.include_bitcode {
+                    kwargs
+                        .entry("include_bitcode".to_string())
+                        .or_insert(Value::Bool(ib));
+                }
+                if let Some(isym) = gf.include_symbols {
+                    kwargs
+                        .entry("include_symbols".to_string())
+                        .or_insert(Value::Bool(isym));
+                }
+                if let Some(ref xc) = gf.xcargs {
+                    kwargs
+                        .entry("xcargs".to_string())
+                        .or_insert_with(|| Value::String(xc.clone()));
+                }
                 if let Some(ref eo) = gf.export_options {
                     kwargs
                         .entry("export_options".to_string())
                         .or_insert_with(|| eo.clone());
+                }
+                for (ek, ev) in &gf.extra {
+                    kwargs.entry(ek.clone()).or_insert_with(|| ev.clone());
                 }
             }
         }
@@ -732,6 +759,257 @@ impl<'a> Runner<'a> {
                     kwargs
                         .entry("skip_metadata".to_string())
                         .or_insert(Value::Bool(skip_md));
+                }
+                if let Some(ref sp) = df.screenshots_path {
+                    kwargs
+                        .entry("screenshots_path".to_string())
+                        .or_insert_with(|| Value::String(sp.clone()));
+                }
+                if let Some(force) = df.force {
+                    kwargs
+                        .entry("force".to_string())
+                        .or_insert(Value::Bool(force));
+                }
+                for (ek, ev) in &df.extra {
+                    kwargs.entry(ek.clone()).or_insert_with(|| ev.clone());
+                }
+            }
+        }
+
+        // Merge Scanfile defaults when calling `scan` / `run_tests`
+        if canonical == "run_tests" {
+            if let Some(ref sf) = self.config.scanfile {
+                if let Some(ref ws) = sf.workspace {
+                    kwargs
+                        .entry("workspace".to_string())
+                        .or_insert_with(|| Value::String(ws.clone()));
+                }
+                if let Some(ref proj) = sf.project {
+                    kwargs
+                        .entry("project".to_string())
+                        .or_insert_with(|| Value::String(proj.clone()));
+                }
+                if let Some(ref s) = sf.scheme {
+                    kwargs
+                        .entry("scheme".to_string())
+                        .or_insert_with(|| Value::String(s.clone()));
+                }
+                if let Some(ref dev) = sf.device {
+                    kwargs
+                        .entry("device".to_string())
+                        .or_insert_with(|| Value::String(dev.clone()));
+                }
+                if !sf.devices.is_empty() {
+                    kwargs.entry("devices".to_string()).or_insert_with(|| {
+                        Value::Array(sf.devices.iter().cloned().map(Value::String).collect())
+                    });
+                }
+                if let Some(ref cfg_name) = sf.configuration {
+                    kwargs
+                        .entry("configuration".to_string())
+                        .or_insert_with(|| Value::String(cfg_name.clone()));
+                }
+                if let Some(clean) = sf.clean {
+                    kwargs
+                        .entry("clean".to_string())
+                        .or_insert(Value::Bool(clean));
+                }
+                if let Some(cov) = sf.code_coverage {
+                    kwargs
+                        .entry("code_coverage".to_string())
+                        .or_insert(Value::Bool(cov));
+                }
+                if let Some(ref out_dir) = sf.output_directory {
+                    kwargs
+                        .entry("output_directory".to_string())
+                        .or_insert_with(|| Value::String(out_dir.clone()));
+                }
+                if let Some(ref ot) = sf.output_types {
+                    kwargs
+                        .entry("output_types".to_string())
+                        .or_insert_with(|| Value::String(ot.clone()));
+                }
+                if let Some(ref of) = sf.output_files {
+                    kwargs
+                        .entry("output_files".to_string())
+                        .or_insert_with(|| Value::String(of.clone()));
+                }
+                if let Some(fb) = sf.fail_build {
+                    kwargs
+                        .entry("fail_build".to_string())
+                        .or_insert(Value::Bool(fb));
+                }
+                if let Some(ref xc) = sf.xcargs {
+                    kwargs
+                        .entry("xcargs".to_string())
+                        .or_insert_with(|| Value::String(xc.clone()));
+                }
+                if !sf.only_testing.is_empty() {
+                    kwargs.entry("only_testing".to_string()).or_insert_with(|| {
+                        Value::Array(sf.only_testing.iter().cloned().map(Value::String).collect())
+                    });
+                }
+                if !sf.skip_testing.is_empty() {
+                    kwargs.entry("skip_testing".to_string()).or_insert_with(|| {
+                        Value::Array(sf.skip_testing.iter().cloned().map(Value::String).collect())
+                    });
+                }
+                for (ek, ev) in &sf.extra {
+                    kwargs.entry(ek.clone()).or_insert_with(|| ev.clone());
+                }
+            }
+        }
+
+        // Merge Supplyfile defaults when calling `supply` / `upload_to_play_store`
+        if canonical == "upload_to_play_store" {
+            if let Some(ref sf) = self.config.supplyfile {
+                if let Some(ref pkg) = sf.package_name {
+                    kwargs
+                        .entry("package_name".to_string())
+                        .or_insert_with(|| Value::String(pkg.clone()));
+                }
+                if let Some(ref jk) = sf.json_key {
+                    kwargs
+                        .entry("json_key".to_string())
+                        .or_insert_with(|| Value::String(jk.clone()));
+                }
+                if let Some(ref jkd) = sf.json_key_data {
+                    self.redactor.register_secret(jkd);
+                    kwargs
+                        .entry("json_key_data".to_string())
+                        .or_insert_with(|| Value::String(jkd.clone()));
+                }
+                if let Some(ref tr) = sf.track {
+                    kwargs
+                        .entry("track".to_string())
+                        .or_insert_with(|| Value::String(tr.clone()));
+                }
+                if let Some(ref ro) = sf.rollout {
+                    kwargs
+                        .entry("rollout".to_string())
+                        .or_insert_with(|| Value::String(ro.clone()));
+                }
+                if let Some(ref mp) = sf.metadata_path {
+                    kwargs
+                        .entry("metadata_path".to_string())
+                        .or_insert_with(|| Value::String(mp.clone()));
+                }
+                if let Some(ref aab) = sf.aab {
+                    kwargs
+                        .entry("aab".to_string())
+                        .or_insert_with(|| Value::String(aab.clone()));
+                }
+                if let Some(ref apk) = sf.apk {
+                    kwargs
+                        .entry("apk".to_string())
+                        .or_insert_with(|| Value::String(apk.clone()));
+                }
+                if let Some(ref mapping) = sf.mapping {
+                    kwargs
+                        .entry("mapping".to_string())
+                        .or_insert_with(|| Value::String(mapping.clone()));
+                }
+                if let Some(ref rs) = sf.release_status {
+                    kwargs
+                        .entry("release_status".to_string())
+                        .or_insert_with(|| Value::String(rs.clone()));
+                }
+                if let Some(prio) = sf.in_app_update_priority {
+                    kwargs
+                        .entry("in_app_update_priority".to_string())
+                        .or_insert(Value::Int(prio));
+                }
+                if let Some(v) = sf.skip_upload_apk {
+                    kwargs
+                        .entry("skip_upload_apk".to_string())
+                        .or_insert(Value::Bool(v));
+                }
+                if let Some(v) = sf.skip_upload_aab {
+                    kwargs
+                        .entry("skip_upload_aab".to_string())
+                        .or_insert(Value::Bool(v));
+                }
+                if let Some(v) = sf.skip_upload_metadata {
+                    kwargs
+                        .entry("skip_upload_metadata".to_string())
+                        .or_insert(Value::Bool(v));
+                }
+                if let Some(v) = sf.skip_upload_images {
+                    kwargs
+                        .entry("skip_upload_images".to_string())
+                        .or_insert(Value::Bool(v));
+                }
+                if let Some(v) = sf.skip_upload_screenshots {
+                    kwargs
+                        .entry("skip_upload_screenshots".to_string())
+                        .or_insert(Value::Bool(v));
+                }
+                for (ek, ev) in &sf.extra {
+                    kwargs.entry(ek.clone()).or_insert_with(|| ev.clone());
+                }
+            }
+        }
+
+        // Merge Snapfile defaults when calling `snapshot` / `capture_ios_screenshots`
+        if canonical == "capture_ios_screenshots" {
+            if let Some(ref sf) = self.config.snapfile {
+                if !sf.devices.is_empty() {
+                    kwargs.entry("devices".to_string()).or_insert_with(|| {
+                        Value::Array(sf.devices.iter().cloned().map(Value::String).collect())
+                    });
+                }
+                if !sf.languages.is_empty() {
+                    kwargs.entry("languages".to_string()).or_insert_with(|| {
+                        Value::Array(sf.languages.iter().cloned().map(Value::String).collect())
+                    });
+                }
+                if let Some(ref s) = sf.scheme {
+                    kwargs
+                        .entry("scheme".to_string())
+                        .or_insert_with(|| Value::String(s.clone()));
+                }
+                if let Some(ref ws) = sf.workspace {
+                    kwargs
+                        .entry("workspace".to_string())
+                        .or_insert_with(|| Value::String(ws.clone()));
+                }
+                if let Some(ref proj) = sf.project {
+                    kwargs
+                        .entry("project".to_string())
+                        .or_insert_with(|| Value::String(proj.clone()));
+                }
+                if let Some(ref od) = sf.output_directory {
+                    kwargs
+                        .entry("output_directory".to_string())
+                        .or_insert_with(|| Value::String(od.clone()));
+                }
+                if let Some(v) = sf.clear_previous_screenshots {
+                    kwargs
+                        .entry("clear_previous_screenshots".to_string())
+                        .or_insert(Value::Bool(v));
+                }
+                if let Some(v) = sf.override_status_bar {
+                    kwargs
+                        .entry("override_status_bar".to_string())
+                        .or_insert(Value::Bool(v));
+                }
+                if let Some(v) = sf.concurrent_simulators {
+                    kwargs
+                        .entry("concurrent_simulators".to_string())
+                        .or_insert(Value::Bool(v));
+                }
+                if let Some(v) = sf.dark_mode {
+                    kwargs
+                        .entry("dark_mode".to_string())
+                        .or_insert(Value::Bool(v));
+                }
+                if let Some(v) = sf.reinstall_app {
+                    kwargs
+                        .entry("reinstall_app".to_string())
+                        .or_insert(Value::Bool(v));
+                }
+                for (ek, ev) in &sf.extra {
+                    kwargs.entry(ek.clone()).or_insert_with(|| ev.clone());
                 }
             }
         }

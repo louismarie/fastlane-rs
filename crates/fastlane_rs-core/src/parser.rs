@@ -1,6 +1,7 @@
 use crate::ast::{
     Appfile, CallExpr, Deliverfile, Expr, Fastfile, Gymfile, HookBlock, LaneDef, Matchfile,
-    PlatformBlock, Span, Stmt, StringPart, Value,
+    PlatformBlock, PluginSpec, Pluginfile, Scanfile, Snapfile, Span, Stmt, StringPart, Supplyfile,
+    Value,
 };
 use crate::error::FastlaneError;
 use crate::lexer::{tokenize, RawStringSegment, Token, TokenKind};
@@ -242,6 +243,83 @@ pub fn parse_gymfile(input: &str) -> Result<Gymfile, FastlaneError> {
     let tokens = tokenize(input)?;
     let mut parser = Parser::new(tokens);
     parser.parse_gymfile()
+}
+
+pub fn parse_scanfile(input: &str) -> Result<Scanfile, FastlaneError> {
+    let tokens = tokenize(input)?;
+    let mut parser = Parser::new(tokens);
+    parser.parse_scanfile()
+}
+
+pub fn parse_supplyfile(input: &str) -> Result<Supplyfile, FastlaneError> {
+    let tokens = tokenize(input)?;
+    let mut parser = Parser::new(tokens);
+    parser.parse_supplyfile()
+}
+
+pub fn parse_snapfile(input: &str) -> Result<Snapfile, FastlaneError> {
+    let tokens = tokenize(input)?;
+    let mut parser = Parser::new(tokens);
+    parser.parse_snapfile()
+}
+
+pub fn parse_pluginfile(input: &str) -> Result<Pluginfile, FastlaneError> {
+    let tokens = tokenize(input)?;
+    let mut parser = Parser::new(tokens);
+    parser.parse_pluginfile()
+}
+
+/// Complete collection of Fastlane per-tool configuration files loaded from a directory
+/// (typically `fastlane/`).
+#[derive(Debug, Clone, Default, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
+pub struct FastlaneConfigBundle {
+    pub appfile: Option<Appfile>,
+    pub matchfile: Option<Matchfile>,
+    pub gymfile: Option<Gymfile>,
+    pub scanfile: Option<Scanfile>,
+    pub deliverfile: Option<Deliverfile>,
+    pub supplyfile: Option<Supplyfile>,
+    pub snapfile: Option<Snapfile>,
+    pub pluginfile: Option<Pluginfile>,
+}
+
+/// Load and parse all present Fastlane `*file` configuration files from `dir`
+/// (`Appfile`, `Matchfile`, `Gymfile`, `Scanfile`, `Deliverfile`, `Supplyfile`, `Snapfile`, `Pluginfile`).
+pub fn load_fastlane_config_bundle(dir: &Path) -> Result<FastlaneConfigBundle, FastlaneError> {
+    let mut bundle = FastlaneConfigBundle::default();
+    let app_p = dir.join("Appfile");
+    if app_p.is_file() {
+        bundle.appfile = Some(parse_appfile(&fs::read_to_string(app_p)?)?);
+    }
+    let match_p = dir.join("Matchfile");
+    if match_p.is_file() {
+        bundle.matchfile = Some(parse_matchfile(&fs::read_to_string(match_p)?)?);
+    }
+    let gym_p = dir.join("Gymfile");
+    if gym_p.is_file() {
+        bundle.gymfile = Some(parse_gymfile(&fs::read_to_string(gym_p)?)?);
+    }
+    let scan_p = dir.join("Scanfile");
+    if scan_p.is_file() {
+        bundle.scanfile = Some(parse_scanfile(&fs::read_to_string(scan_p)?)?);
+    }
+    let deliver_p = dir.join("Deliverfile");
+    if deliver_p.is_file() {
+        bundle.deliverfile = Some(parse_deliverfile(&fs::read_to_string(deliver_p)?)?);
+    }
+    let supply_p = dir.join("Supplyfile");
+    if supply_p.is_file() {
+        bundle.supplyfile = Some(parse_supplyfile(&fs::read_to_string(supply_p)?)?);
+    }
+    let snap_p = dir.join("Snapfile");
+    if snap_p.is_file() {
+        bundle.snapfile = Some(parse_snapfile(&fs::read_to_string(snap_p)?)?);
+    }
+    let plugin_p = dir.join("Pluginfile");
+    if plugin_p.is_file() {
+        bundle.pluginfile = Some(parse_pluginfile(&fs::read_to_string(plugin_p)?)?);
+    }
+    Ok(bundle)
 }
 
 struct Parser {
@@ -1442,6 +1520,201 @@ impl Parser {
             self.skip_newlines();
         }
         Ok(gf)
+    }
+
+    fn parse_scanfile(&mut self) -> Result<Scanfile, FastlaneError> {
+        let mut sf = Scanfile::default();
+        self.skip_newlines();
+        while !matches!(self.peek(), TokenKind::Eof) {
+            let before_pos = self.pos;
+            let stmt = self.parse_stmt()?;
+            if let Stmt::Call(call) = stmt {
+                let first_val = call.positional.first().map(static_eval_expr);
+                if let Some(val) = first_val {
+                    match call.name.as_str() {
+                        "workspace" => sf.workspace = Some(val.to_display_string()),
+                        "project" => sf.project = Some(val.to_display_string()),
+                        "scheme" => sf.scheme = Some(val.to_display_string()),
+                        "device" => sf.device = Some(val.to_display_string()),
+                        "devices" => sf.devices = value_to_string_list(val),
+                        "configuration" => sf.configuration = Some(val.to_display_string()),
+                        "clean" => sf.clean = val.as_bool(),
+                        "code_coverage" => sf.code_coverage = val.as_bool(),
+                        "output_directory" => sf.output_directory = Some(val.to_display_string()),
+                        "output_types" => sf.output_types = Some(val.to_display_string()),
+                        "output_files" => sf.output_files = Some(val.to_display_string()),
+                        "fail_build" => sf.fail_build = val.as_bool(),
+                        "xcargs" => sf.xcargs = Some(val.to_display_string()),
+                        "only_testing" => sf.only_testing = value_to_string_list(val),
+                        "skip_testing" => sf.skip_testing = value_to_string_list(val),
+                        other => {
+                            sf.extra.insert(other.to_string(), val);
+                        }
+                    }
+                }
+            }
+            if self.pos == before_pos {
+                let span = self.current_span();
+                return Err(FastlaneError::ParseError {
+                    line: span.line,
+                    column: span.column,
+                    message: format!("unexpected token in Scanfile: {:?}", self.peek()),
+                });
+            }
+            self.skip_newlines();
+        }
+        Ok(sf)
+    }
+
+    fn parse_supplyfile(&mut self) -> Result<Supplyfile, FastlaneError> {
+        let mut sf = Supplyfile::default();
+        self.skip_newlines();
+        while !matches!(self.peek(), TokenKind::Eof) {
+            let before_pos = self.pos;
+            let stmt = self.parse_stmt()?;
+            if let Stmt::Call(call) = stmt {
+                let first_val = call.positional.first().map(static_eval_expr);
+                if let Some(val) = first_val {
+                    match call.name.as_str() {
+                        "package_name" => sf.package_name = Some(val.to_display_string()),
+                        "json_key" => sf.json_key = Some(val.to_display_string()),
+                        "json_key_data" => sf.json_key_data = Some(val.to_display_string()),
+                        "track" => sf.track = Some(val.to_display_string()),
+                        "rollout" => sf.rollout = Some(val.to_display_string()),
+                        "metadata_path" => sf.metadata_path = Some(val.to_display_string()),
+                        "aab" => sf.aab = Some(val.to_display_string()),
+                        "apk" => sf.apk = Some(val.to_display_string()),
+                        "mapping" => sf.mapping = Some(val.to_display_string()),
+                        "release_status" => sf.release_status = Some(val.to_display_string()),
+                        "in_app_update_priority" => sf.in_app_update_priority = val.as_i64(),
+                        "skip_upload_apk" => sf.skip_upload_apk = val.as_bool(),
+                        "skip_upload_aab" => sf.skip_upload_aab = val.as_bool(),
+                        "skip_upload_metadata" => sf.skip_upload_metadata = val.as_bool(),
+                        "skip_upload_images" => sf.skip_upload_images = val.as_bool(),
+                        "skip_upload_screenshots" => sf.skip_upload_screenshots = val.as_bool(),
+                        other => {
+                            sf.extra.insert(other.to_string(), val);
+                        }
+                    }
+                }
+            }
+            if self.pos == before_pos {
+                let span = self.current_span();
+                return Err(FastlaneError::ParseError {
+                    line: span.line,
+                    column: span.column,
+                    message: format!("unexpected token in Supplyfile: {:?}", self.peek()),
+                });
+            }
+            self.skip_newlines();
+        }
+        Ok(sf)
+    }
+
+    fn parse_snapfile(&mut self) -> Result<Snapfile, FastlaneError> {
+        let mut sf = Snapfile::default();
+        self.skip_newlines();
+        while !matches!(self.peek(), TokenKind::Eof) {
+            let before_pos = self.pos;
+            let stmt = self.parse_stmt()?;
+            if let Stmt::Call(call) = stmt {
+                let first_val = call.positional.first().map(static_eval_expr);
+                if let Some(val) = first_val {
+                    match call.name.as_str() {
+                        "devices" => sf.devices = value_to_string_list(val),
+                        "languages" => sf.languages = value_to_string_list(val),
+                        "scheme" => sf.scheme = Some(val.to_display_string()),
+                        "workspace" => sf.workspace = Some(val.to_display_string()),
+                        "project" => sf.project = Some(val.to_display_string()),
+                        "output_directory" => sf.output_directory = Some(val.to_display_string()),
+                        "clear_previous_screenshots" => {
+                            sf.clear_previous_screenshots = val.as_bool()
+                        }
+                        "override_status_bar" => sf.override_status_bar = val.as_bool(),
+                        "concurrent_simulators" => sf.concurrent_simulators = val.as_bool(),
+                        "dark_mode" => sf.dark_mode = val.as_bool(),
+                        "reinstall_app" => sf.reinstall_app = val.as_bool(),
+                        other => {
+                            sf.extra.insert(other.to_string(), val);
+                        }
+                    }
+                }
+            }
+            if self.pos == before_pos {
+                let span = self.current_span();
+                return Err(FastlaneError::ParseError {
+                    line: span.line,
+                    column: span.column,
+                    message: format!("unexpected token in Snapfile: {:?}", self.peek()),
+                });
+            }
+            self.skip_newlines();
+        }
+        Ok(sf)
+    }
+
+    fn parse_pluginfile(&mut self) -> Result<Pluginfile, FastlaneError> {
+        let mut pf = Pluginfile::default();
+        self.skip_newlines();
+        while !matches!(self.peek(), TokenKind::Eof) {
+            let before_pos = self.pos;
+            let stmt = self.parse_stmt()?;
+            if let Stmt::Call(call) = stmt {
+                match call.name.as_str() {
+                    "source" => {
+                        if let Some(first) = call.positional.first() {
+                            pf.sources.push(static_eval_expr(first).to_display_string());
+                        }
+                    }
+                    "gem" => {
+                        if let Some(first) = call.positional.first() {
+                            let name = static_eval_expr(first).to_display_string();
+                            let version = call
+                                .positional
+                                .get(1)
+                                .map(|e| static_eval_expr(e).to_display_string());
+                            let git = call
+                                .kwargs
+                                .get("git")
+                                .map(|e| static_eval_expr(e).to_display_string());
+                            let branch = call
+                                .kwargs
+                                .get("branch")
+                                .map(|e| static_eval_expr(e).to_display_string());
+                            let path = call
+                                .kwargs
+                                .get("path")
+                                .map(|e| static_eval_expr(e).to_display_string());
+                            pf.plugins.push(PluginSpec {
+                                name,
+                                version,
+                                git,
+                                branch,
+                                path,
+                            });
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            if self.pos == before_pos {
+                let span = self.current_span();
+                return Err(FastlaneError::ParseError {
+                    line: span.line,
+                    column: span.column,
+                    message: format!("unexpected token in Pluginfile: {:?}", self.peek()),
+                });
+            }
+            self.skip_newlines();
+        }
+        Ok(pf)
+    }
+}
+
+fn value_to_string_list(val: Value) -> Vec<String> {
+    match val {
+        Value::Array(items) => items.iter().map(Value::to_display_string).collect(),
+        other => vec![other.to_display_string()],
     }
 }
 

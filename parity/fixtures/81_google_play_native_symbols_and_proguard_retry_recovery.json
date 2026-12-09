@@ -1,0 +1,21 @@
+{
+  "kind": "google_play_deobfuscation",
+  "package_name": "com.example.game",
+  "track": "beta",
+  "release_name": "2.8.0-rc1",
+  "starting_version_code": 880,
+  "aab_payload": "SYNTHETIC-GAME-AAB-BINARY",
+  "proguard_mapping": "# compiler: R8\ncom.example.game.Engine -> a.a:\n",
+  "native_symbols": "SYNTHETIC-NATIVE-DEBUG-SYMBOLS-ZIP",
+  "transient_faults": [
+    {
+      "method": "POST",
+      "path_contains": "/deobfuscationfiles/proguard",
+      "status_code": 429,
+      "retry_after": "0",
+      "remaining": 1
+    }
+  ],
+  "expected_deobfuscation_types": ["proguard", "nativeCode"],
+  "expected_min_retries": 1
+}

@@ -1,0 +1,17 @@
+{
+  "kind": "apk_manifest_verify",
+  "use_sha1": true,
+  "signer_name": "LEGACY",
+  "signed_entries": [
+    { "name": "AndroidManifest.xml", "content": "<manifest package=\"com.example.legacy\"/>" },
+    { "name": "classes.dex", "content": "dex\n035\u0000LEGACY-DEX" },
+    { "name": "res/raw/config.json", "content": "{\"env\":\"prod\"}" }
+  ],
+  "drop_entry": "res/raw/config.json",
+  "expected_valid": false,
+  "expected_verified_entries": 2,
+  "expected_tampered": [],
+  "expected_unsigned": [],
+  "expected_missing": ["res/raw/config.json"],
+  "expected_issue_codes": ["APK_MISSING_SIGNED_ENTRY"]
+}

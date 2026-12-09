@@ -1,35 +1,45 @@
 use fastlane_rs_core::{
-    aggregate_cobertura_reports, aggregate_junit_reports, base64_decode, base64_encode,
-    base64url_decode, base64url_encode, build_macho_fat, build_macho_thin, build_minimal_jpeg,
-    build_minimal_png, build_slack_block_kit_payload, build_x509_cert_der, bump_gradle, bump_plist,
-    bump_semver, bundle_id_matches_pattern, canonical_action_name, changelog_from_git_repo,
-    compile_gradle_command, compile_gym_command, compile_scan_command, decode_jwt,
-    decrypt_match_file_auto, decrypt_openssl_base64, decrypt_openssl_raw,
-    encode_android_axml_manifest, encode_android_proto_manifest, encode_bplist,
+    aggregate_cobertura_reports, aggregate_junit_reports, allowed_reasons_for_api_category,
+    base64_decode, base64_encode, base64url_decode, base64url_encode, build_jar_manifest_and_sf,
+    build_macho_fat, build_macho_thin, build_minimal_jpeg, build_minimal_png,
+    build_slack_block_kit_payload, build_x509_cert_der, bump_gradle, bump_plist, bump_semver,
+    bundle_id_matches_pattern, canonical_action_name, category_for_reason_code,
+    changelog_from_git_repo, compile_gradle_command, compile_gym_command, compile_scan_command,
+    decode_jwt, decrypt_match_file_auto, decrypt_openssl_base64, decrypt_openssl_raw,
+    detect_ci_provider, encode_android_axml_manifest, encode_android_proto_manifest, encode_bplist,
     encode_bundle_config_pb, encrypt_openssl_base64_with_salt, encrypt_openssl_raw,
     encrypt_openssl_raw_with_salt, es256_generate_keypair_pem, es256_public_key_pem_from_private,
-    escape_html, execute_fastfile, get_plist_string, hex_encode, hmac_sha256,
+    escape_html, execute_fastfile, format_ci_annotations, format_doctor_annotations,
+    format_doctor_gitlab_code_quality, format_gitlab_code_quality_json,
+    generate_export_options_plist, get_plist_string, hex_encode, hmac_sha256,
     increment_pbxproj_build_number, increment_pbxproj_version_number,
-    inspect_android_archive_bytes, inspect_archive_bytes, inspect_image_header, inspect_ipa_bytes,
-    inspect_pbxproj, is_ci_env, list_lanes, load_android_metadata, load_fastlane_dotenv,
-    load_ios_metadata, parse_android_axml_manifest, parse_android_proto_manifest, parse_appfile,
-    parse_bplist, parse_cobertura_xml, parse_deliverfile, parse_dotenv, parse_fastfile,
-    parse_fastfile_with_imports, parse_gradle_log, parse_gradle_version, parse_gymfile,
-    parse_iso8601_utc_to_unix, parse_junit_xml, parse_matchfile, parse_mobileprovision,
-    parse_openstep_plist, parse_x509_auto, parse_x509_der, parse_x509_pem, parse_xcodebuild_log,
-    plan_lane, preflight_android_dir, preflight_ios_dir, render_deliver_html_preview,
-    rs256_generate_keypair_pem, rs256_public_key_pem_from_private, sanitize_href,
+    inspect_android_archive_bytes, inspect_archive_bytes, inspect_archive_privacy_manifests,
+    inspect_image_header, inspect_ipa_bytes, inspect_pbxproj,
+    inspect_xcframework_dir_privacy_manifests, is_ci_env, list_lanes, load_android_metadata,
+    load_fastlane_config_bundle, load_fastlane_dotenv, load_ios_metadata,
+    parse_android_axml_manifest, parse_android_proto_manifest, parse_appfile, parse_bplist,
+    parse_cobertura_xml, parse_deliverfile, parse_dotenv, parse_export_options_plist_bytes,
+    parse_fastfile, parse_fastfile_with_imports, parse_gradle_config, parse_gradle_log,
+    parse_gradle_version, parse_gymfile, parse_iso8601_utc_to_unix, parse_jar_manifest,
+    parse_junit_xml, parse_matchfile, parse_mobileprovision, parse_openstep_plist,
+    parse_pluginfile, parse_scanfile, parse_snapfile, parse_supplyfile, parse_x509_auto,
+    parse_x509_der, parse_x509_pem, parse_xcodebuild_log, parse_xml_plist_value, plan_lane,
+    preflight_android_dir, preflight_ios_dir, render_deliver_html_preview,
+    rs256_generate_keypair_pem, rs256_public_key_pem_from_private, run_doctor, sanitize_href,
     send_slack_notification, sha1, sha256, start_stateful_asc_mock,
     start_stateful_asc_mock_with_config, start_stateful_gplay_mock,
-    start_stateful_gplay_mock_with_config, update_pbxproj_app_identifier,
+    start_stateful_gplay_mock_with_config, update_gradle_config, update_pbxproj_app_identifier,
     update_pbxproj_code_signing, validate_android_metadata, validate_ios_metadata,
-    verify_es256_jwt, verify_rs256_jwt, verify_signing_identity, wrap_plist_in_cms_envelope,
-    x509_der_to_pem, AndroidArchiveKind, AndroidManifestFormat, AppStoreConnectClient,
-    AppStoreConnectJwtConfig, AscMockConfig, AscMockSeedBuild, BuildNumberUpdate, ChangelogOptions,
-    ChunkedTestFlightUploadParams, CodeSigningUpdate, ExecutionConfig, FastlaneError,
+    validate_privacy_manifest_bytes, verify_apk_manifest_bytes, verify_es256_jwt, verify_rs256_jwt,
+    verify_signing_identity, wrap_plist_in_cms_envelope, x509_der_to_pem, AndroidArchiveKind,
+    AndroidManifestFormat, AnnotationSeverity, AppStoreConnectClient, AppStoreConnectJwtConfig,
+    AscMockConfig, AscMockSeedBuild, BuildNumberUpdate, ChangelogOptions,
+    ChunkedTestFlightUploadParams, CiAnnotation, CiProvider, CodeSigningUpdate,
+    DeobfuscationFileType, DoctorOptions, ExecutionConfig, ExportOptions, FastlaneError,
     FullTestFlightReleaseParams, GooglePlayClient, GooglePlayServiceAccountJwt,
-    GoogleServiceAccountJson, GplayMockConfig, ImageFormat, MergeCommitFiltering,
-    MockRouteResponse, OpenSslKdf, ParsedAndroidManifest, PbxFilter, PlayBinaryReleaseParams,
+    GoogleServiceAccountJson, GplayMockConfig, GradleConfigUpdate, ImageFormat,
+    MergeCommitFiltering, MockRouteResponse, OpenSslKdf, ParsedAndroidManifest, PbxFilter,
+    PlayBinaryReleaseParams, PlayBinaryReleaseWithMappingParams, PlayDeobfuscationUploadParams,
     PlayPromoteTrackParams, PlayStagedRolloutUpdateParams, PlayTrackRelease, PlayUploadParams,
     PlistFormat, PlistValue, ProvisioningProfileType, RecordingMockServer, RetryPolicy,
     SecretRedactor, SigningVerifyOptions, SlackNotificationParams, StepPhase, StepStatus,
@@ -2520,4 +2530,335 @@ proptest! {
         prop_assert_eq!(img.format, ImageFormat::Png);
         prop_assert!(img.has_alpha);
     }
+
+    #[test]
+    fn fuzz_privacy_manifest_and_export_options_never_panic(
+        data in proptest::collection::vec(any::<u8>(), 0..512)
+    ) {
+        let _ = validate_privacy_manifest_bytes(&data, "fuzz.xcprivacy");
+        let _ = parse_export_options_plist_bytes(&data);
+    }
+
+    #[test]
+    fn prop_export_options_roundtrip_deterministic(
+        team in "[A-Z0-9]{10}",
+        bundle in "com\\.example\\.[a-z]{3,10}",
+        profile in "[A-Za-z0-9 _-]{4,24}",
+        strip in any::<bool>(),
+    ) {
+        let mut profiles = BTreeMap::new();
+        profiles.insert(bundle, profile);
+        let opts = ExportOptions {
+            method: Some("app-store-connect".to_string()),
+            team_id: Some(team),
+            signing_style: Some("manual".to_string()),
+            provisioning_profiles: profiles,
+            strip_swift_symbols: Some(strip),
+            upload_symbols: Some(true),
+            ..ExportOptions::default()
+        };
+        let xml1 = generate_export_options_plist(&opts);
+        let xml2 = generate_export_options_plist(&opts);
+        prop_assert_eq!(&xml1, &xml2);
+        let rep = parse_export_options_plist_bytes(xml1.as_bytes()).expect("reparse export options");
+        prop_assert!(rep.valid);
+        prop_assert_eq!(rep.options.team_id, opts.team_id);
+        prop_assert_eq!(rep.options.provisioning_profiles, opts.provisioning_profiles);
+        prop_assert_eq!(rep.options.strip_swift_symbols, opts.strip_swift_symbols);
+    }
+
+    #[test]
+    fn fuzz_jar_manifest_and_tamper_detection_property(
+        dex in proptest::collection::vec(any::<u8>(), 1..256),
+        flip_idx in 0usize..256,
+        fuzz_bytes in proptest::collection::vec(any::<u8>(), 0..256),
+    ) {
+        let _ = parse_jar_manifest(&fuzz_bytes);
+        let _ = verify_apk_manifest_bytes(&fuzz_bytes, ZipLimits::default());
+
+        let (mf, sf) = build_jar_manifest_and_sf(&[("classes.dex", &dex)], false);
+        let mut zw_good = ZipWriter::new();
+        zw_good.add_deflated("classes.dex".to_string(), &dex);
+        zw_good.add_deflated("META-INF/MANIFEST.MF".to_string(), &mf);
+        zw_good.add_deflated("META-INF/CERT.SF".to_string(), &sf);
+        zw_good.add_stored("META-INF/CERT.RSA".to_string(), b"CERT");
+        let good_rep = verify_apk_manifest_bytes(&zw_good.finish(), ZipLimits::default()).expect("good");
+        prop_assert!(good_rep.valid);
+        prop_assert_eq!(good_rep.verified_entries, 1);
+
+        // Single-bit flip in classes.dex MUST always be detected as APK_TAMPERED_ENTRY
+        let mut tampered = dex.clone();
+        let idx = flip_idx % tampered.len();
+        tampered[idx] ^= 0x01;
+        let mut zw_bad = ZipWriter::new();
+        zw_bad.add_deflated("classes.dex".to_string(), &tampered);
+        zw_bad.add_deflated("META-INF/MANIFEST.MF".to_string(), &mf);
+        zw_bad.add_deflated("META-INF/CERT.SF".to_string(), &sf);
+        zw_bad.add_stored("META-INF/CERT.RSA".to_string(), b"CERT");
+        let bad_rep = verify_apk_manifest_bytes(&zw_bad.finish(), ZipLimits::default()).expect("bad");
+        prop_assert!(!bad_rep.valid);
+        prop_assert_eq!(bad_rep.tampered_entries, vec!["classes.dex".to_string()]);
+    }
+
+    #[test]
+    fn fuzz_tool_config_files_and_gradle_never_panic(src in ".*") {
+        let _ = parse_scanfile(&src);
+        let _ = parse_supplyfile(&src);
+        let _ = parse_snapfile(&src);
+        let _ = parse_pluginfile(&src);
+        let _ = parse_gradle_config(&src);
+    }
+
+    #[test]
+    fn prop_ci_annotations_always_redact_registered_secrets(
+        secret in "[A-Za-z0-9_-]{8,24}",
+        msg in "[A-Za-z0-9 :,%\\n\\r._-]{0,80}",
+    ) {
+        let mut redactor = SecretRedactor::new();
+        redactor.register_secret(&secret);
+        let anns = vec![CiAnnotation {
+            severity: AnnotationSeverity::Error,
+            file: Some(format!("dir/{secret}/file.plist")),
+            line: Some(12),
+            col: Some(3),
+            title: Some(format!("check:{secret}")),
+            code: Some("TEST_CODE".to_string()),
+            message: format!("failed: {msg} token={secret}"),
+        }];
+        for provider in [
+            CiProvider::GitHubActions,
+            CiProvider::GitLabCi,
+            CiProvider::Bitrise,
+            CiProvider::CircleCi,
+            CiProvider::Generic,
+        ] {
+            let rendered = format_ci_annotations(&anns, provider, Some(&redactor));
+            prop_assert!(!rendered.contains(&secret));
+        }
+        let gl_json = format_gitlab_code_quality_json(&anns, Some(&redactor));
+        let gl_str = serde_json::to_string(&gl_json).expect("json");
+        prop_assert!(!gl_str.contains(&secret));
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Pass 5 Unit & Integration Tests
+// ---------------------------------------------------------------------------
+
+#[test]
+fn privacy_manifest_tables_and_xcframework_dir_validation() {
+    assert_eq!(
+        allowed_reasons_for_api_category("NSPrivacyAccessedAPICategoryUserDefaults"),
+        Some(&["CA92.1", "1C8F.1", "C56D.1", "AC6B.1"][..])
+    );
+    assert_eq!(
+        category_for_reason_code("CA92.1"),
+        Some("NSPrivacyAccessedAPICategoryUserDefaults")
+    );
+    assert_eq!(category_for_reason_code("NOPE.1"), None);
+
+    // Cross-category hint check (putting CA92.1 under FileTimestamp)
+    let bad_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>NSPrivacyTracking</key><false/>
+<key>NSPrivacyAccessedAPITypes</key><array><dict>
+  <key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+  <key>NSPrivacyAccessedAPITypeReasons</key><array><string>CA92.1</string></array>
+</dict></array>
+</dict></plist>"#;
+    let rep = validate_privacy_manifest_bytes(bad_xml.as_bytes(), "PrivacyInfo.xcprivacy")
+        .expect("parse");
+    assert!(!rep.valid);
+    assert!(rep
+        .issues
+        .iter()
+        .any(|i| i.code == "PRIVACY_INVALID_REASON_CODE"
+            && i.message
+                .contains("NSPrivacyAccessedAPICategoryUserDefaults")));
+
+    // Real .xcframework directory on disk with bplist00 manifest
+    let tmp = std::env::temp_dir().join(format!("fastlane_rs_xcfw_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let slice_dir = tmp.join("ios-arm64/DemoSDK.framework");
+    std::fs::create_dir_all(&slice_dir).expect("mkdir");
+    let valid_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>NSPrivacyTracking</key><false/>
+<key>NSPrivacyTrackingDomains</key><array/>
+<key>NSPrivacyAccessedAPITypes</key><array><dict>
+  <key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryDiskSpace</string>
+  <key>NSPrivacyAccessedAPITypeReasons</key><array><string>E174.1</string></array>
+</dict></array>
+</dict></plist>"#;
+    let bp = encode_bplist(&parse_xml_plist_value(valid_xml).expect("xml")).expect("bplist");
+    std::fs::write(slice_dir.join("PrivacyInfo.xcprivacy"), bp).expect("write");
+
+    let xcfw_rep = inspect_xcframework_dir_privacy_manifests(&tmp).expect("xcfw");
+    let _ = std::fs::remove_dir_all(&tmp);
+    assert!(xcfw_rep.valid);
+    assert_eq!(xcfw_rep.manifests.len(), 1);
+    assert_eq!(xcfw_rep.manifests[0].format, PlistFormat::Binary);
+}
+
+#[test]
+fn archive_privacy_manifest_requires_app_manifest_when_enabled() {
+    let mut zw = ZipWriter::new();
+    zw.add_stored("Payload/App.app/Info.plist".to_string(), b"<plist/>");
+    let rep = inspect_archive_privacy_manifests(&zw.finish(), ZipLimits::default(), true)
+        .expect("inspect");
+    assert!(!rep.valid);
+    assert!(!rep.app_manifest_present);
+    assert!(rep
+        .issues
+        .iter()
+        .any(|i| i.code == "PRIVACY_MANIFEST_MISSING_APP"));
+}
+
+#[test]
+fn google_play_deobfuscation_upload_standalone_and_errors() {
+    let server = start_stateful_gplay_mock(None, 300).expect("gplay mock");
+    let client = GooglePlayClient::new(server.base_url(), "ya29.synth-unit-token");
+
+    let res = client
+        .run_binary_play_release_with_mapping(&PlayBinaryReleaseWithMappingParams {
+            package_name: "com.example.unit".to_string(),
+            track: "internal".to_string(),
+            aab_bytes: b"AAB-DATA".to_vec(),
+            release: PlayTrackRelease {
+                name: "1.0.0".to_string(),
+                status: "completed".to_string(),
+                version_codes: Vec::new(),
+                rollout_fraction: None,
+                release_notes: BTreeMap::new(),
+                in_app_update_priority: None,
+            },
+            proguard_mapping_bytes: Some(b"com.example.A -> a:\n".to_vec()),
+            native_symbols_bytes: Some(b"PK-NATIVE-SYMBOLS".to_vec()),
+        })
+        .expect("release with mapping");
+    assert!(res.committed);
+    assert_eq!(res.uploaded_version_code, 300);
+    assert_eq!(
+        res.uploaded_deobfuscation_types,
+        vec!["proguard".to_string(), "nativeCode".to_string()]
+    );
+
+    // Empty mapping file must return typed ApiError without panicking
+    let empty_err = client.upload_deobfuscation_file(&PlayDeobfuscationUploadParams {
+        package_name: "com.example.unit".to_string(),
+        edit_id: res.edit_id,
+        apk_version_code: 300,
+        file_type: DeobfuscationFileType::Proguard,
+        mapping_bytes: Vec::new(),
+    });
+    assert!(matches!(empty_err, Err(FastlaneError::ApiError { .. })));
+    let _ = server.finish();
+}
+
+#[test]
+fn load_fastlane_config_bundle_from_disk_and_gradle_update() {
+    let tmp = std::env::temp_dir().join(format!("fastlane_rs_cfgbundle_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(&tmp).expect("mkdir");
+    std::fs::write(
+        tmp.join("Appfile"),
+        "app_identifier(\"com.example.bundle\")\n",
+    )
+    .expect("w");
+    std::fs::write(tmp.join("Gymfile"), "scheme(\"BundleApp\")\n").expect("w");
+    std::fs::write(
+        tmp.join("Scanfile"),
+        "scheme(\"BundleTests\")\ncode_coverage(true)\n",
+    )
+    .expect("w");
+    std::fs::write(tmp.join("Deliverfile"), "force(true)\n").expect("w");
+    std::fs::write(
+        tmp.join("Supplyfile"),
+        "track(\"beta\")\nmapping(\"map.txt\")\n",
+    )
+    .expect("w");
+    std::fs::write(
+        tmp.join("Snapfile"),
+        "devices([\"iPhone 16\"])\nlanguages([\"en-US\"])\n",
+    )
+    .expect("w");
+    std::fs::write(
+        tmp.join("Pluginfile"),
+        "gem 'fastlane-plugin-foo', '~> 1.2'\n",
+    )
+    .expect("w");
+
+    let bundle = load_fastlane_config_bundle(&tmp).expect("load bundle");
+    let _ = std::fs::remove_dir_all(&tmp);
+
+    assert_eq!(
+        bundle
+            .appfile
+            .as_ref()
+            .and_then(|a| a.app_identifier.as_deref()),
+        Some("com.example.bundle")
+    );
+    assert_eq!(
+        bundle.scanfile.as_ref().and_then(|s| s.code_coverage),
+        Some(true)
+    );
+    assert_eq!(
+        bundle
+            .supplyfile
+            .as_ref()
+            .and_then(|s| s.mapping.as_deref()),
+        Some("map.txt")
+    );
+    assert_eq!(bundle.pluginfile.as_ref().map(|p| p.plugins.len()), Some(1));
+
+    let kts = "android {\n  compileSdk = 34\n  defaultConfig {\n    applicationId = \"com.old\"\n    minSdk = 24\n    targetSdk = 34\n  }\n}\n";
+    let upd = update_gradle_config(
+        kts,
+        &GradleConfigUpdate {
+            application_id: Some("com.new".to_string()),
+            target_sdk: Some(35),
+            ..GradleConfigUpdate::default()
+        },
+    )
+    .expect("update kts");
+    let parsed = parse_gradle_config(&upd.content).expect("reparse");
+    assert_eq!(parsed.application_id.as_deref(), Some("com.new"));
+    assert_eq!(parsed.target_sdk, Some(35));
+}
+
+#[test]
+fn doctor_and_ci_provider_detection_end_to_end() {
+    let mut env = BTreeMap::new();
+    assert_eq!(detect_ci_provider(&env), CiProvider::Generic);
+    env.insert("BITRISE_IO".to_string(), "true".to_string());
+    assert_eq!(detect_ci_provider(&env), CiProvider::Bitrise);
+    env.insert("GITHUB_ACTIONS".to_string(), "true".to_string());
+    assert_eq!(detect_ci_provider(&env), CiProvider::GitHubActions);
+
+    let tmp = std::env::temp_dir().join(format!("fastlane_rs_doc_unit_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(tmp.join("fastlane")).expect("mkdir");
+    std::fs::write(
+        tmp.join("fastlane/Fastfile"),
+        "lane :ci do\n  run_tests()\nend\n",
+    )
+    .expect("write ff");
+
+    let rep = run_doctor(
+        &DoctorOptions {
+            project_dir: tmp.clone(),
+            ..DoctorOptions::default()
+        },
+        None,
+    );
+    let _ = std::fs::remove_dir_all(&tmp);
+    assert!(rep.ok);
+    assert_eq!(rep.summary.checks_passed, 1);
+    assert!(format_doctor_annotations(&rep, CiProvider::GitHubActions, None).is_empty());
+    assert_eq!(
+        format_doctor_gitlab_code_quality(&rep, None)
+            .as_array()
+            .map(Vec::len),
+        Some(0)
+    );
 }

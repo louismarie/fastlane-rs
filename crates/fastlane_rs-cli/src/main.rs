@@ -2,18 +2,22 @@
 
 use clap::{Parser, Subcommand};
 use fastlane_rs_core::{
-    bump_gradle, bump_plist, decrypt_match_file_auto, encrypt_openssl_base64, encrypt_openssl_raw,
-    execute_fastfile, increment_pbxproj_build_number, increment_pbxproj_version_number,
-    inspect_archive_file, inspect_pbxproj, list_lanes, load_android_metadata,
+    bump_gradle, bump_plist, decrypt_match_file_auto, detect_ci_provider, encrypt_openssl_base64,
+    encrypt_openssl_raw, execute_fastfile, format_doctor_annotations,
+    format_doctor_gitlab_code_quality, increment_pbxproj_build_number,
+    increment_pbxproj_version_number, inspect_archive_file, inspect_archive_privacy_manifests,
+    inspect_pbxproj, inspect_xcframework_dir_privacy_manifests, list_lanes, load_android_metadata,
     load_fastfile_with_imports, load_fastlane_dotenv, load_ios_metadata, parse_appfile,
-    parse_build_log, parse_deliverfile, parse_fastfile, parse_gymfile, parse_matchfile,
-    parse_mobileprovision, parse_x509_auto, preflight_android_dir, preflight_ios_dir,
-    render_deliver_html_preview, update_pbxproj_app_identifier, update_pbxproj_code_signing,
-    validate_android_metadata, validate_ios_metadata, verify_signing_identity,
-    AppStoreConnectJwtConfig, BuildNumberUpdate, BuildTool, CodeSigningUpdate, ExecutionConfig,
-    GoogleServiceAccountJson, MobileArchiveReport, OpenSslKdf, PbxFilter, ProvisioningProfileType,
-    SecretRedactor, SigningVerifyOptions, Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate,
-    ZipLimits,
+    parse_build_log, parse_deliverfile, parse_export_options_plist_file, parse_fastfile,
+    parse_gymfile, parse_matchfile, parse_mobileprovision, parse_pluginfile, parse_scanfile,
+    parse_snapfile, parse_supplyfile, parse_x509_auto, preflight_android_dir, preflight_ios_dir,
+    render_deliver_html_preview, run_doctor, update_pbxproj_app_identifier,
+    update_pbxproj_code_signing, validate_android_metadata, validate_ios_metadata,
+    validate_privacy_manifest_file, verify_apk_manifest_file, verify_signing_identity,
+    AppStoreConnectJwtConfig, BuildNumberUpdate, BuildTool, CiProvider, CodeSigningUpdate,
+    DoctorOptions, ExecutionConfig, GoogleServiceAccountJson, MobileArchiveReport, OpenSslKdf,
+    PbxFilter, ProvisioningProfileType, SecretRedactor, SigningVerifyOptions, Value,
+    VersionBumpKind, VersionCodeUpdate, VersionUpdate, ZipLimits, DEFAULT_MIN_PLAY_TARGET_SDK,
 };
 use std::collections::BTreeMap;
 use std::fs;
@@ -317,6 +321,103 @@ enum Command {
         html_out: Option<PathBuf>,
 
         /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Validate Apple `PrivacyInfo.xcprivacy` (XML, bplist00, standalone, `.ipa`, or `.xcframework`)
+    PrivacyManifest {
+        /// Path to `PrivacyInfo.xcprivacy`, `.ipa`, or `.xcframework`
+        path: PathBuf,
+
+        /// Require top-level app bundle `PrivacyInfo.xcprivacy` when inspecting an `.ipa`
+        #[arg(long)]
+        require_app_manifest: bool,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Parse & validate an Xcode `ExportOptions.plist`
+    ExportOptions {
+        /// Path to `ExportOptions.plist`
+        path: PathBuf,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Verify Android APK/AAB `META-INF/MANIFEST.MF` & `META-INF/*.SF` SHA-256 entry digests
+    VerifyApk {
+        /// Path to `.apk` or `.aab` archive
+        path: PathBuf,
+
+        /// Maximum uncompressed size cap in MiB (default 32 MiB)
+        #[arg(long, default_value_t = 32)]
+        max_mb: usize,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Single-command CI preflight checking Fastfile, *files, .pbxproj, Info.plist, PrivacyInfo.xcprivacy, ExportOptions.plist, build.gradle, signing cert/profile, APK integrity & store metadata/screenshots
+    Doctor {
+        /// Project root directory (defaults to current working directory)
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+
+        /// Explicit Fastfile path
+        #[arg(long)]
+        fastfile: Option<PathBuf>,
+
+        /// Explicit `.xcodeproj` or `project.pbxproj` path
+        #[arg(long)]
+        pbxproj: Option<PathBuf>,
+
+        /// Explicit `Info.plist` path
+        #[arg(long)]
+        info_plist: Option<PathBuf>,
+
+        /// Explicit `PrivacyInfo.xcprivacy` path
+        #[arg(long)]
+        privacy_manifest: Option<PathBuf>,
+
+        /// Explicit `ExportOptions.plist` path
+        #[arg(long)]
+        export_options: Option<PathBuf>,
+
+        /// Explicit `build.gradle` or `build.gradle.kts` path
+        #[arg(long)]
+        gradle: Option<PathBuf>,
+
+        /// Explicit X.509 signing certificate (`.cer` DER or `.pem`)
+        #[arg(long)]
+        cert: Option<PathBuf>,
+
+        /// Explicit `.mobileprovision` file
+        #[arg(long)]
+        profile: Option<PathBuf>,
+
+        /// Explicit `.apk` or `.aab` archive for `META-INF/MANIFEST.MF` verification
+        #[arg(long)]
+        archive: Option<PathBuf>,
+
+        /// Expected iOS bundle identifier for signing verification
+        #[arg(long)]
+        bundle_id: Option<String>,
+
+        /// Expected Apple Developer Team ID
+        #[arg(long)]
+        team_id: Option<String>,
+
+        /// Minimum required Google Play `targetSdk` version (default 34)
+        #[arg(long, default_value_t = DEFAULT_MIN_PLAY_TARGET_SDK)]
+        min_target_sdk: u32,
+
+        /// Emit native CI annotations (`auto`, `github`, `gitlab`, `gitlab-json`, `bitrise`, `circleci`, `none`)
+        #[arg(long, default_value = "none")]
+        annotations: String,
+
+        /// Output full structured JSON report
         #[arg(long)]
         json: bool,
     },
@@ -1028,6 +1129,239 @@ fn run(cli: Cli) -> Result<(), String> {
             }
             Ok(())
         }
+        Some(Command::PrivacyManifest {
+            path,
+            require_app_manifest,
+            json,
+        }) => {
+            let lower = path.to_string_lossy().to_ascii_lowercase();
+            if path.is_dir() || lower.ends_with(".xcframework") {
+                let report =
+                    inspect_xcframework_dir_privacy_manifests(&path).map_err(|e| e.to_string())?;
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+                    );
+                } else {
+                    println!(
+                        "XCFramework Privacy Manifests: {} ({} manifest(s), {} issue(s))",
+                        if report.valid { "VALID" } else { "INVALID" },
+                        report.manifests.len(),
+                        report.issues.len()
+                    );
+                    for iss in &report.issues {
+                        println!("  [{:?}] {}: {}", iss.severity, iss.code, iss.message);
+                    }
+                }
+                if !report.valid {
+                    return Err("privacy manifest validation failed".to_string());
+                }
+            } else if lower.ends_with(".ipa") || lower.ends_with(".zip") {
+                let bytes = fs::read(&path)
+                    .map_err(|e| format!("failed reading {}: {e}", path.display()))?;
+                let report = inspect_archive_privacy_manifests(
+                    &bytes,
+                    ZipLimits::default(),
+                    require_app_manifest,
+                )
+                .map_err(|e| e.to_string())?;
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+                    );
+                } else {
+                    println!(
+                        "IPA Privacy Manifests: {} ({} manifest(s), app_manifest={}, {} issue(s))",
+                        if report.valid { "VALID" } else { "INVALID" },
+                        report.manifests.len(),
+                        report.app_manifest_present,
+                        report.issues.len()
+                    );
+                    for iss in &report.issues {
+                        println!("  [{:?}] {}: {}", iss.severity, iss.code, iss.message);
+                    }
+                }
+                if !report.valid {
+                    return Err("IPA privacy manifest validation failed".to_string());
+                }
+            } else {
+                let report = validate_privacy_manifest_file(&path).map_err(|e| e.to_string())?;
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+                    );
+                } else {
+                    println!(
+                        "PrivacyInfo.xcprivacy ({:?}): {} ({} API categories, {} issues)",
+                        report.manifest.format,
+                        if report.valid { "VALID" } else { "INVALID" },
+                        report.manifest.accessed_api_types.len(),
+                        report.issues.len()
+                    );
+                    for iss in &report.issues {
+                        println!("  [{:?}] {}: {}", iss.severity, iss.code, iss.message);
+                    }
+                }
+                if !report.valid {
+                    return Err("PrivacyInfo.xcprivacy validation failed".to_string());
+                }
+            }
+            Ok(())
+        }
+        Some(Command::ExportOptions { path, json }) => {
+            let report = parse_export_options_plist_file(&path).map_err(|e| e.to_string())?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "ExportOptions.plist ({:?}): {} (method={:?}, signingStyle={:?}, teamID={:?})",
+                    report.format,
+                    if report.valid { "VALID" } else { "INVALID" },
+                    report.options.method,
+                    report.options.signing_style,
+                    report.options.team_id
+                );
+                for iss in &report.issues {
+                    println!("  [{:?}] {}: {}", iss.severity, iss.code, iss.message);
+                }
+            }
+            if !report.valid {
+                return Err("ExportOptions.plist validation failed".to_string());
+            }
+            Ok(())
+        }
+        Some(Command::VerifyApk { path, max_mb, json }) => {
+            let limits = ZipLimits {
+                max_total_uncompressed_bytes: max_mb.saturating_mul(1024 * 1024),
+                ..ZipLimits::default()
+            };
+            let report = verify_apk_manifest_file(&path, limits).map_err(|e| e.to_string())?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "APK/AAB MANIFEST.MF Integrity: {} (verified={}, tampered={}, unsigned={}, missing={}, v2_sig_block={})",
+                    if report.valid { "VALID" } else { "INVALID" },
+                    report.verified_entries,
+                    report.tampered_entries.len(),
+                    report.unsigned_entries.len(),
+                    report.missing_entries.len(),
+                    report.has_apk_sig_block_v2
+                );
+                for iss in &report.issues {
+                    println!("  [{:?}] {}: {}", iss.severity, iss.code, iss.message);
+                }
+            }
+            if !report.valid {
+                return Err(format!(
+                    "APK/AAB integrity verification failed ({} issue(s))",
+                    report.issues.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::Doctor {
+            path,
+            fastfile,
+            pbxproj,
+            info_plist,
+            privacy_manifest,
+            export_options,
+            gradle,
+            cert,
+            profile,
+            archive,
+            bundle_id,
+            team_id,
+            min_target_sdk,
+            annotations,
+            json,
+        }) => {
+            let redactor = SecretRedactor::from_process_env();
+            let opts = DoctorOptions {
+                project_dir: path,
+                now_unix: now_unix_secs() as i64,
+                fastfile,
+                pbxproj,
+                info_plist,
+                privacy_manifest,
+                export_options,
+                gradle,
+                cert,
+                profile,
+                apk_or_aab: archive,
+                bundle_id,
+                team_id,
+                min_target_sdk,
+                ..DoctorOptions::default()
+            };
+            let report = run_doctor(&opts, Some(&redactor));
+
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+                );
+            } else if annotations == "gitlab-json" {
+                let gl = format_doctor_gitlab_code_quality(&report, Some(&redactor));
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&gl).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "fastlane-rs doctor: {} ({} run, {} passed, {} warned, {} failed, {} skipped)",
+                    if report.ok { "HEALTHY" } else { "UNHEALTHY" },
+                    report.summary.checks_run,
+                    report.summary.checks_passed,
+                    report.summary.checks_warned,
+                    report.summary.checks_failed,
+                    report.summary.checks_skipped
+                );
+                for chk in &report.checks {
+                    println!("  [{:?}] {}: {}", chk.status, chk.name, chk.summary);
+                }
+                if annotations != "none" {
+                    let provider = if annotations == "auto" {
+                        let env_map: BTreeMap<String, String> = std::env::vars().collect();
+                        detect_ci_provider(&env_map)
+                    } else {
+                        CiProvider::parse_name(&annotations).unwrap_or(CiProvider::Generic)
+                    };
+                    let rendered = format_doctor_annotations(&report, provider, Some(&redactor));
+                    if !rendered.is_empty() {
+                        println!("{rendered}");
+                    }
+                } else {
+                    for d in &report.diagnostics {
+                        println!(
+                            "  [{:?}] [{}] {}: {}",
+                            d.severity,
+                            d.code,
+                            d.file.as_deref().unwrap_or("-"),
+                            d.message
+                        );
+                    }
+                }
+            }
+
+            if !report.ok {
+                return Err(format!(
+                    "doctor preflight failed with {} error(s) and {} warning(s)",
+                    report.summary.error_count, report.summary.warning_count
+                ));
+            }
+            Ok(())
+        }
         None => {
             let (Some(platform), Some(lane)) = (cli.platform, cli.lane) else {
                 println!(
@@ -1103,6 +1437,30 @@ fn run(cli: Cli) -> Result<(), String> {
                 .filter(|p| p.exists())
                 .and_then(|p| fs::read_to_string(p).ok())
                 .and_then(|s| parse_gymfile(&s).ok());
+            let scanfile = work_dir
+                .as_ref()
+                .map(|d| d.join("Scanfile"))
+                .filter(|p| p.exists())
+                .and_then(|p| fs::read_to_string(p).ok())
+                .and_then(|s| parse_scanfile(&s).ok());
+            let supplyfile = work_dir
+                .as_ref()
+                .map(|d| d.join("Supplyfile"))
+                .filter(|p| p.exists())
+                .and_then(|p| fs::read_to_string(p).ok())
+                .and_then(|s| parse_supplyfile(&s).ok());
+            let snapfile = work_dir
+                .as_ref()
+                .map(|d| d.join("Snapfile"))
+                .filter(|p| p.exists())
+                .and_then(|p| fs::read_to_string(p).ok())
+                .and_then(|s| parse_snapfile(&s).ok());
+            let pluginfile = work_dir
+                .as_ref()
+                .map(|d| d.join("Pluginfile"))
+                .filter(|p| p.exists())
+                .and_then(|p| fs::read_to_string(p).ok())
+                .and_then(|s| parse_pluginfile(&s).ok());
 
             let cfg = ExecutionConfig {
                 dry_run: cli.dry_run,
@@ -1113,6 +1471,10 @@ fn run(cli: Cli) -> Result<(), String> {
                 matchfile,
                 deliverfile,
                 gymfile,
+                scanfile,
+                supplyfile,
+                snapfile,
+                pluginfile,
                 asc_base_url: None,
                 gplay_base_url: None,
             };
@@ -1358,5 +1720,59 @@ mod tests {
         ])
         .expect("parse preflight");
         assert!(matches!(pf.command, Some(Command::Preflight { .. })));
+    }
+
+    #[test]
+    fn cli_parses_pass5_subcommands() {
+        let doc = Cli::try_parse_from([
+            "fastlane-rs",
+            "doctor",
+            "--path",
+            ".",
+            "--annotations",
+            "github",
+            "--min-target-sdk",
+            "35",
+            "--json",
+        ])
+        .expect("parse doctor");
+        assert!(matches!(
+            doc.command,
+            Some(Command::Doctor {
+                min_target_sdk: 35,
+                json: true,
+                ..
+            })
+        ));
+
+        let pm = Cli::try_parse_from([
+            "fastlane-rs",
+            "privacy-manifest",
+            "MyApp.ipa",
+            "--require-app-manifest",
+            "--json",
+        ])
+        .expect("parse privacy-manifest");
+        assert!(matches!(
+            pm.command,
+            Some(Command::PrivacyManifest {
+                require_app_manifest: true,
+                json: true,
+                ..
+            })
+        ));
+
+        let eo = Cli::try_parse_from([
+            "fastlane-rs",
+            "export-options",
+            "ExportOptions.plist",
+            "--json",
+        ])
+        .expect("parse export-options");
+        assert!(matches!(eo.command, Some(Command::ExportOptions { .. })));
+
+        let va = Cli::try_parse_from(["fastlane-rs", "verify-apk", "app-release.apk", "--json"])
+            .expect("parse verify-apk");
+        assert!(matches!(va.command, Some(Command::VerifyApk { .. })));
     }
 }

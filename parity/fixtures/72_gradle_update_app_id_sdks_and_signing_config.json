@@ -1,0 +1,42 @@
+{
+  "kind": "gradle_config",
+  "mode": "update",
+  "cases": [
+    {
+      "gradle": "// Production Groovy build script\nandroid {\n    compileSdk 33\n    defaultConfig {\n        applicationId \"com.example.old\"\n        minSdk 21\n        targetSdk 33\n        versionCode 50\n        versionName \"1.0.0\"\n    }\n    signingConfigs {\n        release {\n            storeFile file(\"old.jks\")\n            keyAlias \"old-alias\"\n        }\n    }\n}\n",
+      "update": {
+        "application_id": "com.example.prod",
+        "compile_sdk": 35,
+        "min_sdk": 24,
+        "target_sdk": 35,
+        "signing_config_name": "release",
+        "store_file": "release-upload.jks",
+        "key_alias": "release-key"
+      },
+      "must_preserve": [
+        "// Production Groovy build script",
+        "versionCode 50",
+        "storeFile file(\"release-upload.jks\")",
+        "keyAlias \"release-key\""
+      ]
+    },
+    {
+      "gradle": "/* Kotlin DSL */\nandroid {\n    compileSdk = 34\n    defaultConfig {\n        applicationId = \"com.example.alpha\"\n        minSdk = 23\n        targetSdk = 34\n        versionCode = 90\n    }\n    signingConfigs {\n        create(\"release\") {\n            storeFile = file(\"alpha.jks\")\n            keyAlias = \"alpha\"\n        }\n    }\n}\n",
+      "update": {
+        "application_id": "com.example.stable",
+        "compile_sdk": 35,
+        "min_sdk": 26,
+        "target_sdk": 35,
+        "signing_config_name": "release",
+        "store_file": "stable.jks",
+        "key_alias": "stable-upload"
+      },
+      "must_preserve": [
+        "/* Kotlin DSL */",
+        "versionCode = 90",
+        "storeFile = file(\"stable.jks\")",
+        "keyAlias = \"stable-upload\""
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "kind": "apk_manifest_verify",
+  "use_sha1": false,
+  "signer_name": "ANDROID",
+  "signed_entries": [
+    { "name": "BundleConfig.pb", "content": "PROTO-BUNDLE-CONFIG" },
+    { "name": "base/manifest/AndroidManifest.xml", "content": "PROTO-MANIFEST" },
+    { "name": "base/dex/classes.dex", "content": "dex\n039\u0000AAB-BASE-DEX" },
+    { "name": "base/lib/arm64-v8a/libnative.so", "content": "ELF-ARM64" }
+  ],
+  "expected_valid": true,
+  "expected_verified_entries": 4,
+  "expected_tampered": [],
+  "expected_unsigned": []
+}

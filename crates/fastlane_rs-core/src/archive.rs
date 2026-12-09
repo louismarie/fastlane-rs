@@ -2,6 +2,7 @@ use crate::bplist::{parse_plist_bytes, PlistFormat};
 use crate::crypto::{hex_encode, sha256};
 use crate::error::FastlaneError;
 use crate::match_vault::{parse_mobileprovision, PlistValue, ProvisioningProfileType};
+use crate::privacy_manifest::{inspect_zip_privacy_manifests, EmbeddedPrivacyManifest};
 use crate::zip::{SafeZipArchive, ZipLimits};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
@@ -67,6 +68,8 @@ pub struct IpaInspection {
     pub macho_kind: Option<String>,
     pub architectures: Vec<String>,
     pub provisioning_profile: Option<IpaProvisioningSummary>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub privacy_manifests: Vec<EmbeddedPrivacyManifest>,
     pub entry_count: usize,
     pub total_uncompressed_bytes: usize,
     pub sha256: String,
@@ -308,6 +311,10 @@ fn inspect_ipa_from_zip(
         }
     }
 
+    let privacy_manifests = inspect_zip_privacy_manifests(zip, false)
+        .map(|r| r.manifests)
+        .unwrap_or_default();
+
     Ok(IpaInspection {
         app_bundle_name,
         info_plist_format,
@@ -322,6 +329,7 @@ fn inspect_ipa_from_zip(
         macho_kind,
         architectures,
         provisioning_profile,
+        privacy_manifests,
         entry_count: zip.entries().len(),
         total_uncompressed_bytes: zip.total_declared_uncompressed(),
         sha256: hex_encode(&sha256(raw_bytes)),

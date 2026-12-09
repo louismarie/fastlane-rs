@@ -1,0 +1,20 @@
+{
+  "kind": "doctor_preflight",
+  "now_unix": 1767225600,
+  "secrets": [
+    "synth-doctor-secret-password-7744"
+  ],
+  "text_files": {
+    "fastlane/Fastfile": "default_platform(:ios)\nplatform :ios do\n  lane :broken do\n    # trigger parse error referencing secret\n    build_app(scheme: \"synth-doctor-secret-password-7744\"\n  end\nend\n",
+    "ios/App/PrivacyInfo.xcprivacy": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>NSPrivacyTracking</key><true/><key>NSPrivacyTrackingDomains</key><array><string>https://synth-doctor-secret-password-7744.example.test/p</string></array></dict></plist>\n"
+  },
+  "expected_ok": false,
+  "expected_min_checks_run": 2,
+  "expected_diagnostic_codes": [
+    "FASTFILE_SYNTAX_ERROR",
+    "PRIVACY_INVALID_TRACKING_DOMAIN"
+  ],
+  "forbidden_substrings": [
+    "synth-doctor-secret-password-7744"
+  ]
+}

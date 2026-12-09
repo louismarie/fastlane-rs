@@ -1,0 +1,42 @@
+{
+  "kind": "doctor_preflight",
+  "now_unix": 1767225600,
+  "bundle_id": "com.example.shop",
+  "team_id": "TEAM123456",
+  "text_files": {
+    "fastlane/Fastfile": "default_platform(:ios)\nplatform :ios do\n  lane :beta do\n    build_app()\n  end\nend\n",
+    "ios/App/Info.plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>CFBundleShortVersionString</key><string>1.0.0</string></dict></plist>\n",
+    "ios/App/PrivacyInfo.xcprivacy": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>NSPrivacyTracking</key><true/><key>NSPrivacyTrackingDomains</key><array/><key>NSPrivacyAccessedAPITypes</key><array><dict><key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryFileTimestamp</string><key>NSPrivacyAccessedAPITypeReasons</key><array><string>BAD.99</string></array></dict></array></dict></plist>\n",
+    "fastlane/ExportOptions.plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>method</key><string>unknown-method</string><key>signingStyle</key><string>manual</string></dict></plist>\n",
+    "android/app/build.gradle.kts": "android {\n    compileSdk = 33\n    defaultConfig {\n        applicationId = \"com.example.shop\"\n        minSdk = 24\n        targetSdk = 32\n        versionCode = 10\n    }\n    signingConfigs {\n        create(\"release\") {\n            storeFile = file(\"upload.jks\")\n            storePassword = \"hardcoded-synth-pw\"\n            keyAlias = \"upload\"\n            keyPassword = \"hardcoded-synth-kpw\"\n        }\n    }\n}\n",
+    "fastlane/metadata/en-US/name.txt": "This App Store Name Is Way Longer Than Thirty Characters Limit"
+  },
+  "png_files": [
+    { "path": "fastlane/screenshots/en-US/01_alpha.png", "width": 1290, "height": 2796, "color_type": 6 }
+  ],
+  "signing": {
+    "team_id": "TEAM123456",
+    "profile_team_id": "TEAM123456",
+    "profile_bundle_id": "com.example.shop",
+    "not_before": "2022-01-01T00:00:00Z",
+    "not_after": "2024-06-01T00:00:00Z",
+    "profile_expiration": "2027-06-01T00:00:00Z"
+  },
+  "apk": {
+    "tamper_dex": true
+  },
+  "expected_ok": false,
+  "expected_min_checks_run": 8,
+  "expected_diagnostic_codes": [
+    "INFO_PLIST_MISSING_BUNDLE_ID",
+    "PRIVACY_TRACKING_MISSING_DOMAINS",
+    "PRIVACY_INVALID_REASON_CODE",
+    "EXPORT_OPTIONS_INVALID_METHOD",
+    "GRADLE_LOW_TARGET_SDK",
+    "GRADLE_HARDCODED_SIGNING_PASSWORD",
+    "CERT_EXPIRED",
+    "APK_TAMPERED_ENTRY",
+    "IOS_METADATA_INVALID",
+    "IOS_SCREENSHOT_INVALID"
+  ]
+}

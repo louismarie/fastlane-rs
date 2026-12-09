@@ -1,0 +1,24 @@
+{
+  "kind": "privacy_manifest",
+  "mode": "archive",
+  "require_app_manifest": true,
+  "entries": [
+    {
+      "path": "Payload/ShopApp.app/PrivacyInfo.xcprivacy",
+      "bplist00": true,
+      "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>NSPrivacyTracking</key><false/><key>NSPrivacyTrackingDomains</key><array/><key>NSPrivacyAccessedAPITypes</key><array><dict><key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryUserDefaults</string><key>NSPrivacyAccessedAPITypeReasons</key><array><string>CA92.1</string></array></dict></array></dict></plist>"
+    },
+    {
+      "path": "Payload/ShopApp.app/Frameworks/ThirdPartySDK.framework/PrivacyInfo.xcprivacy",
+      "bplist00": false,
+      "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>NSPrivacyTracking</key><true/><key>NSPrivacyTrackingDomains</key><array/><key>NSPrivacyAccessedAPITypes</key><array><dict><key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryDiskSpace</string><key>NSPrivacyAccessedAPITypeReasons</key><array><string>INVALID.9</string></array></dict></array></dict></plist>"
+    }
+  ],
+  "expected_valid": false,
+  "expected_manifest_count": 2,
+  "expected_app_manifest_present": true,
+  "expected_issue_codes": [
+    "PRIVACY_TRACKING_MISSING_DOMAINS",
+    "PRIVACY_INVALID_REASON_CODE"
+  ]
+}

@@ -1,3 +1,4 @@
+use crate::crypto::{hex_encode, sha256};
 use crate::error::FastlaneError;
 use crate::http::{send_http_request, split_http_url, HttpRequest, HttpResponse};
 use crate::redact::SecretRedactor;
@@ -420,4 +421,274 @@ pub fn send_slack_notification(
         });
     }
     Ok(resp)
+}
+
+// ---------------------------------------------------------------------------
+// Native CI Provider Detection & Secret-Redacted Annotations
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum CiProvider {
+    GitHubActions,
+    GitLabCi,
+    Bitrise,
+    CircleCi,
+    Generic,
+}
+
+impl CiProvider {
+    pub fn parse_name(raw: &str) -> Option<Self> {
+        match raw.trim().to_ascii_lowercase().as_str() {
+            "github" | "github_actions" | "gha" => Some(Self::GitHubActions),
+            "gitlab" | "gitlab_ci" => Some(Self::GitLabCi),
+            "bitrise" | "bitrise_io" => Some(Self::Bitrise),
+            "circleci" | "circle_ci" | "circle" => Some(Self::CircleCi),
+            "generic" | "text" => Some(Self::Generic),
+            _ => None,
+        }
+    }
+}
+
+/// Detect the active CI provider from environment variables.
+pub fn detect_ci_provider(env: &BTreeMap<String, String>) -> CiProvider {
+    let is_truthy = |key: &str| -> bool {
+        env.get(key).is_some_and(|v| {
+            let t = v.trim();
+            !t.is_empty() && !t.eq_ignore_ascii_case("false") && t != "0"
+        })
+    };
+    if is_truthy("GITHUB_ACTIONS") {
+        CiProvider::GitHubActions
+    } else if is_truthy("GITLAB_CI") {
+        CiProvider::GitLabCi
+    } else if is_truthy("BITRISE_IO") {
+        CiProvider::Bitrise
+    } else if is_truthy("CIRCLECI") {
+        CiProvider::CircleCi
+    } else {
+        CiProvider::Generic
+    }
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum AnnotationSeverity {
+    Error,
+    Warning,
+    Notice,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CiAnnotation {
+    pub severity: AnnotationSeverity,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub col: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+    pub message: String,
+}
+
+/// Emit native CI annotations for GitHub Actions, GitLab CI, Bitrise, CircleCI, or generic CLI,
+/// enforcing global secret redaction on every emitted field.
+pub fn format_ci_annotations(
+    annotations: &[CiAnnotation],
+    provider: CiProvider,
+    redactor: Option<&SecretRedactor>,
+) -> String {
+    let default_redactor = SecretRedactor::new();
+    let red = redactor.unwrap_or(&default_redactor);
+
+    match provider {
+        CiProvider::GitHubActions => {
+            let mut lines = Vec::with_capacity(annotations.len());
+            for ann in annotations {
+                let cmd = match ann.severity {
+                    AnnotationSeverity::Error => "error",
+                    AnnotationSeverity::Warning => "warning",
+                    AnnotationSeverity::Notice => "notice",
+                };
+                let mut props = Vec::new();
+                if let Some(ref f) = ann.file {
+                    props.push(format!("file={}", escape_gha_property(&red.redact_str(f))));
+                }
+                if let Some(l) = ann.line {
+                    props.push(format!("line={l}"));
+                }
+                if let Some(c) = ann.col {
+                    props.push(format!("col={c}"));
+                }
+                let title_str = match (&ann.title, &ann.code) {
+                    (Some(t), Some(c)) => Some(format!("{t} [{c}]")),
+                    (Some(t), None) => Some(t.clone()),
+                    (None, Some(c)) => Some(c.clone()),
+                    (None, None) => None,
+                };
+                if let Some(t) = title_str {
+                    props.push(format!(
+                        "title={}",
+                        escape_gha_property(&red.redact_str(&t))
+                    ));
+                }
+                let msg = escape_gha_data(&red.redact_str(&ann.message));
+                if props.is_empty() {
+                    lines.push(format!("::{cmd}::{msg}"));
+                } else {
+                    lines.push(format!("::{cmd} {}::{msg}", props.join(",")));
+                }
+            }
+            lines.join("\n")
+        }
+        CiProvider::GitLabCi => {
+            let mut lines = Vec::with_capacity(annotations.len());
+            for ann in annotations {
+                let sev = match ann.severity {
+                    AnnotationSeverity::Error => "ERROR",
+                    AnnotationSeverity::Warning => "WARNING",
+                    AnnotationSeverity::Notice => "INFO",
+                };
+                let loc = format_annotation_location(ann, red);
+                let code_part = ann
+                    .code
+                    .as_deref()
+                    .map(|c| format!("[{}] ", red.redact_str(c)))
+                    .unwrap_or_default();
+                let msg = red.redact_str(&ann.message).replace(['\r', '\n'], " ");
+                lines.push(format!("[gitlab-ci:{sev}] {code_part}{loc}{msg}"));
+            }
+            lines.join("\n")
+        }
+        CiProvider::Bitrise => {
+            let mut lines = Vec::with_capacity(annotations.len());
+            for ann in annotations {
+                let sev = match ann.severity {
+                    AnnotationSeverity::Error => "ERROR",
+                    AnnotationSeverity::Warning => "WARN",
+                    AnnotationSeverity::Notice => "INFO",
+                };
+                let loc = format_annotation_location(ann, red);
+                let code_part = ann
+                    .code
+                    .as_deref()
+                    .map(|c| format!("[{}] ", red.redact_str(c)))
+                    .unwrap_or_default();
+                let msg = red.redact_str(&ann.message).replace(['\r', '\n'], " ");
+                lines.push(format!("[BITRISE {sev}] {code_part}{loc}{msg}"));
+            }
+            lines.join("\n")
+        }
+        CiProvider::CircleCi => {
+            let mut lines = Vec::with_capacity(annotations.len());
+            for ann in annotations {
+                let sev = match ann.severity {
+                    AnnotationSeverity::Error => "ERROR",
+                    AnnotationSeverity::Warning => "WARNING",
+                    AnnotationSeverity::Notice => "INFO",
+                };
+                let loc = format_annotation_location(ann, red);
+                let code_part = ann
+                    .code
+                    .as_deref()
+                    .map(|c| format!("[{}] ", red.redact_str(c)))
+                    .unwrap_or_default();
+                let msg = red.redact_str(&ann.message).replace(['\r', '\n'], " ");
+                lines.push(format!("[CircleCI {sev}] {code_part}{loc}{msg}"));
+            }
+            lines.join("\n")
+        }
+        CiProvider::Generic => {
+            let mut lines = Vec::with_capacity(annotations.len());
+            for ann in annotations {
+                let sev = match ann.severity {
+                    AnnotationSeverity::Error => "error",
+                    AnnotationSeverity::Warning => "warning",
+                    AnnotationSeverity::Notice => "notice",
+                };
+                let loc = format_annotation_location(ann, red);
+                let code_part = ann
+                    .code
+                    .as_deref()
+                    .map(|c| format!("[{}] ", red.redact_str(c)))
+                    .unwrap_or_default();
+                let msg = red.redact_str(&ann.message).replace(['\r', '\n'], " ");
+                lines.push(format!("{sev}: {code_part}{loc}{msg}"));
+            }
+            lines.join("\n")
+        }
+    }
+}
+
+/// Generate a GitLab CI Code Quality JSON report (`gl-code-quality-report.json`) with
+/// deterministic SHA-256 fingerprints and mandatory secret redaction.
+pub fn format_gitlab_code_quality_json(
+    annotations: &[CiAnnotation],
+    redactor: Option<&SecretRedactor>,
+) -> serde_json::Value {
+    let default_redactor = SecretRedactor::new();
+    let red = redactor.unwrap_or(&default_redactor);
+
+    let items: Vec<serde_json::Value> = annotations
+        .iter()
+        .map(|ann| {
+            let check_name = ann
+                .code
+                .as_deref()
+                .map(|c| red.redact_str(c))
+                .unwrap_or_else(|| "fastlane-rs".to_string());
+            let path = ann
+                .file
+                .as_deref()
+                .map(|f| red.redact_str(f))
+                .unwrap_or_else(|| "fastlane/Fastfile".to_string());
+            let begin_line = ann.line.unwrap_or(1);
+            let description = red.redact_str(&ann.message);
+            let severity = match ann.severity {
+                AnnotationSeverity::Error => "major",
+                AnnotationSeverity::Warning => "minor",
+                AnnotationSeverity::Notice => "info",
+            };
+            let fp_input = format!("{check_name}|{path}|{begin_line}|{description}");
+            let fp = hex_encode(&sha256(fp_input.as_bytes()));
+            let fingerprint = fp.get(..32).unwrap_or(&fp).to_string();
+
+            serde_json::json!({
+                "description": description,
+                "check_name": check_name,
+                "fingerprint": fingerprint,
+                "severity": severity,
+                "location": {
+                    "path": path,
+                    "lines": {
+                        "begin": begin_line
+                    }
+                }
+            })
+        })
+        .collect();
+
+    serde_json::Value::Array(items)
+}
+
+fn format_annotation_location(ann: &CiAnnotation, red: &SecretRedactor) -> String {
+    match (&ann.file, ann.line) {
+        (Some(f), Some(l)) => format!("{}:{l}: ", red.redact_str(f)),
+        (Some(f), None) => format!("{}: ", red.redact_str(f)),
+        (None, _) => String::new(),
+    }
+}
+
+fn escape_gha_data(s: &str) -> String {
+    s.replace('%', "%25")
+        .replace('\r', "%0D")
+        .replace('\n', "%0A")
+}
+
+fn escape_gha_property(s: &str) -> String {
+    escape_gha_data(s).replace(':', "%3A").replace(',', "%2C")
 }

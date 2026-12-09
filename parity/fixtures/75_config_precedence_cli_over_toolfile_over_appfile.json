@@ -1,0 +1,56 @@
+{
+  "kind": "config_ecosystem",
+  "mode": "precedence",
+  "platform": "ios",
+  "lane": "release",
+  "appfile": "app_identifier(\"com.example.base\")\npackage_name(\"com.example.android.base\")\njson_key_file(\"appfile-key.json\")\nfor_lane :release do\n  app_identifier(\"com.example.release\")\nend\n",
+  "gymfile": "scheme(\"GymfileScheme\")\nconfiguration(\"Release\")\nexport_method(\"app-store-connect\")\nclean(true)\n",
+  "scanfile": "scheme(\"ScanfileScheme\")\ndevice(\"iPhone 16 Pro\")\ncode_coverage(true)\n",
+  "deliverfile": "app_identifier(\"com.example.deliverfile\")\nmetadata_path(\"fastlane/metadata\")\nsubmit_for_review(false)\n",
+  "supplyfile": "package_name(\"com.example.android.supplyfile\")\ntrack(\"beta\")\nmapping(\"mapping.txt\")\n",
+  "snapfile": "scheme(\"SnapfileUITests\")\ndevices([\"iPhone 16 Pro Max\"])\nlanguages([\"en-US\", \"de-DE\"])\noverride_status_bar(true)\n",
+  "fastfile": "default_platform(:ios)\nplatform :ios do\n  lane :release do\n    scan(device: \"iPhone 16\")\n    gym(scheme: \"ExplicitCliScheme\")\n    snapshot()\n    deliver(submit_for_review: true)\n    supply(track: \"production\")\n  end\nend\n",
+  "expected_step_kwargs": [
+    {
+      "canonical_action": "run_tests",
+      "kwargs": {
+        "scheme": "ScanfileScheme",
+        "device": "iPhone 16",
+        "code_coverage": true
+      }
+    },
+    {
+      "canonical_action": "build_app",
+      "kwargs": {
+        "scheme": "ExplicitCliScheme",
+        "configuration": "Release",
+        "export_method": "app-store-connect",
+        "clean": true
+      }
+    },
+    {
+      "canonical_action": "capture_ios_screenshots",
+      "kwargs": {
+        "scheme": "SnapfileUITests",
+        "override_status_bar": true
+      }
+    },
+    {
+      "canonical_action": "upload_to_app_store",
+      "kwargs": {
+        "app_identifier": "com.example.deliverfile",
+        "metadata_path": "fastlane/metadata",
+        "submit_for_review": true
+      }
+    },
+    {
+      "canonical_action": "upload_to_play_store",
+      "kwargs": {
+        "package_name": "com.example.android.supplyfile",
+        "json_key": "appfile-key.json",
+        "track": "production",
+        "mapping": "mapping.txt"
+      }
+    }
+  ]
+}

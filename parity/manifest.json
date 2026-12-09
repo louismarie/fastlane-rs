@@ -374,6 +374,126 @@
       "category": "security-audit",
       "description": "Global secret redaction audit ensuring MATCH_PASSWORD, PEM private keys, API keys, Slack URLs & Bearer tokens never leak",
       "fixture": "fixtures/62_global_secret_redaction_trace_and_errors.json"
+    },
+    {
+      "id": "63_privacy_manifest_valid_xml_and_bplist00",
+      "category": "privacy-manifest",
+      "description": "Validate PrivacyInfo.xcprivacy in XML and bplist00 across all 5 Apple Required Reason API categories, tracking domains & data types",
+      "fixture": "fixtures/63_privacy_manifest_valid_xml_and_bplist00.json"
+    },
+    {
+      "id": "64_privacy_manifest_invalid_reason_codes_rejected",
+      "category": "privacy-manifest",
+      "description": "Reject unknown Required Reason API categories, cross-category reason codes (ITMS-91053), empty reasons & malformed tracking domains",
+      "fixture": "fixtures/64_privacy_manifest_invalid_reason_codes_rejected.json"
+    },
+    {
+      "id": "65_privacy_manifest_embedded_in_ipa_and_frameworks",
+      "category": "privacy-manifest",
+      "description": "Extract and validate PrivacyInfo.xcprivacy inside .ipa app bundle (bplist00) and embedded Frameworks/*.framework",
+      "fixture": "fixtures/65_privacy_manifest_embedded_in_ipa_and_frameworks.json"
+    },
+    {
+      "id": "66_export_options_plist_parse_and_generate_roundtrip",
+      "category": "export-options",
+      "description": "Parse, validate & deterministically generate ExportOptions.plist (app-store-connect, ad-hoc, development, enterprise) with bplist00 parity",
+      "fixture": "fixtures/66_export_options_plist_parse_and_generate_roundtrip.json"
+    },
+    {
+      "id": "67_export_options_plist_invalid_method_and_manual_signing_errors",
+      "category": "export-options",
+      "description": "Flag invalid ExportOptions.plist method, manual signing missing provisioningProfiles/teamID, and deprecated compileBitcode",
+      "fixture": "fixtures/67_export_options_plist_invalid_method_and_manual_signing_errors.json"
+    },
+    {
+      "id": "68_apk_manifest_mf_valid_sha256_integrity",
+      "category": "apk-integrity",
+      "description": "Verify signed APK META-INF/MANIFEST.MF (including 72-byte folded paths) & META-INF/*.SF SHA-256 entry and section digests",
+      "fixture": "fixtures/68_apk_manifest_mf_valid_sha256_integrity.json"
+    },
+    {
+      "id": "69_apk_manifest_mf_tampered_dex_and_unsigned_entry_detected",
+      "category": "apk-integrity",
+      "description": "Detect tampered classes.dex SHA-256 digest, injected unsigned resource entries, and tampered MANIFEST.MF vs .SF digest",
+      "fixture": "fixtures/69_apk_manifest_mf_tampered_dex_and_unsigned_entry_detected.json"
+    },
+    {
+      "id": "70_aab_manifest_mf_integrity_verification",
+      "category": "apk-integrity",
+      "description": "Verify signed Android App Bundle (.aab) META-INF/MANIFEST.MF & META-INF/*.SF SHA-256 digests",
+      "fixture": "fixtures/70_aab_manifest_mf_integrity_verification.json"
+    },
+    {
+      "id": "71_gradle_signing_configs_and_sdk_parse_groovy_kts",
+      "category": "gradle-mutation",
+      "description": "Parse Groovy build.gradle & Kotlin build.gradle.kts applicationId, compileSdk/minSdk/targetSdk, and signingConfigs with literal-password detection",
+      "fixture": "fixtures/71_gradle_signing_configs_and_sdk_parse_groovy_kts.json"
+    },
+    {
+      "id": "72_gradle_update_app_id_sdks_and_signing_config",
+      "category": "gradle-mutation",
+      "description": "Surgically update applicationId, compileSdk/minSdk/targetSdk, and signingConfigs.release in Groovy & Kotlin DSL preserving comments",
+      "fixture": "fixtures/72_gradle_update_app_id_sdks_and_signing_config.json"
+    },
+    {
+      "id": "73_google_play_proguard_mapping_upload_live_http",
+      "category": "stateful-http-upload",
+      "description": "Live local stateful HTTP upload of ProGuard/R8 mapping.txt (deobfuscationfiles/proguard) with SHA-256/MD5 verification during Play AAB release",
+      "fixture": "fixtures/73_google_play_proguard_mapping_upload_live_http.json"
+    },
+    {
+      "id": "74_scanfile_supplyfile_snapfile_pluginfile_parsing",
+      "category": "config-files",
+      "description": "Parse Scanfile, Supplyfile, Snapfile, and Pluginfile (version, git, branch, path plugin specs) deterministically",
+      "fixture": "fixtures/74_scanfile_supplyfile_snapfile_pluginfile_parsing.json"
+    },
+    {
+      "id": "75_config_precedence_cli_over_toolfile_over_appfile",
+      "category": "config-files",
+      "description": "Enforce exact Fastlane option precedence: explicit CLI/lane kwargs > Gymfile/Scanfile/Deliverfile/Supplyfile/Snapfile > Appfile",
+      "fixture": "fixtures/75_config_precedence_cli_over_toolfile_over_appfile.json"
+    },
+    {
+      "id": "76_doctor_preflight_healthy_ios_and_android_project",
+      "category": "doctor-preflight",
+      "description": "Run fastlane-rs doctor on a complete healthy iOS + Android project across all 10 preflight checks",
+      "fixture": "fixtures/76_doctor_preflight_healthy_ios_and_android_project.json"
+    },
+    {
+      "id": "77_doctor_preflight_catches_real_rejection_causes",
+      "category": "doctor-preflight",
+      "description": "Run fastlane-rs doctor catching invalid PrivacyInfo, expired cert, low targetSdk, hardcoded signing password, tampered DEX, alpha PNG & metadata limits",
+      "fixture": "fixtures/77_doctor_preflight_catches_real_rejection_causes.json"
+    },
+    {
+      "id": "78_ci_annotations_github_gitlab_bitrise_circleci",
+      "category": "ci-helpers",
+      "description": "Emit secret-redacted native CI annotations for GitHub Actions (::error::), GitLab CI Code Quality JSON, Bitrise & CircleCI",
+      "fixture": "fixtures/78_ci_annotations_github_gitlab_bitrise_circleci.json"
+    },
+    {
+      "id": "79_ipa_inspect_reports_embedded_privacy_manifests",
+      "category": "binary-inspector",
+      "description": "IPA inspector automatically validates embedded app & framework PrivacyInfo.xcprivacy manifests alongside bplist00 Info.plist & Mach-O",
+      "fixture": "fixtures/79_ipa_inspect_reports_embedded_privacy_manifests.json"
+    },
+    {
+      "id": "80_apk_manifest_mf_sha1_legacy_and_missing_entry_detected",
+      "category": "apk-integrity",
+      "description": "Verify legacy SHA-1 APK MANIFEST.MF digests and detect signed entries deleted from the archive",
+      "fixture": "fixtures/80_apk_manifest_mf_sha1_legacy_and_missing_entry_detected.json"
+    },
+    {
+      "id": "81_google_play_native_symbols_and_proguard_retry_recovery",
+      "category": "stateful-http-upload",
+      "description": "Live local HTTP upload of both proguard & nativeCode deobfuscation files with 429 Retry-After backoff recovery",
+      "fixture": "fixtures/81_google_play_native_symbols_and_proguard_retry_recovery.json"
+    },
+    {
+      "id": "82_doctor_cli_json_and_annotations_redaction_audit",
+      "category": "security-audit",
+      "description": "Audit fastlane-rs doctor JSON, GitHub Actions & GitLab Code Quality outputs ensuring secrets are 100% redacted",
+      "fixture": "fixtures/82_doctor_cli_json_and_annotations_redaction_audit.json"
     }
   ]
 }

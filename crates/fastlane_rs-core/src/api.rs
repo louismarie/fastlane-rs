@@ -1358,6 +1358,63 @@ pub struct PlayWorkflowResult {
     pub responses: Vec<HttpResponse>,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum DeobfuscationFileType {
+    Proguard,
+    NativeCode,
+}
+
+impl DeobfuscationFileType {
+    pub fn as_api_str(self) -> &'static str {
+        match self {
+            Self::Proguard => "proguard",
+            Self::NativeCode => "nativeCode",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PlayDeobfuscationUploadParams {
+    pub package_name: String,
+    pub edit_id: String,
+    pub apk_version_code: i64,
+    pub file_type: DeobfuscationFileType,
+    pub mapping_bytes: Vec<u8>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PlayDeobfuscationUploadResult {
+    pub edit_id: String,
+    pub apk_version_code: i64,
+    pub symbol_type: String,
+    pub sha256: String,
+    pub retries: usize,
+    pub response: HttpResponse,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PlayBinaryReleaseWithMappingParams {
+    pub package_name: String,
+    pub track: String,
+    pub aab_bytes: Vec<u8>,
+    pub release: PlayTrackRelease,
+    pub proguard_mapping_bytes: Option<Vec<u8>>,
+    pub native_symbols_bytes: Option<Vec<u8>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PlayBinaryReleaseWithMappingResult {
+    pub edit_id: String,
+    pub uploaded_version_code: i64,
+    pub uploaded_sha256: String,
+    pub uploaded_deobfuscation_types: Vec<String>,
+    pub deobfuscation_sha256: BTreeMap<String, String>,
+    pub committed: bool,
+    pub http_retries: usize,
+    pub responses: Vec<HttpResponse>,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PlayBinaryReleaseParams {
     pub package_name: String,
@@ -1679,6 +1736,192 @@ impl GooglePlayClient {
             uploaded_version_code,
             uploaded_sha256: server_sha,
             committed: true,
+            responses,
+        })
+    }
+
+    /// Upload a ProGuard/R8 `mapping.txt` (`proguard`) or native debug symbols ZIP (`nativeCode`)
+    /// to Google Play Developer API v3 `edits.deobfuscationfiles.upload` with SHA-256 & MD5 headers
+    /// and automatic `429`/`503` retry backoff.
+    pub fn upload_deobfuscation_file(
+        &self,
+        params: &PlayDeobfuscationUploadParams,
+    ) -> Result<PlayDeobfuscationUploadResult, FastlaneError> {
+        if params.mapping_bytes.is_empty() {
+            return Err(FastlaneError::ApiError {
+                message: "deobfuscation mapping file cannot be empty".to_string(),
+            });
+        }
+        let file_sha256 = hex_encode(&sha256(&params.mapping_bytes));
+        let file_md5_b64 = base64_encode(&md5_digest(&params.mapping_bytes));
+        let mut headers = self.default_headers();
+        headers.insert(
+            "Content-Type".to_string(),
+            "application/octet-stream".to_string(),
+        );
+        headers.insert("X-Upload-Content-SHA256".to_string(), file_sha256.clone());
+        headers.insert("Content-MD5".to_string(), file_md5_b64);
+
+        let path = format!(
+            "/upload/androidpublisher/v3/applications/{}/edits/{}/apks/{}/deobfuscationfiles/{}?uploadType=media",
+            params.package_name,
+            params.edit_id,
+            params.apk_version_code,
+            params.file_type.as_api_str()
+        );
+        let outcome = send_http_request_binary_with_retry(
+            &self.base_url,
+            "POST",
+            &path,
+            &headers,
+            &params.mapping_bytes,
+            &self.retry_policy,
+        )?;
+        let resp = outcome.response;
+        ensure_http_2xx("deobfuscationfiles.upload", &resp)?;
+        let body_json: serde_json::Value = serde_json::from_str(&resp.body)?;
+        let symbol_type = body_json
+            .pointer("/deobfuscationFile/symbolType")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or(params.file_type.as_api_str())
+            .to_string();
+
+        Ok(PlayDeobfuscationUploadResult {
+            edit_id: params.edit_id.clone(),
+            apk_version_code: params.apk_version_code,
+            symbol_type,
+            sha256: file_sha256,
+            retries: outcome.retries,
+            response: resp,
+        })
+    }
+
+    /// Execute binary AAB upload + optional ProGuard/R8 `mapping.txt` & native debug symbols upload
+    /// + track assignment + commit in a single atomic Google Play edit.
+    pub fn run_binary_play_release_with_mapping(
+        &self,
+        params: &PlayBinaryReleaseWithMappingParams,
+    ) -> Result<PlayBinaryReleaseWithMappingResult, FastlaneError> {
+        let mut responses = Vec::new();
+        let mut http_retries = 0usize;
+        let bundle_sha256 = hex_encode(&sha256(&params.aab_bytes));
+        let bundle_md5_b64 = base64_encode(&md5_digest(&params.aab_bytes));
+
+        // 1. edits.insert
+        let (edit_resp, r) =
+            self.send_with_retry(&self.create_edit_request(&params.package_name))?;
+        http_retries += r;
+        ensure_http_2xx("edits.insert", &edit_resp)?;
+        let edit_json: serde_json::Value = serde_json::from_str(&edit_resp.body)?;
+        let edit_id = edit_json
+            .get("id")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| FastlaneError::ApiError {
+                message: "edits.insert response missing id".to_string(),
+            })?
+            .to_string();
+        responses.push(edit_resp);
+
+        // 2. bundles.upload
+        let mut upload_headers = self.default_headers();
+        upload_headers.insert(
+            "Content-Type".to_string(),
+            "application/octet-stream".to_string(),
+        );
+        upload_headers.insert("X-Upload-Content-SHA256".to_string(), bundle_sha256.clone());
+        upload_headers.insert("Content-MD5".to_string(), bundle_md5_b64);
+
+        let upload_path = format!(
+            "/upload/androidpublisher/v3/applications/{}/edits/{edit_id}/bundles?uploadType=media",
+            params.package_name
+        );
+        let upload_outcome = send_http_request_binary_with_retry(
+            &self.base_url,
+            "POST",
+            &upload_path,
+            &upload_headers,
+            &params.aab_bytes,
+            &self.retry_policy,
+        )?;
+        http_retries += upload_outcome.retries;
+        let upload_resp = upload_outcome.response;
+        ensure_http_2xx("bundles.upload", &upload_resp)?;
+        let upload_json: serde_json::Value = serde_json::from_str(&upload_resp.body)?;
+        let uploaded_version_code = upload_json
+            .get("versionCode")
+            .and_then(serde_json::Value::as_i64)
+            .ok_or_else(|| FastlaneError::ApiError {
+                message: "bundles.upload response missing versionCode".to_string(),
+            })?;
+        let server_sha = upload_json
+            .get("sha256")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or(&bundle_sha256)
+            .to_string();
+        responses.push(upload_resp);
+
+        // 2b. Optional deobfuscationfiles.upload (proguard & nativeCode)
+        let mut uploaded_deobfuscation_types = Vec::new();
+        let mut deobfuscation_sha256 = BTreeMap::new();
+        if let Some(ref mapping) = params.proguard_mapping_bytes {
+            let res = self.upload_deobfuscation_file(&PlayDeobfuscationUploadParams {
+                package_name: params.package_name.clone(),
+                edit_id: edit_id.clone(),
+                apk_version_code: uploaded_version_code,
+                file_type: DeobfuscationFileType::Proguard,
+                mapping_bytes: mapping.clone(),
+            })?;
+            http_retries += res.retries;
+            uploaded_deobfuscation_types.push(res.symbol_type.clone());
+            deobfuscation_sha256.insert(res.symbol_type, res.sha256);
+            responses.push(res.response);
+        }
+        if let Some(ref native_syms) = params.native_symbols_bytes {
+            let res = self.upload_deobfuscation_file(&PlayDeobfuscationUploadParams {
+                package_name: params.package_name.clone(),
+                edit_id: edit_id.clone(),
+                apk_version_code: uploaded_version_code,
+                file_type: DeobfuscationFileType::NativeCode,
+                mapping_bytes: native_syms.clone(),
+            })?;
+            http_retries += res.retries;
+            uploaded_deobfuscation_types.push(res.symbol_type.clone());
+            deobfuscation_sha256.insert(res.symbol_type, res.sha256);
+            responses.push(res.response);
+        }
+
+        // 3. tracks.update
+        let mut release = params.release.clone();
+        if release.version_codes.is_empty() {
+            release
+                .version_codes
+                .push(uploaded_version_code.to_string());
+        }
+        let (track_resp, r) = self.send_with_retry(&self.update_track_request(
+            &params.package_name,
+            &edit_id,
+            &params.track,
+            &release,
+        ))?;
+        http_retries += r;
+        ensure_http_2xx("tracks.update", &track_resp)?;
+        responses.push(track_resp);
+
+        // 4. edits.commit
+        let (commit_resp, r) =
+            self.send_with_retry(&self.commit_edit_request(&params.package_name, &edit_id))?;
+        http_retries += r;
+        ensure_http_2xx("edits.commit", &commit_resp)?;
+        responses.push(commit_resp);
+
+        Ok(PlayBinaryReleaseWithMappingResult {
+            edit_id,
+            uploaded_version_code,
+            uploaded_sha256: server_sha,
+            uploaded_deobfuscation_types,
+            deobfuscation_sha256,
+            committed: true,
+            http_retries,
             responses,
         })
     }
@@ -2520,6 +2763,7 @@ pub struct GplayMockConfig {
 struct GplayEditState {
     package_name: String,
     uploaded_versions: BTreeSet<i64>,
+    deobfuscation_files: BTreeMap<(i64, String), String>,
     tracks_updated: BTreeMap<String, serde_json::Value>,
     committed: bool,
 }
@@ -2664,6 +2908,7 @@ pub fn start_stateful_gplay_mock_with_config(
                 GplayEditState {
                     package_name: pkg,
                     uploaded_versions: state.known_versions.clone(),
+                    deobfuscation_files: BTreeMap::new(),
                     tracks_updated: BTreeMap::new(),
                     committed: false,
                 },
@@ -2726,6 +2971,96 @@ pub fn start_stateful_gplay_mock_with_config(
             edit.uploaded_versions.insert(vc);
             return MockRouteResponse::ok_json(json!({
                 "versionCode": vc,
+                "sha256": actual_sha
+            }));
+        }
+
+        // 2a. POST /upload/androidpublisher/v3/applications/{pkg}/edits/{edit_id}/apks/{vc}/deobfuscationfiles/{type}?uploadType=media
+        if rec.method == "POST"
+            && rec
+                .path
+                .starts_with("/upload/androidpublisher/v3/applications/")
+            && rec.path.contains("/deobfuscationfiles/")
+        {
+            let path_no_q = rec.path.split('?').next().unwrap_or(&rec.path);
+            let rest = path_no_q
+                .strip_prefix("/upload/androidpublisher/v3/applications/")
+                .unwrap_or("");
+            let parts: Vec<&str> = rest.split('/').collect();
+            // Expected: {pkg}/edits/{edit_id}/apks/{vc}/deobfuscationfiles/{type} -> 7 parts
+            if parts.len() != 7
+                || parts.get(1).copied() != Some("edits")
+                || parts.get(3).copied() != Some("apks")
+                || parts.get(5).copied() != Some("deobfuscationfiles")
+            {
+                return MockRouteResponse::status_json(
+                    400,
+                    json!({ "error": "invalid deobfuscationfiles upload path" }),
+                );
+            }
+            let pkg = parts.first().copied().unwrap_or("");
+            let edit_id = parts.get(2).copied().unwrap_or("");
+            let vc: i64 = match parts.get(4).and_then(|s| s.parse::<i64>().ok()) {
+                Some(v) => v,
+                None => {
+                    return MockRouteResponse::status_json(
+                        400,
+                        json!({ "error": "invalid apkVersionCode" }),
+                    );
+                }
+            };
+            let sym_type = parts.get(6).copied().unwrap_or("");
+            if sym_type != "proguard" && sym_type != "nativeCode" {
+                return MockRouteResponse::status_json(
+                    400,
+                    json!({ "error": format!("unsupported deobfuscationFileType '{sym_type}'") }),
+                );
+            }
+            let Some(edit) = state.edits.get_mut(edit_id) else {
+                return MockRouteResponse::status_json(404, json!({ "error": "edit not found" }));
+            };
+            if edit.committed || edit.package_name != pkg {
+                return MockRouteResponse::status_json(
+                    409,
+                    json!({ "error": "edit closed or package mismatch" }),
+                );
+            }
+            if !edit.uploaded_versions.contains(&vc) {
+                return MockRouteResponse::status_json(
+                    404,
+                    json!({ "error": format!("versionCode {vc} not found in edit {edit_id}") }),
+                );
+            }
+            if rec.raw_body.is_empty() {
+                return MockRouteResponse::status_json(
+                    400,
+                    json!({ "error": "deobfuscation file body is empty" }),
+                );
+            }
+            let actual_sha = hex_encode(&sha256(&rec.raw_body));
+            let actual_md5_b64 = base64_encode(&md5_digest(&rec.raw_body));
+            if let Some(expected_sha) = rec.headers.get("x-upload-content-sha256") {
+                if expected_sha != &actual_sha {
+                    return MockRouteResponse::status_json(
+                        400,
+                        json!({ "error": "deobfuscation file SHA-256 mismatch" }),
+                    );
+                }
+            }
+            if let Some(expected_md5) = rec.headers.get("content-md5") {
+                if expected_md5 != &actual_md5_b64 {
+                    return MockRouteResponse::status_json(
+                        400,
+                        json!({ "error": "deobfuscation file Content-MD5 mismatch" }),
+                    );
+                }
+            }
+            edit.deobfuscation_files
+                .insert((vc, sym_type.to_string()), actual_sha.clone());
+            return MockRouteResponse::ok_json(json!({
+                "deobfuscationFile": {
+                    "symbolType": sym_type
+                },
                 "sha256": actual_sha
             }));
         }

@@ -1,0 +1,32 @@
+{
+  "kind": "ci_annotations",
+  "secrets": [
+    "synth-match-vault-pass-8821",
+    "https://notify.example.test/hooks/synth-secret-path-991"
+  ],
+  "annotations": [
+    {
+      "severity": "error",
+      "file": "ios/App/PrivacyInfo.xcprivacy",
+      "line": 14,
+      "col": 5,
+      "title": "Privacy Manifest: Required Reason",
+      "code": "PRIVACY_INVALID_REASON_CODE",
+      "message": "Invalid reason code CA92.1 for FileTimestamp while using synth-match-vault-pass-8821\nNext line with 100% check"
+    },
+    {
+      "severity": "warning",
+      "file": "fastlane/ExportOptions.plist",
+      "line": 9,
+      "title": "ExportOptions",
+      "code": "EXPORT_OPTIONS_BITCODE_DEPRECATED",
+      "message": "Deprecated compileBitcode reported to https://notify.example.test/hooks/synth-secret-path-991 with Bearer synthBearerToken1234567890"
+    }
+  ],
+  "expected_gha_substrings": [
+    "::error file=ios/App/PrivacyInfo.xcprivacy,line=14,col=5,title=Privacy Manifest%3A Required Reason [PRIVACY_INVALID_REASON_CODE]::",
+    "%0ANext line with 100%25 check",
+    "[REDACTED]",
+    "::warning file=fastlane/ExportOptions.plist,line=9,title=ExportOptions [EXPORT_OPTIONS_BITCODE_DEPRECATED]::"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "kind": "apk_manifest_verify",
+  "use_sha1": false,
+  "signer_name": "UPLOAD",
+  "signed_entries": [
+    { "name": "AndroidManifest.xml", "content": "<manifest package=\"com.example.shop\"/>" },
+    { "name": "classes.dex", "content": "dex\n039\u0000SYNTHETIC-DEX-PAYLOAD-V1" },
+    { "name": "resources.arsc", "content": "SYNTHETIC-ARSC-TABLE" },
+    { "name": "res/drawable-xxhdpi-v4/very_long_resource_filename_exceeding_72_bytes_line_folding_threshold_icon.png", "content": "PNGDATA" }
+  ],
+  "expected_valid": true,
+  "expected_verified_entries": 4,
+  "expected_tampered": [],
+  "expected_unsigned": [],
+  "expected_missing": []
+}

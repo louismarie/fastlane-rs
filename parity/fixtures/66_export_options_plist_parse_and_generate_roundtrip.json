@@ -1,0 +1,61 @@
+{
+  "kind": "export_options",
+  "cases": [
+    {
+      "options": {
+        "method": "app-store-connect",
+        "team_id": "TEAM123456",
+        "signing_style": "manual",
+        "signing_certificate": "Apple Distribution",
+        "provisioning_profiles": {
+          "com.example.shop": "match AppStore com.example.shop",
+          "com.example.shop.widget": "match AppStore com.example.shop.widget"
+        },
+        "strip_swift_symbols": true,
+        "upload_symbols": true,
+        "compile_bitcode": false,
+        "destination": "export",
+        "manage_app_version_and_build_number": false
+      },
+      "expected_valid": true,
+      "expected_issue_codes": []
+    },
+    {
+      "options": {
+        "method": "ad-hoc",
+        "team_id": "TEAM123456",
+        "signing_style": "manual",
+        "provisioning_profiles": {
+          "com.example.shop": "match AdHoc com.example.shop"
+        },
+        "strip_swift_symbols": true,
+        "thinning": "<none>"
+      },
+      "expected_valid": true,
+      "expected_issue_codes": []
+    },
+    {
+      "options": {
+        "method": "development",
+        "team_id": "TEAM123456",
+        "signing_style": "automatic",
+        "strip_swift_symbols": false
+      },
+      "expected_valid": true,
+      "expected_issue_codes": []
+    },
+    {
+      "options": {
+        "method": "enterprise",
+        "team_id": "ENTP987654",
+        "signing_style": "manual",
+        "provisioning_profiles": {
+          "com.example.internal": "match InHouse com.example.internal"
+        },
+        "strip_swift_symbols": true
+      },
+      "expected_valid": true,
+      "expected_issue_codes": []
+    }
+  ]
+}

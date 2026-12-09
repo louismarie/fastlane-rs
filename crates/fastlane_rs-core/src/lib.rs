@@ -2,6 +2,7 @@
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used))]
 
 pub mod api;
+pub mod apk_signature;
 pub mod archive;
 pub mod ast;
 pub mod bplist;
@@ -10,9 +11,11 @@ pub mod build_log;
 pub mod ci_helpers;
 pub mod crypto;
 pub mod deliver_preflight;
+pub mod doctor;
 pub mod dotenv;
 pub mod engine;
 pub mod error;
+pub mod export_options;
 pub mod gradle;
 pub mod http;
 pub mod lexer;
@@ -21,6 +24,7 @@ pub mod metadata;
 pub mod parser;
 pub mod pbxproj;
 pub mod plist;
+pub mod privacy_manifest;
 pub mod redact;
 pub mod x509;
 pub mod zip;
@@ -30,11 +34,18 @@ pub use api::{
     start_stateful_gplay_mock, start_stateful_gplay_mock_with_config, verify_es256_jwt,
     verify_rs256_jwt, AppStoreConnectClaims, AppStoreConnectClient, AppStoreConnectJwtConfig,
     AscMockConfig, AscMockSeedBuild, ChunkedTestFlightResult, ChunkedTestFlightUploadParams,
-    DecodedJwt, FullTestFlightReleaseParams, FullTestFlightReleaseResult, GooglePlayClient,
-    GooglePlayServiceAccountJwt, GoogleServiceAccountJson, GplayMockConfig, JwtHeader,
-    OAuthTokenResponse, PlayBinaryReleaseParams, PlayBinaryReleaseResult, PlayPromoteTrackParams,
+    DecodedJwt, DeobfuscationFileType, FullTestFlightReleaseParams, FullTestFlightReleaseResult,
+    GooglePlayClient, GooglePlayServiceAccountJwt, GoogleServiceAccountJson, GplayMockConfig,
+    JwtHeader, OAuthTokenResponse, PlayBinaryReleaseParams, PlayBinaryReleaseResult,
+    PlayBinaryReleaseWithMappingParams, PlayBinaryReleaseWithMappingResult,
+    PlayDeobfuscationUploadParams, PlayDeobfuscationUploadResult, PlayPromoteTrackParams,
     PlayPromoteTrackResult, PlayStagedRolloutUpdateParams, PlayTrackRelease, PlayUploadParams,
     PlayWorkflowResult, TestFlightUploadParams, TestFlightWorkflowResult, TransientFault,
+};
+pub use apk_signature::{
+    build_jar_manifest_and_sf, parse_jar_manifest, verify_apk_manifest_bytes,
+    verify_apk_manifest_file, verify_apk_manifest_zip, ApkIntegrityIssue, ApkIntegritySeverity,
+    ApkManifestVerificationReport, ManifestSection, ParsedJarManifest, SignatureFileVerification,
 };
 pub use archive::{
     build_macho_fat, build_macho_thin, encode_android_axml_manifest, encode_android_proto_manifest,
@@ -48,7 +59,8 @@ pub use archive::{
 };
 pub use ast::{
     Appfile, CallExpr, Deliverfile, Expr, Fastfile, Gymfile, HookBlock, LaneDef, Matchfile,
-    PlatformBlock, Span, Stmt, StringPart, Value,
+    PlatformBlock, PluginSpec, Pluginfile, Scanfile, Snapfile, Span, Stmt, StringPart, Supplyfile,
+    Value,
 };
 pub use bplist::{
     detect_plist_format, encode_bplist, parse_bplist, parse_plist_bytes, PlistFormat, BPLIST_MAGIC,
@@ -63,9 +75,11 @@ pub use build_log::{
     TestCaseResult, TestStatus, TestSuiteSummary,
 };
 pub use ci_helpers::{
-    build_slack_block_kit_payload, changelog_from_git_repo, format_changelog_from_commits,
-    is_ci_env, parse_git_log_records, send_slack_notification, ChangelogOptions, GitCommit,
-    MergeCommitFiltering, SlackNotificationParams,
+    build_slack_block_kit_payload, changelog_from_git_repo, detect_ci_provider,
+    format_changelog_from_commits, format_ci_annotations, format_gitlab_code_quality_json,
+    is_ci_env, parse_git_log_records, send_slack_notification, AnnotationSeverity,
+    ChangelogOptions, CiAnnotation, CiProvider, GitCommit, MergeCommitFiltering,
+    SlackNotificationParams,
 };
 pub use crypto::{
     base64_decode, base64_encode, base64_encode_wrapped, base64url_decode, base64url_encode,
@@ -81,6 +95,12 @@ pub use deliver_preflight::{
     ANDROID_MAX_SCREENSHOTS_PER_SLOT, ANDROID_MAX_SCREENSHOT_PX, ANDROID_MIN_SCREENSHOT_PX,
     IOS_MAX_SCREENSHOTS_PER_SLOT,
 };
+pub use doctor::{
+    doctor_report_to_annotations, format_doctor_annotations, format_doctor_gitlab_code_quality,
+    run_doctor, DoctorCheckResult, DoctorCheckStatus, DoctorDiagnostic, DoctorOptions,
+    DoctorReport, DoctorSeverity, DoctorSummary, DEFAULT_MIN_PLAY_TARGET_SDK,
+    EXPIRY_WARNING_WINDOW_SECS,
+};
 pub use dotenv::{
     load_fastlane_dotenv, load_fastlane_dotenv_from_map, parse_dotenv, parse_dotenv_with_context,
 };
@@ -89,8 +109,15 @@ pub use engine::{
     ExecutionTrace, LanePlan, LaneSummary, StepPhase, StepStatus, TraceStep,
 };
 pub use error::FastlaneError;
+pub use export_options::{
+    generate_export_options_plist, parse_export_options_plist_bytes,
+    parse_export_options_plist_file, validate_export_options, ExportOptions, ExportOptionsIssue,
+    ExportOptionsReport, ExportOptionsSeverity, VALID_EXPORT_METHODS,
+};
 pub use gradle::{
-    bump_gradle, parse_gradle_version, GradleBumpResult, GradleVersionInfo, VersionCodeUpdate,
+    bump_gradle, parse_gradle_config, parse_gradle_version, update_gradle_config, GradleBumpResult,
+    GradleConfigInfo, GradleConfigUpdate, GradleConfigUpdateResult, GradleSigningConfig,
+    GradleVersionInfo, VersionCodeUpdate,
 };
 pub use http::{
     send_http_request, send_http_request_binary, send_http_request_binary_with_retry,
@@ -115,8 +142,10 @@ pub use metadata::{
     IOS_RELEASE_NOTES_MAX_CHARS, IOS_SUBTITLE_MAX_CHARS,
 };
 pub use parser::{
-    load_fastfile_with_imports, parse_appfile, parse_deliverfile, parse_fastfile,
-    parse_fastfile_with_imports, parse_gymfile, parse_matchfile, resolve_confined_import_path,
+    load_fastfile_with_imports, load_fastlane_config_bundle, parse_appfile, parse_deliverfile,
+    parse_fastfile, parse_fastfile_with_imports, parse_gymfile, parse_matchfile, parse_pluginfile,
+    parse_scanfile, parse_snapfile, parse_supplyfile, resolve_confined_import_path,
+    FastlaneConfigBundle,
 };
 pub use pbxproj::{
     format_openstep_string, increment_pbxproj_build_number, increment_pbxproj_version_number,
@@ -128,6 +157,14 @@ pub use pbxproj::{
 pub use plist::{
     bump_plist, bump_semver, get_plist_string, increment_build_string, parse_plist_top_level,
     BuildNumberUpdate, PlistBumpResult, VersionBumpKind, VersionUpdate,
+};
+pub use privacy_manifest::{
+    allowed_reasons_for_api_category, category_for_reason_code, inspect_archive_privacy_manifests,
+    inspect_xcframework_dir_privacy_manifests, inspect_zip_privacy_manifests,
+    validate_privacy_manifest_bytes, validate_privacy_manifest_file, AccessedApiEntry,
+    BundlePrivacyReport, CollectedDataEntry, EmbeddedPrivacyManifest, PrivacyIssueSeverity,
+    PrivacyManifest, PrivacyManifestIssue, PrivacyManifestReport, OFFICIAL_COLLECTED_DATA_PURPOSES,
+    OFFICIAL_COLLECTED_DATA_TYPES, REQUIRED_REASON_API_TABLES,
 };
 pub use redact::{
     is_sensitive_key, SecretRedactor, REDACTED_PLACEHOLDER, REDACTED_PRIVATE_KEY,

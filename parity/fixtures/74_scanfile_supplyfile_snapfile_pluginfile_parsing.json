@@ -1,0 +1,12 @@
+{
+  "kind": "config_ecosystem",
+  "mode": "parse_all",
+  "scanfile": "workspace(\"MyApp.xcworkspace\")\nscheme(\"MyAppTests\")\ndevices([\"iPhone 16 Pro\", \"iPad Air (11-inch)\"])\nclean(true)\ncode_coverage(true)\noutput_directory(\"./fastlane/test_output\")\noutput_types(\"junit,html\")\nonly_testing([\"MyAppTests/CheckoutTests\"])\n",
+  "supplyfile": "package_name(\"com.example.shop\")\njson_key(\"fastlane/play-key.json\")\ntrack(\"beta\")\nrollout(\"0.25\")\naab(\"app/build/outputs/bundle/release/app-release.aab\")\nmapping(\"app/build/outputs/mapping/release/mapping.txt\")\nskip_upload_apk(true)\nin_app_update_priority(4)\n",
+  "snapfile": "devices([\n  \"iPhone 16 Pro Max\",\n  \"iPhone 16\",\n  \"iPad Pro 13-inch (M4)\"\n])\nlanguages([\"en-US\", \"fr-FR\", \"ja\"])\nscheme(\"MyAppUITests\")\noutput_directory(\"./fastlane/screenshots\")\nclear_previous_screenshots(true)\noverride_status_bar(true)\n",
+  "pluginfile": "source \"https://rubygems.org\"\ngem 'fastlane-plugin-firebase_app_distribution', '~> 0.9'\ngem 'fastlane-plugin-versioning', git: 'https://git.example.test/plugins/versioning.git', branch: 'main'\ngem 'fastlane-plugin-local_helper', path: '../local_helper'\n",
+  "expected_scan_scheme": "MyAppTests",
+  "expected_supply_track": "beta",
+  "expected_snap_device_count": 3,
+  "expected_plugin_count": 3
+}

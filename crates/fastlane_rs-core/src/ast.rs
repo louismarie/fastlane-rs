@@ -270,3 +270,86 @@ pub struct Gymfile {
     pub export_options: Option<Value>,
     pub extra: BTreeMap<String, Value>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct Scanfile {
+    pub workspace: Option<String>,
+    pub project: Option<String>,
+    pub scheme: Option<String>,
+    pub device: Option<String>,
+    #[serde(default)]
+    pub devices: Vec<String>,
+    pub configuration: Option<String>,
+    pub clean: Option<bool>,
+    pub code_coverage: Option<bool>,
+    pub output_directory: Option<String>,
+    pub output_types: Option<String>,
+    pub output_files: Option<String>,
+    pub fail_build: Option<bool>,
+    pub xcargs: Option<String>,
+    #[serde(default)]
+    pub only_testing: Vec<String>,
+    #[serde(default)]
+    pub skip_testing: Vec<String>,
+    pub extra: BTreeMap<String, Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct Supplyfile {
+    pub package_name: Option<String>,
+    pub json_key: Option<String>,
+    pub json_key_data: Option<String>,
+    pub track: Option<String>,
+    pub rollout: Option<String>,
+    pub metadata_path: Option<String>,
+    pub aab: Option<String>,
+    pub apk: Option<String>,
+    pub mapping: Option<String>,
+    pub release_status: Option<String>,
+    pub in_app_update_priority: Option<i64>,
+    pub skip_upload_apk: Option<bool>,
+    pub skip_upload_aab: Option<bool>,
+    pub skip_upload_metadata: Option<bool>,
+    pub skip_upload_images: Option<bool>,
+    pub skip_upload_screenshots: Option<bool>,
+    pub extra: BTreeMap<String, Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct Snapfile {
+    #[serde(default)]
+    pub devices: Vec<String>,
+    #[serde(default)]
+    pub languages: Vec<String>,
+    pub scheme: Option<String>,
+    pub workspace: Option<String>,
+    pub project: Option<String>,
+    pub output_directory: Option<String>,
+    pub clear_previous_screenshots: Option<bool>,
+    pub override_status_bar: Option<bool>,
+    pub concurrent_simulators: Option<bool>,
+    pub dark_mode: Option<bool>,
+    pub reinstall_app: Option<bool>,
+    pub extra: BTreeMap<String, Value>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PluginSpec {
+    pub name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub git: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
+pub struct Pluginfile {
+    #[serde(default)]
+    pub sources: Vec<String>,
+    #[serde(default)]
+    pub plugins: Vec<PluginSpec>,
+}

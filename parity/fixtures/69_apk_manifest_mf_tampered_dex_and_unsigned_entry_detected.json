@@ -1,0 +1,24 @@
+{
+  "kind": "apk_manifest_verify",
+  "use_sha1": false,
+  "signer_name": "CERT",
+  "signed_entries": [
+    { "name": "AndroidManifest.xml", "content": "<manifest package=\"com.example.shop\"/>" },
+    { "name": "classes.dex", "content": "dex\n039\u0000ORIGINAL-CLEAN-DEX" },
+    { "name": "resources.arsc", "content": "ARSC-CLEAN" }
+  ],
+  "tamper_entry": "classes.dex",
+  "tamper_manifest_mf": true,
+  "unsigned_entries": [
+    { "name": "assets/injected_unsigned.bin", "content": "UNAUTHORIZED" }
+  ],
+  "expected_valid": false,
+  "expected_verified_entries": 2,
+  "expected_tampered": ["classes.dex"],
+  "expected_unsigned": ["assets/injected_unsigned.bin"],
+  "expected_issue_codes": [
+    "APK_TAMPERED_ENTRY",
+    "APK_UNSIGNED_ENTRY",
+    "APK_SF_MANIFEST_DIGEST_MISMATCH"
+  ]
+}

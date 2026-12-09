@@ -1,0 +1,10 @@
+{
+  "kind": "google_play_deobfuscation",
+  "package_name": "com.example.shop",
+  "track": "production",
+  "release_name": "5.1.0",
+  "starting_version_code": 612,
+  "aab_payload": "SYNTHETIC-PRODUCTION-AAB-BINARY-V510",
+  "proguard_mapping": "# compiler: R8\ncom.example.shop.MainActivity -> a.b.c:\n    1:42:void onCreate(android.os.Bundle) -> onCreate\n",
+  "expected_deobfuscation_types": ["proguard"]
+}

@@ -1,0 +1,11 @@
+{
+  "kind": "export_options",
+  "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\">\n<dict>\n  <key>method</key>\n  <string>invalid-export-mode</string>\n  <key>signingStyle</key>\n  <string>manual</string>\n  <key>provisioningProfiles</key>\n  <dict/>\n  <key>compileBitcode</key>\n  <true/>\n</dict>\n</plist>\n",
+  "expected_valid": false,
+  "expected_issue_codes": [
+    "EXPORT_OPTIONS_INVALID_METHOD",
+    "EXPORT_OPTIONS_MANUAL_MISSING_PROFILES",
+    "EXPORT_OPTIONS_MISSING_TEAM_ID",
+    "EXPORT_OPTIONS_BITCODE_DEPRECATED"
+  ]
+}

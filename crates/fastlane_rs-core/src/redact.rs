@@ -237,6 +237,7 @@ pub fn is_sensitive_key(key: &str) -> bool {
             | "GPLAY_ACCESS_TOKEN"
             | "SUPPLY_JSON_KEY_DATA"
             | "GOOGLE_PLAY_JSON_KEY_DATA"
+            | "JSON_KEY_DATA"
             | "API_KEY"
             | "PRIVATE_KEY"
             | "PASSPHRASE"

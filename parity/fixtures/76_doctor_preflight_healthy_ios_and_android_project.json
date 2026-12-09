@@ -1,0 +1,44 @@
+{
+  "kind": "doctor_preflight",
+  "now_unix": 1767225600,
+  "bundle_id": "com.example.shop",
+  "team_id": "TEAM123456",
+  "text_files": {
+    "fastlane/Fastfile": "default_platform(:ios)\nplatform :ios do\n  lane :beta do\n    build_app(scheme: \"Shop\")\n  end\nend\n",
+    "fastlane/Appfile": "app_identifier(\"com.example.shop\")\nteam_id(\"TEAM123456\")\n",
+    "fastlane/Gymfile": "scheme(\"Shop\")\nexport_method(\"app-store-connect\")\n",
+    "fastlane/Scanfile": "scheme(\"ShopTests\")\ncode_coverage(true)\n",
+    "fastlane/Supplyfile": "package_name(\"com.example.shop\")\ntrack(\"internal\")\n",
+    "fastlane/Snapfile": "scheme(\"ShopUITests\")\ndevices([\"iPhone 16 Pro Max\"])\n",
+    "fastlane/Pluginfile": "source \"https://rubygems.org\"\ngem 'fastlane-plugin-versioning', '~> 0.5'\n",
+    "ios/App.xcodeproj/project.pbxproj": "// !$*UTF8*$!\n{\n\tarchiveVersion = 1;\n\tobjectVersion = 56;\n\tobjects = {\n\t\tAA01 /* Shop */ = {\n\t\t\tisa = PBXNativeTarget;\n\t\t\tbuildConfigurationList = BB01 /* Build configuration list */;\n\t\t\tname = Shop;\n\t\t\tproductType = \"com.apple.product-type.application\";\n\t\t};\n\t\tBB01 /* Build configuration list */ = {\n\t\t\tisa = XCConfigurationList;\n\t\t\tbuildConfigurations = (\n\t\t\t\tCC01 /* Release */,\n\t\t\t);\n\t\t};\n\t\tCC01 /* Release */ = {\n\t\t\tisa = XCBuildConfiguration;\n\t\t\tbuildSettings = {\n\t\t\t\tCURRENT_PROJECT_VERSION = 42;\n\t\t\t\tDEVELOPMENT_TEAM = TEAM123456;\n\t\t\t\tMARKETING_VERSION = 2.1.0;\n\t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.example.shop;\n\t\t\t};\n\t\t\tname = Release;\n\t\t};\n\t};\n\trootObject = RR01;\n}\n",
+    "ios/App/Info.plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n<plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.shop</string><key>CFBundleShortVersionString</key><string>2.1.0</string><key>CFBundleVersion</key><string>42</string><key>MinimumOSVersion</key><string>16.0</string></dict></plist>\n",
+    "ios/App/PrivacyInfo.xcprivacy": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>NSPrivacyTracking</key><false/><key>NSPrivacyTrackingDomains</key><array/><key>NSPrivacyCollectedDataTypes</key><array/><key>NSPrivacyAccessedAPITypes</key><array><dict><key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryUserDefaults</string><key>NSPrivacyAccessedAPITypeReasons</key><array><string>CA92.1</string></array></dict></array></dict></plist>\n",
+    "fastlane/ExportOptions.plist": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>method</key><string>app-store-connect</string><key>signingStyle</key><string>manual</string><key>teamID</key><string>TEAM123456</string><key>provisioningProfiles</key><dict><key>com.example.shop</key><string>AppStore Example</string></dict><key>stripSwiftSymbols</key><true/></dict></plist>\n",
+    "android/app/build.gradle.kts": "android {\n    compileSdk = 35\n    defaultConfig {\n        applicationId = \"com.example.shop\"\n        minSdk = 24\n        targetSdk = 35\n        versionCode = 42\n        versionName = \"2.1.0\"\n    }\n    signingConfigs {\n        create(\"release\") {\n            storeFile = file(\"upload.jks\")\n            storePassword = System.getenv(\"ANDROID_STORE_PASS\")\n            keyAlias = \"upload\"\n            keyPassword = System.getenv(\"ANDROID_KEY_PASS\")\n        }\n    }\n}\n",
+    "fastlane/metadata/en-US/name.txt": "Example Shop",
+    "fastlane/metadata/en-US/subtitle.txt": "Fast mobile shopping",
+    "fastlane/metadata/en-US/description.txt": "Clean and reliable mobile shopping experience.",
+    "fastlane/metadata/en-US/keywords.txt": "shop,deals,cart",
+    "fastlane/metadata/en-US/support_url.txt": "https://support.example.test",
+    "fastlane/metadata/android/en-US/title.txt": "Example Shop",
+    "fastlane/metadata/android/en-US/short_description.txt": "Fast mobile shopping app",
+    "fastlane/metadata/android/en-US/full_description.txt": "Clean and reliable Android shopping experience."
+  },
+  "png_files": [
+    { "path": "fastlane/screenshots/en-US/01_home.png", "width": 1290, "height": 2796, "color_type": 2 }
+  ],
+  "signing": {
+    "team_id": "TEAM123456",
+    "profile_team_id": "TEAM123456",
+    "profile_bundle_id": "com.example.shop",
+    "not_before": "2024-01-01T00:00:00Z",
+    "not_after": "2027-06-01T00:00:00Z",
+    "profile_expiration": "2027-06-01T00:00:00Z"
+  },
+  "apk": {
+    "tamper_dex": false
+  },
+  "expected_ok": true,
+  "expected_min_checks_run": 10
+}
