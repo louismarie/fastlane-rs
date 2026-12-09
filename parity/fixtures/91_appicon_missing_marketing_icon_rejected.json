@@ -1,0 +1,16 @@
+{
+  "kind": "appicon_validate",
+  "contents_json": "{\"images\":[{\"idiom\":\"iphone\",\"size\":\"60x60\",\"scale\":\"2x\",\"filename\":\"icon-60@2x.png\"},{\"idiom\":\"iphone\",\"size\":\"60x60\",\"scale\":\"3x\",\"filename\":\"icon-60@3x.png\"}],\"info\":{\"version\":1,\"author\":\"xcode\"}}",
+  "files": [
+    { "filename": "icon-60@2x.png", "width": 120, "height": 120, "color_type": 2 },
+    { "filename": "icon-60@3x.png", "width": 180, "height": 180, "color_type": 2 }
+  ],
+  "expected_valid": false,
+  "expected_has_marketing_1024": false,
+  "expected_error_codes": [
+    "appicon_missing_marketing_1024"
+  ],
+  "expected_itms_codes": [
+    "ITMS-90704"
+  ]
+}

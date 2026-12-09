@@ -1,0 +1,40 @@
+{
+  "kind": "coverage_gate",
+  "inputs": [
+    {
+      "format": "lcov",
+      "content": "SF:src/payments/Billing.swift\nFN:1,refund\nFNDA:1,refund\nDA:2,1\nDA:3,1\nDA:4,0\nDA:5,0\nBRDA:2,0,0,1\nBRDA:2,0,1,0\nend_of_record\nSF:src/core/Cache.swift\nFN:1,get\nFN:10,set\nFNDA:2,get\nFNDA:0,set\nDA:2,2\nDA:3,2\nDA:4,2\nDA:11,0\nend_of_record\n"
+    }
+  ],
+  "options": {
+    "min_line_coverage_pct_x100": 8000,
+    "min_branch_coverage_pct_x100": 7500,
+    "min_function_coverage_pct_x100": 8000,
+    "min_file_coverage_pct_x100": 6000,
+    "per_file_thresholds": {
+      "src/payments/*": 9500
+    }
+  },
+  "expected_passed": false,
+  "expected_line_rate_pct_x100": 6250,
+  "expected_branch_rate_pct_x100": 5000,
+  "expected_function_rate_pct_x100": 6666,
+  "expected_file_count": 2,
+  "expected_violation_codes": [
+    "min_line_coverage_not_met",
+    "min_branch_coverage_not_met",
+    "min_function_coverage_not_met",
+    "file_min_coverage_not_met",
+    "file_pattern_coverage_not_met"
+  ],
+  "expected_markdown_substrings": [
+    "Code Coverage Gate: FAILED",
+    "Threshold Violations",
+    "file_pattern_coverage_not_met"
+  ],
+  "expected_gha_substrings": [
+    "::error",
+    "src/payments/Billing.swift"
+  ],
+  "expected_gitlab_issues": 5
+}

@@ -494,6 +494,126 @@
       "category": "security-audit",
       "description": "Audit fastlane-rs doctor JSON, GitHub Actions & GitLab Code Quality outputs ensuring secrets are 100% redacted",
       "fixture": "fixtures/82_doctor_cli_json_and_annotations_redaction_audit.json"
+    },
+    {
+      "id": "83_coverage_lcov_parse_and_gate_pass",
+      "category": "coverage-gate",
+      "description": "Parse multi-file LCOV (DA/FNDA/BRDA) with --ignore globs, enforce line/branch/function thresholds & emit Markdown PR summary",
+      "fixture": "fixtures/83_coverage_lcov_parse_and_gate_pass.json"
+    },
+    {
+      "id": "84_coverage_lcov_threshold_failure_and_annotations",
+      "category": "coverage-gate",
+      "description": "Detect aggregate & per-file glob coverage violations (src/payments/*=95%) on LCOV and emit GitHub Actions & GitLab Code Quality annotations",
+      "fixture": "fixtures/84_coverage_lcov_threshold_failure_and_annotations.json"
+    },
+    {
+      "id": "85_coverage_cobertura_per_file_and_methods",
+      "category": "coverage-gate",
+      "description": "Parse Cobertura XML per-file line, condition-coverage branch, and method coverage with ignore globs & Markdown summary",
+      "fixture": "fixtures/85_coverage_cobertura_per_file_and_methods.json"
+    },
+    {
+      "id": "86_coverage_jacoco_xml_android_kotlin",
+      "category": "coverage-gate",
+      "description": "Parse Android/Kotlin JaCoCo XML (<package>, <sourcefile>, <line>, <counter LINE/BRANCH/METHOD>) with threshold gate",
+      "fixture": "fixtures/86_coverage_jacoco_xml_android_kotlin.json"
+    },
+    {
+      "id": "87_coverage_multi_format_merge_lcov_cobertura_jacoco",
+      "category": "coverage-gate",
+      "description": "Auto-detect and merge LCOV, Cobertura XML, and JaCoCo XML reports into one unified cross-platform coverage gate",
+      "fixture": "fixtures/87_coverage_multi_format_merge_lcov_cobertura_jacoco.json"
+    },
+    {
+      "id": "88_appicon_valid_ios_marketing_and_multi_size",
+      "category": "ios-preflight",
+      "description": "Validate multi-size iOS AppIcon.appiconset/Contents.json (including 83.5x83.5@2x=167x167 & opaque 1024x1024 ios-marketing)",
+      "fixture": "fixtures/88_appicon_valid_ios_marketing_and_multi_size.json"
+    },
+    {
+      "id": "89_appicon_valid_xcode14_single_universal_1024",
+      "category": "ios-preflight",
+      "description": "Validate Xcode 14+ single-size universal iOS 1024x1024 AppIcon.appiconset",
+      "fixture": "fixtures/89_appicon_valid_xcode14_single_universal_1024.json"
+    },
+    {
+      "id": "90_appicon_rejects_alpha_channel_and_bad_dimensions",
+      "category": "ios-preflight",
+      "description": "Reject RGBA alpha-channel 1024x1024 icon (ITMS-90717), pixel dimension mismatch (ITMS-90023), missing file (ITMS-90022) & orphan PNG",
+      "fixture": "fixtures/90_appicon_rejects_alpha_channel_and_bad_dimensions.json"
+    },
+    {
+      "id": "91_appicon_missing_marketing_icon_rejected",
+      "category": "ios-preflight",
+      "description": "Reject AppIcon.appiconset missing mandatory 1024x1024 App Store marketing icon (ITMS-90704)",
+      "fixture": "fixtures/91_appicon_missing_marketing_icon_rejected.json"
+    },
+    {
+      "id": "92_entitlements_valid_against_appstore_profile",
+      "category": "ios-preflight",
+      "description": "Validate .entitlements (XML & bplist00) aps-environment, associated-domains, application-groups & $(AppIdentifierPrefix) keychain-access-groups vs .mobileprovision",
+      "fixture": "fixtures/92_entitlements_valid_against_appstore_profile.json"
+    },
+    {
+      "id": "93_entitlements_itms_90046_aps_and_app_group_mismatch",
+      "category": "ios-preflight",
+      "description": "Catch offline ITMS-90046 for aps-environment mismatch, get-task-allow=true on App Store profile, and unprovisioned application-groups",
+      "fixture": "fixtures/93_entitlements_itms_90046_aps_and_app_group_mismatch.json"
+    },
+    {
+      "id": "94_entitlements_itms_90163_associated_domains_and_keychain",
+      "category": "ios-preflight",
+      "description": "Catch ITMS-90163 malformed https:// associated-domains & ITMS-90046 disallowed associated-domains and keychain-access-groups",
+      "fixture": "fixtures/94_entitlements_itms_90163_associated_domains_and_keychain.json"
+    },
+    {
+      "id": "95_google_play_rollout_halt_resume_complete_lifecycle",
+      "category": "stateful-http-upload",
+      "description": "Live stateful HTTP Google Play staged rollout lifecycle: 0.10 inProgress -> halt -> resume (0.25) -> complete (100%)",
+      "fixture": "fixtures/95_google_play_rollout_halt_resume_complete_lifecycle.json"
+    },
+    {
+      "id": "96_google_play_rollout_invalid_transitions_and_409_recovery",
+      "category": "stateful-http-upload",
+      "description": "Reject invalid Google Play rollout transitions (halting completed, lowering fraction on resume) with 429 & 409 conflict recovery",
+      "fixture": "fixtures/96_google_play_rollout_invalid_transitions_and_409_recovery.json"
+    },
+    {
+      "id": "97_google_play_inapp_products_batch_sync_live_http",
+      "category": "stateful-http-upload",
+      "description": "Live stateful HTTP Google Play inappproducts batch sync (POST create, PUT update, idempotent skip & 429 retry recovery)",
+      "fixture": "fixtures/97_google_play_inapp_products_batch_sync_live_http.json"
+    },
+    {
+      "id": "98_google_play_inapp_products_validation_errors",
+      "category": "stateful-http-upload",
+      "description": "Catch invalid Google Play inappproducts offline (SKU syntax, duplicates, title/description limits, missing default listing, currency/micros)",
+      "fixture": "fixtures/98_google_play_inapp_products_validation_errors.json"
+    },
+    {
+      "id": "99_fastfile_migrate_analyzer_real_world_ios_android",
+      "category": "migration-analyzer",
+      "description": "Analyze multi-platform Ruby Fastfile (match, gym, pilot, gradle, supply, slather, sh, 3rd-party plugin) for exact compatibility % & migration guide",
+      "fixture": "fixtures/99_fastfile_migrate_analyzer_real_world_ios_android.json"
+    },
+    {
+      "id": "100_fastfile_migrate_analyzer_fallback_ruby_constructs",
+      "category": "migration-analyzer",
+      "description": "Gracefully analyze legacy Ruby Fastfile with require, def, begin/rescue, File.read & JSON.parse via resilient fallback scanner",
+      "fixture": "fixtures/100_fastfile_migrate_analyzer_fallback_ruby_constructs.json"
+    },
+    {
+      "id": "101_init_scaffolder_ios_android_cross_parse_verified",
+      "category": "project-scaffolder",
+      "description": "Scaffold ios, android, and cross Fastlane projects and verify every generated *file, ExportOptions.plist & .env.default parses cleanly",
+      "fixture": "fixtures/101_init_scaffolder_ios_android_cross_parse_verified.json"
+    },
+    {
+      "id": "102_doctor_preflight_appicon_and_entitlements_integration",
+      "category": "doctor-preflight",
+      "description": "Verify fastlane-rs doctor catches AppIcon alpha channel (ITMS-90717) and .entitlements mismatch (ITMS-90046) alongside signing checks",
+      "fixture": "fixtures/102_doctor_preflight_appicon_and_entitlements_integration.json"
     }
   ]
 }

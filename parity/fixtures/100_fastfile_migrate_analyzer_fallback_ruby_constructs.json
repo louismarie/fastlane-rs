@@ -1,0 +1,17 @@
+{
+  "kind": "fastfile_migrate",
+  "fastfile": "require 'json'\ndef custom_version_helper\n  JSON.parse(File.read('package.json'))['version']\nend\n\ndefault_platform(:ios)\n\nplatform :ios do\n  lane :release do\n    begin\n      match(type: 'appstore')\n      gym(scheme: 'App')\n      badge(dark: true)\n      pilot\n    rescue => ex\n      UI.error(\"Failed: #{ex}\")\n    end\n  end\nend\n",
+  "expected_parsed_cleanly": false,
+  "expected_total_lanes": 1,
+  "expected_native_actions": 4,
+  "expected_unsupported_actions": 1,
+  "expected_min_compat_pct_x100": 7500,
+  "expected_max_compat_pct_x100": 8500,
+  "expected_ruby_constructs": [
+    "ruby_require",
+    "ruby_def_method",
+    "ruby_begin_rescue",
+    "ruby_file_io",
+    "ruby_stdlib_parser"
+  ]
+}

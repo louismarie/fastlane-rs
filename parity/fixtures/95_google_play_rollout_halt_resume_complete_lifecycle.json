@@ -1,0 +1,37 @@
+{
+  "kind": "google_play_rollout_lifecycle",
+  "package_name": "com.example.android",
+  "track": "production",
+  "seeded_tracks": {
+    "production": {
+      "track": "production",
+      "releases": [
+        {
+          "name": "3.1.0",
+          "status": "inProgress",
+          "userFraction": 0.1,
+          "versionCodes": ["901"],
+          "inAppUpdatePriority": 3
+        }
+      ]
+    }
+  },
+  "steps": [
+    {
+      "action": "halt",
+      "expected_status": "halted",
+      "expected_fraction": "0.1"
+    },
+    {
+      "action": "resume",
+      "resume_user_fraction": "0.25",
+      "expected_status": "inProgress",
+      "expected_fraction": "0.25"
+    },
+    {
+      "action": "complete",
+      "expected_status": "completed",
+      "expected_fraction": null
+    }
+  ]
+}

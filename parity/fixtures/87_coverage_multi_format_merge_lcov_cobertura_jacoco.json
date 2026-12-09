@@ -1,0 +1,26 @@
+{
+  "kind": "coverage_gate",
+  "inputs": [
+    {
+      "content": "SF:ios/App/Router.swift\nDA:1,1\nDA:2,1\nDA:3,1\nDA:4,1\nend_of_record\n"
+    },
+    {
+      "content": "<?xml version=\"1.0\"?><coverage><packages><package name=\"shared\"><classes><class name=\"Shared\" filename=\"shared/Crypto.swift\"><lines><line number=\"1\" hits=\"2\"/><line number=\"2\" hits=\"2\"/><line number=\"3\" hits=\"0\"/></lines></class></classes></package></packages></coverage>"
+    },
+    {
+      "content": "<?xml version=\"1.0\"?><report name=\"android\"><package name=\"android/ui\"><sourcefile name=\"HomeScreen.kt\"><counter type=\"LINE\" missed=\"1\" covered=\"2\"/></sourcefile></package></report>"
+    }
+  ],
+  "options": {
+    "min_line_coverage_pct_x100": 8000
+  },
+  "expected_passed": true,
+  "expected_line_rate_pct_x100": 8000,
+  "expected_file_count": 3,
+  "expected_markdown_substrings": [
+    "android/ui/HomeScreen.kt",
+    "ios/App/Router.swift",
+    "shared/Crypto.swift",
+    "80.00%"
+  ]
+}

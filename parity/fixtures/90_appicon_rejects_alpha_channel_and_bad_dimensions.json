@@ -1,0 +1,25 @@
+{
+  "kind": "appicon_validate",
+  "contents_json": "{\"images\":[{\"idiom\":\"iphone\",\"size\":\"60x60\",\"scale\":\"2x\",\"filename\":\"icon-60@2x.png\"},{\"idiom\":\"iphone\",\"size\":\"60x60\",\"scale\":\"3x\",\"filename\":\"missing-180.png\"},{\"idiom\":\"ios-marketing\",\"size\":\"1024x1024\",\"scale\":\"1x\",\"filename\":\"icon-1024-alpha.png\"}],\"info\":{\"version\":1,\"author\":\"xcode\"}}",
+  "files": [
+    { "filename": "icon-60@2x.png", "width": 128, "height": 128, "color_type": 2 },
+    { "filename": "icon-1024-alpha.png", "width": 1024, "height": 1024, "color_type": 6 },
+    { "filename": "unused-old-icon.png", "width": 120, "height": 120, "color_type": 2 }
+  ],
+  "expected_valid": false,
+  "expected_has_marketing_1024": true,
+  "expected_marketing_alpha": true,
+  "expected_error_codes": [
+    "appicon_dimension_mismatch",
+    "appicon_missing_file",
+    "appicon_alpha_channel_rejected"
+  ],
+  "expected_itms_codes": [
+    "ITMS-90022",
+    "ITMS-90023",
+    "ITMS-90717"
+  ],
+  "expected_warning_codes": [
+    "appicon_unreferenced_file"
+  ]
+}

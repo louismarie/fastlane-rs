@@ -1,0 +1,16 @@
+{
+  "kind": "entitlements_validate",
+  "expected_bundle_id": "com.example.shop",
+  "profile_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>UUID</key><string>UUID-APPSTORE-03</string><key>Name</key><string>AppStore Strict</string><key>AppIDName</key><string>Example Shop</string><key>TeamIdentifier</key><array><string>TEAM987654</string></array><key>ExpirationDate</key><date>2028-01-01T00:00:00Z</date><key>Entitlements</key><dict><key>application-identifier</key><string>TEAM987654.com.example.shop</string><key>get-task-allow</key><false/><key>beta-reports-active</key><true/><key>com.apple.developer.associated-domains</key><array><string>applinks:*.example.com</string></array><key>keychain-access-groups</key><array><string>TEAM987654.com.example.shop</string></array></dict></dict></plist>",
+  "entitlements_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>com.apple.developer.associated-domains</key><array><string>https://shop.example.com</string><string>applinks:evil.otherdomain.net</string></array><key>keychain-access-groups</key><array><string>OTHERTEAM1.com.example.shop</string></array></dict></plist>",
+  "expected_valid": false,
+  "expected_error_codes": [
+    "entitlement_associated_domain_invalid_format",
+    "entitlement_associated_domain_not_allowed",
+    "entitlement_keychain_group_not_in_profile"
+  ],
+  "expected_itms_codes": [
+    "ITMS-90046",
+    "ITMS-90163"
+  ]
+}

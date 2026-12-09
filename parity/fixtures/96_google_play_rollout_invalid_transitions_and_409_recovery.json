@@ -1,0 +1,60 @@
+{
+  "kind": "google_play_rollout_lifecycle",
+  "package_name": "com.example.android",
+  "track": "production",
+  "seeded_tracks": {
+    "production": {
+      "track": "production",
+      "releases": [
+        {
+          "name": "3.2.0",
+          "status": "inProgress",
+          "userFraction": 0.2,
+          "versionCodes": ["902"]
+        }
+      ]
+    }
+  },
+  "transient_faults": [
+    {
+      "method": "PUT",
+      "path_contains": "/tracks/production",
+      "status_code": 429,
+      "retry_after": "0",
+      "remaining": 1
+    },
+    {
+      "method": "POST",
+      "path_contains": ":commit",
+      "status_code": 409,
+      "remaining": 1
+    }
+  ],
+  "steps": [
+    {
+      "action": "resume",
+      "expect_error": true
+    },
+    {
+      "action": "halt",
+      "expected_status": "halted",
+      "expected_fraction": "0.2"
+    },
+    {
+      "action": "resume",
+      "resume_user_fraction": "0.05",
+      "expect_error": true
+    },
+    {
+      "action": "complete",
+      "expected_status": "completed",
+      "expected_fraction": null
+    },
+    {
+      "action": "halt",
+      "expect_error": true
+    }
+  ],
+  "expected_min_conflict_retries": 1,
+  "expected_min_http_retries": 1
+}

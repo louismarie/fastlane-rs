@@ -1,0 +1,26 @@
+{
+  "kind": "coverage_gate",
+  "inputs": [
+    {
+      "format": "cobertura",
+      "content": "<?xml version=\"1.0\"?>\n<coverage line-rate=\"0.8\" branch-rate=\"0.75\">\n  <packages>\n    <package name=\"ios.network\">\n      <classes>\n        <class name=\"ApiClient\" filename=\"Sources/Network/ApiClient.swift\">\n          <methods>\n            <method name=\"fetch\" line-rate=\"1.0\">\n              <lines>\n                <line number=\"10\" hits=\"4\" branch=\"true\" condition-coverage=\"100% (2/2)\"/>\n                <line number=\"11\" hits=\"4\"/>\n              </lines>\n            </method>\n            <method name=\"retry\" line-rate=\"0.0\">\n              <lines>\n                <line number=\"25\" hits=\"0\" branch=\"true\" condition-coverage=\"50% (1/2)\"/>\n              </lines>\n            </method>\n          </methods>\n          <lines>\n            <line number=\"10\" hits=\"4\" branch=\"true\" condition-coverage=\"100% (2/2)\"/>\n            <line number=\"11\" hits=\"4\"/>\n            <line number=\"12\" hits=\"2\"/>\n            <line number=\"13\" hits=\"2\"/>\n            <line number=\"25\" hits=\"0\" branch=\"true\" condition-coverage=\"50% (1/2)\"/>\n          </lines>\n        </class>\n        <class name=\"MockStub\" filename=\"Tests/Mocks/ApiStubTests.swift\">\n          <lines>\n            <line number=\"1\" hits=\"0\"/>\n            <line number=\"2\" hits=\"0\"/>\n          </lines>\n        </class>\n      </classes>\n    </package>\n  </packages>\n</coverage>"
+    }
+  ],
+  "options": {
+    "min_line_coverage_pct_x100": 8000,
+    "min_branch_coverage_pct_x100": 7500,
+    "ignore_globs": ["Tests/**"]
+  },
+  "expected_passed": true,
+  "expected_line_rate_pct_x100": 8000,
+  "expected_branch_rate_pct_x100": 7500,
+  "expected_function_rate_pct_x100": 5000,
+  "expected_file_count": 1,
+  "expected_ignored_count": 1,
+  "expected_markdown_substrings": [
+    "Code Coverage Gate: PASSED",
+    "Sources/Network/ApiClient.swift",
+    "80.00%",
+    "75.00%"
+  ]
+}

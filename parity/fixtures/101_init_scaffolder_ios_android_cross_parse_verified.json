@@ -1,0 +1,6 @@
+{
+  "kind": "init_scaffolder",
+  "platforms": ["ios", "android", "cross"],
+  "app_id": "com.example.rocket",
+  "team_id": "TEAM777888"
+}

@@ -1,0 +1,60 @@
+{
+  "kind": "google_play_inapp_products",
+  "mode": "validate_only",
+  "products": [
+    {
+      "sku": "BAD-SKU-UPPER",
+      "packageName": "com.example.android",
+      "purchaseType": "consumable",
+      "status": "draft",
+      "defaultLanguage": "en-US",
+      "defaultPrice": { "currency": "us", "priceMicros": "0" },
+      "prices": {
+        "usa": { "currency": "USD", "priceMicros": "1000000" }
+      },
+      "listings": {
+        "fr-FR": {
+          "title": "This title is intentionally far longer than the fifty-five character Google Play Console maximum limit",
+          "description": "This description is intentionally much longer than the eighty character Google Play limit for in-app products"
+        }
+      }
+    },
+    {
+      "sku": "dup_sku",
+      "packageName": "com.example.android",
+      "purchaseType": "managedUser",
+      "status": "active",
+      "defaultLanguage": "en-US",
+      "defaultPrice": { "currency": "USD", "priceMicros": "1990000" },
+      "prices": {},
+      "listings": {
+        "en-US": { "title": "Pack 1", "description": "First pack." }
+      }
+    },
+    {
+      "sku": "dup_sku",
+      "packageName": "com.example.android",
+      "purchaseType": "managedUser",
+      "status": "active",
+      "defaultLanguage": "en-US",
+      "defaultPrice": { "currency": "USD", "priceMicros": "1990000" },
+      "prices": {},
+      "listings": {
+        "en-US": { "title": "Pack 2", "description": "Second pack." }
+      }
+    }
+  ],
+  "expected_valid": false,
+  "expected_error_codes": [
+    "iap_invalid_sku",
+    "iap_invalid_purchase_type",
+    "iap_invalid_status",
+    "iap_invalid_currency",
+    "iap_invalid_price_micros",
+    "iap_invalid_region_code",
+    "iap_missing_default_listing",
+    "iap_title_limit_violation",
+    "iap_description_limit_violation",
+    "iap_duplicate_sku"
+  ]
+}

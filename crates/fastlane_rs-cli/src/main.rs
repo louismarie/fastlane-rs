@@ -2,22 +2,28 @@
 
 use clap::{Parser, Subcommand};
 use fastlane_rs_core::{
-    bump_gradle, bump_plist, decrypt_match_file_auto, detect_ci_provider, encrypt_openssl_base64,
-    encrypt_openssl_raw, execute_fastfile, format_doctor_annotations,
-    format_doctor_gitlab_code_quality, increment_pbxproj_build_number,
+    analyze_fastfile_migration, bump_gradle, bump_plist, decrypt_match_file_auto,
+    detect_ci_provider, encrypt_openssl_base64, encrypt_openssl_raw, evaluate_coverage_gate,
+    execute_fastfile, format_coverage_annotations, format_coverage_gitlab_code_quality,
+    format_coverage_markdown, format_doctor_annotations, format_doctor_gitlab_code_quality,
+    format_migration_report, format_pct_x100, increment_pbxproj_build_number,
     increment_pbxproj_version_number, inspect_archive_file, inspect_archive_privacy_manifests,
     inspect_pbxproj, inspect_xcframework_dir_privacy_manifests, list_lanes, load_android_metadata,
-    load_fastfile_with_imports, load_fastlane_dotenv, load_ios_metadata, parse_appfile,
-    parse_build_log, parse_deliverfile, parse_export_options_plist_file, parse_fastfile,
+    load_fastfile_with_imports, load_fastlane_dotenv, load_ios_metadata, merge_coverage_reports,
+    parse_appfile, parse_build_log, parse_coverage_auto, parse_coverage_pct_x100,
+    parse_coverage_with_format, parse_deliverfile, parse_export_options_plist_file, parse_fastfile,
     parse_gymfile, parse_matchfile, parse_mobileprovision, parse_pluginfile, parse_scanfile,
     parse_snapfile, parse_supplyfile, parse_x509_auto, preflight_android_dir, preflight_ios_dir,
-    render_deliver_html_preview, run_doctor, update_pbxproj_app_identifier,
-    update_pbxproj_code_signing, validate_android_metadata, validate_ios_metadata,
+    render_deliver_html_preview, run_doctor, scaffold_fastlane_project,
+    update_pbxproj_app_identifier, update_pbxproj_code_signing, validate_android_metadata,
+    validate_appiconset_dir, validate_entitlements_against_profile, validate_ios_metadata,
     validate_privacy_manifest_file, verify_apk_manifest_file, verify_signing_identity,
-    AppStoreConnectJwtConfig, BuildNumberUpdate, BuildTool, CiProvider, CodeSigningUpdate,
-    DoctorOptions, ExecutionConfig, GoogleServiceAccountJson, MobileArchiveReport, OpenSslKdf,
-    PbxFilter, ProvisioningProfileType, SecretRedactor, SigningVerifyOptions, Value,
-    VersionBumpKind, VersionCodeUpdate, VersionUpdate, ZipLimits, DEFAULT_MIN_PLAY_TARGET_SDK,
+    write_scaffold_to_dir, AppStoreConnectJwtConfig, BuildNumberUpdate, BuildTool, CiProvider,
+    CodeSigningUpdate, CoverageFormat, CoverageGateOptions, DoctorOptions,
+    EntitlementsVerifyOptions, ExecutionConfig, GoogleServiceAccountJson, InitPlatform,
+    MobileArchiveReport, OpenSslKdf, PbxFilter, ProvisioningProfileType, SecretRedactor,
+    SigningVerifyOptions, Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate, ZipLimits,
+    DEFAULT_MIN_PLAY_TARGET_SDK,
 };
 use std::collections::BTreeMap;
 use std::fs;
@@ -397,6 +403,14 @@ enum Command {
         #[arg(long)]
         profile: Option<PathBuf>,
 
+        /// Explicit `.entitlements` plist file (validated against `--profile`)
+        #[arg(long)]
+        entitlements: Option<PathBuf>,
+
+        /// Explicit `AppIcon.appiconset` directory
+        #[arg(long)]
+        app_icon: Option<PathBuf>,
+
         /// Explicit `.apk` or `.aab` archive for `META-INF/MANIFEST.MF` verification
         #[arg(long)]
         archive: Option<PathBuf>,
@@ -418,6 +432,122 @@ enum Command {
         annotations: String,
 
         /// Output full structured JSON report
+        #[arg(long)]
+        json: bool,
+    },
+    /// Parse LCOV, Cobertura XML, and JaCoCo XML coverage reports, enforce thresholds, and emit PR Markdown & CI annotations
+    Coverage {
+        /// One or more coverage report files (`lcov.info`, `cobertura.xml`, `jacoco.xml`)
+        #[arg(required = true)]
+        files: Vec<PathBuf>,
+
+        /// Explicit format (`auto`, `lcov`, `cobertura`, `jacoco`)
+        #[arg(long, default_value = "auto")]
+        format: String,
+
+        /// Minimum aggregate line coverage percentage (e.g. 80 or 82.5)
+        #[arg(long = "min-coverage", value_name = "PCT")]
+        min_coverage: Option<String>,
+
+        /// Minimum aggregate branch coverage percentage
+        #[arg(long = "min-branch-coverage", value_name = "PCT")]
+        min_branch_coverage: Option<String>,
+
+        /// Minimum aggregate function coverage percentage
+        #[arg(long = "min-function-coverage", value_name = "PCT")]
+        min_function_coverage: Option<String>,
+
+        /// Minimum line coverage percentage for every individual file
+        #[arg(long = "min-file-coverage", value_name = "PCT")]
+        min_file_coverage: Option<String>,
+
+        /// Per-glob minimum coverage rule (`GLOB=PCT`, repeatable, e.g. `src/payments/*=95`)
+        #[arg(long = "file-threshold", value_name = "GLOB=PCT")]
+        file_thresholds: Vec<String>,
+
+        /// Ignore files matching glob pattern (repeatable, e.g. `**/Generated/**`)
+        #[arg(long = "ignore", value_name = "GLOB")]
+        ignore: Vec<String>,
+
+        /// Print Markdown PR summary table to stdout
+        #[arg(long)]
+        markdown: bool,
+
+        /// Write Markdown PR summary table to file
+        #[arg(long = "markdown-out", value_name = "PATH")]
+        markdown_out: Option<PathBuf>,
+
+        /// Emit native CI annotations (`auto`, `github`, `gitlab`, `gitlab-json`, `bitrise`, `circleci`, `none`)
+        #[arg(long, default_value = "none")]
+        annotations: String,
+
+        /// Output structured JSON coverage gate report
+        #[arg(long)]
+        json: bool,
+    },
+    /// Validate iOS `AppIcon.appiconset` (`Contents.json`, exact PNG pixel dimensions, opaque 1024x1024 marketing icon, missing/orphan files)
+    ValidateAppicon {
+        /// Path to `AppIcon.appiconset` directory
+        path: PathBuf,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Validate iOS `.entitlements` plist against a `.mobileprovision` profile (offline ITMS-90046 / ITMS-90163 preflight)
+    ValidateEntitlements {
+        /// Path to `.entitlements` plist file (XML or binary `bplist00`)
+        #[arg(long)]
+        entitlements: PathBuf,
+
+        /// Path to `.mobileprovision` file
+        #[arg(long)]
+        profile: PathBuf,
+
+        /// Optional app bundle identifier for `$(PRODUCT_BUNDLE_IDENTIFIER)` expansion
+        #[arg(long)]
+        bundle_id: Option<String>,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Analyze any existing Ruby `Fastfile` for `fastlane-rs` compatibility % and print an actionable migration guide
+    Migrate {
+        /// Path to existing Ruby `Fastfile`
+        fastfile: PathBuf,
+
+        /// Output structured JSON compatibility report
+        #[arg(long)]
+        json: bool,
+    },
+    /// Scaffold a clean, parse-verified `fastlane/` project (`Fastfile`, `Appfile`, `*files`, `ExportOptions.plist`, `.env.default`)
+    Init {
+        /// Target platform (`ios`, `android`, or `cross`)
+        #[arg(long, default_value = "cross")]
+        platform: String,
+
+        /// Target project directory (defaults to current working directory)
+        #[arg(long, default_value = ".")]
+        dir: PathBuf,
+
+        /// App bundle identifier / Android package name
+        #[arg(long = "app-id")]
+        app_id: Option<String>,
+
+        /// Apple Developer Team ID
+        #[arg(long = "team-id")]
+        team_id: Option<String>,
+
+        /// Overwrite existing files if present
+        #[arg(long)]
+        force: bool,
+
+        /// Preview generated files without writing to disk
+        #[arg(long)]
+        dry_run: bool,
+
+        /// Output scaffold plan as JSON
         #[arg(long)]
         json: bool,
     },
@@ -1279,6 +1409,8 @@ fn run(cli: Cli) -> Result<(), String> {
             gradle,
             cert,
             profile,
+            entitlements,
+            app_icon,
             archive,
             bundle_id,
             team_id,
@@ -1298,6 +1430,8 @@ fn run(cli: Cli) -> Result<(), String> {
                 gradle,
                 cert,
                 profile,
+                entitlements,
+                app_icon,
                 apk_or_aab: archive,
                 bundle_id,
                 team_id,
@@ -1359,6 +1493,266 @@ fn run(cli: Cli) -> Result<(), String> {
                     "doctor preflight failed with {} error(s) and {} warning(s)",
                     report.summary.error_count, report.summary.warning_count
                 ));
+            }
+            Ok(())
+        }
+        Some(Command::Coverage {
+            files,
+            format,
+            min_coverage,
+            min_branch_coverage,
+            min_function_coverage,
+            min_file_coverage,
+            file_thresholds,
+            ignore,
+            markdown,
+            markdown_out,
+            annotations,
+            json,
+        }) => {
+            let redactor = SecretRedactor::from_process_env();
+            let explicit_fmt = match format.to_ascii_lowercase().as_str() {
+                "auto" => None,
+                "lcov" => Some(CoverageFormat::Lcov),
+                "cobertura" => Some(CoverageFormat::Cobertura),
+                "jacoco" => Some(CoverageFormat::Jacoco),
+                other => {
+                    return Err(format!(
+                        "unsupported coverage format '{other}'; expected auto|lcov|cobertura|jacoco"
+                    ));
+                }
+            };
+
+            let mut parsed_reports = Vec::new();
+            for path in &files {
+                let raw = fs::read_to_string(path)
+                    .map_err(|e| format!("failed reading {}: {e}", path.display()))?;
+                let rep = match explicit_fmt {
+                    Some(fmt) => parse_coverage_with_format(fmt, &raw),
+                    None => parse_coverage_auto(&raw),
+                }
+                .map_err(|e| format!("{}: {e}", path.display()))?;
+                parsed_reports.push(rep);
+            }
+            let merged = merge_coverage_reports(&parsed_reports);
+
+            let mut per_file = BTreeMap::new();
+            for rule in &file_thresholds {
+                let (glob, pct_str) = rule
+                    .split_once('=')
+                    .ok_or_else(|| format!("expected --file-threshold GLOB=PCT, got '{rule}'"))?;
+                let pct = parse_coverage_pct_x100(pct_str).map_err(|e| e.to_string())?;
+                per_file.insert(glob.trim().to_string(), pct);
+            }
+
+            let opts = CoverageGateOptions {
+                min_line_coverage_pct_x100: min_coverage
+                    .as_deref()
+                    .map(parse_coverage_pct_x100)
+                    .transpose()
+                    .map_err(|e| e.to_string())?,
+                min_branch_coverage_pct_x100: min_branch_coverage
+                    .as_deref()
+                    .map(parse_coverage_pct_x100)
+                    .transpose()
+                    .map_err(|e| e.to_string())?,
+                min_function_coverage_pct_x100: min_function_coverage
+                    .as_deref()
+                    .map(parse_coverage_pct_x100)
+                    .transpose()
+                    .map_err(|e| e.to_string())?,
+                min_file_coverage_pct_x100: min_file_coverage
+                    .as_deref()
+                    .map(parse_coverage_pct_x100)
+                    .transpose()
+                    .map_err(|e| e.to_string())?,
+                per_file_thresholds: per_file,
+                ignore_globs: ignore,
+            };
+
+            let gate = evaluate_coverage_gate(&merged, &opts);
+            let md = format_coverage_markdown(&gate);
+
+            if let Some(ref md_path) = markdown_out {
+                fs::write(md_path, &md)
+                    .map_err(|e| format!("failed writing {}: {e}", md_path.display()))?;
+            }
+
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&gate).map_err(|e| e.to_string())?
+                );
+            } else if annotations == "gitlab-json" {
+                let gl = format_coverage_gitlab_code_quality(&gate, Some(&redactor));
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&gl).map_err(|e| e.to_string())?
+                );
+            } else if markdown {
+                print!("{md}");
+            } else {
+                println!(
+                    "Coverage Gate: {} | Lines: {} ({}/{}) | Branches: {} ({}/{}) | Functions: {} ({}/{})",
+                    if gate.passed { "PASSED" } else { "FAILED" },
+                    format_pct_x100(gate.report.line_rate_pct_x100),
+                    gate.report.lines_covered,
+                    gate.report.lines_valid,
+                    format_pct_x100(gate.report.branch_rate_pct_x100),
+                    gate.report.branches_covered,
+                    gate.report.branches_valid,
+                    format_pct_x100(gate.report.function_rate_pct_x100),
+                    gate.report.functions_covered,
+                    gate.report.functions_valid,
+                );
+                if annotations != "none" {
+                    let provider = if annotations == "auto" {
+                        let env_map: BTreeMap<String, String> = std::env::vars().collect();
+                        detect_ci_provider(&env_map)
+                    } else {
+                        CiProvider::parse_name(&annotations).unwrap_or(CiProvider::Generic)
+                    };
+                    let rendered = format_coverage_annotations(&gate, provider, Some(&redactor));
+                    if !rendered.is_empty() {
+                        println!("{rendered}");
+                    }
+                } else {
+                    for v in &gate.violations {
+                        println!("  FAIL [{}]: {}", v.code, v.message);
+                    }
+                }
+            }
+
+            if !gate.passed {
+                return Err(format!(
+                    "coverage gate failed with {} violation(s)",
+                    gate.violations.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::ValidateAppicon { path, json }) => {
+            let report = validate_appiconset_dir(&path).map_err(|e| e.to_string())?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "AppIcon validation ({}): {} ({} slot(s), 1024x1024 marketing={}, {} error(s), {} warning(s))",
+                    path.display(),
+                    if report.valid { "VALID" } else { "INVALID" },
+                    report.slots_checked,
+                    report.has_marketing_1024,
+                    report.errors.len(),
+                    report.warnings.len()
+                );
+                for err in &report.errors {
+                    println!("  ERROR [{}]: {}", err.code, err.message);
+                }
+                for warn in &report.warnings {
+                    println!("  WARN  [{}]: {}", warn.code, warn.message);
+                }
+            }
+            if !report.valid {
+                return Err(format!(
+                    "AppIcon validation failed with {} error(s)",
+                    report.errors.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::ValidateEntitlements {
+            entitlements,
+            profile,
+            bundle_id,
+            json,
+        }) => {
+            let ent_bytes = fs::read(&entitlements)
+                .map_err(|e| format!("failed reading {}: {e}", entitlements.display()))?;
+            let prof_bytes = fs::read(&profile)
+                .map_err(|e| format!("failed reading {}: {e}", profile.display()))?;
+            let parsed_profile = parse_mobileprovision(&prof_bytes).map_err(|e| e.to_string())?;
+            let opts = EntitlementsVerifyOptions {
+                expected_bundle_id: bundle_id,
+            };
+            let report = validate_entitlements_against_profile(&ent_bytes, &parsed_profile, &opts)
+                .map_err(|e| e.to_string())?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "Entitlements validation vs '{}' ({:?}): {} ({} key(s), {} error(s), {} warning(s))",
+                    report.profile_name,
+                    report.profile_type,
+                    if report.valid { "VALID" } else { "INVALID" },
+                    report.checked_keys.len(),
+                    report.errors.len(),
+                    report.warnings.len()
+                );
+                for err in &report.errors {
+                    println!("  ERROR [{}]: {}", err.code, err.message);
+                }
+                for warn in &report.warnings {
+                    println!("  WARN  [{}]: {}", warn.code, warn.message);
+                }
+            }
+            if !report.valid {
+                return Err(format!(
+                    "entitlements validation failed with {} error(s)",
+                    report.errors.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::Migrate { fastfile, json }) => {
+            let src = fs::read_to_string(&fastfile)
+                .map_err(|e| format!("failed reading {}: {e}", fastfile.display()))?;
+            let report = analyze_fastfile_migration(&src).map_err(|e| e.to_string())?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+                );
+            } else {
+                print!("{}", format_migration_report(&report));
+            }
+            Ok(())
+        }
+        Some(Command::Init {
+            platform,
+            dir,
+            app_id,
+            team_id,
+            force,
+            dry_run,
+            json,
+        }) => {
+            let init_plat = InitPlatform::parse(&platform).map_err(|e| e.to_string())?;
+            let plan = scaffold_fastlane_project(init_plat, app_id.as_deref(), team_id.as_deref());
+            if !dry_run {
+                write_scaffold_to_dir(&dir, &plan, force).map_err(|e| e.to_string())?;
+            }
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&plan).map_err(|e| e.to_string())?
+                );
+            } else {
+                let verb = if dry_run { "Would create" } else { "Created" };
+                println!(
+                    "{verb} {} fastlane-rs file(s) for {:?} ({}):",
+                    plan.files.len(),
+                    plan.platform,
+                    plan.app_id
+                );
+                for path in plan.files.keys() {
+                    println!("  - {path}");
+                }
             }
             Ok(())
         }
@@ -1774,5 +2168,89 @@ mod tests {
         let va = Cli::try_parse_from(["fastlane-rs", "verify-apk", "app-release.apk", "--json"])
             .expect("parse verify-apk");
         assert!(matches!(va.command, Some(Command::VerifyApk { .. })));
+    }
+
+    #[test]
+    fn cli_parses_pass6_subcommands() {
+        let cov = Cli::try_parse_from([
+            "fastlane-rs",
+            "coverage",
+            "lcov.info",
+            "jacoco.xml",
+            "--min-coverage",
+            "85.5",
+            "--min-file-coverage",
+            "70",
+            "--file-threshold",
+            "src/payments/*=95",
+            "--ignore",
+            "**/Generated/**",
+            "--markdown",
+            "--annotations",
+            "github",
+        ])
+        .expect("parse coverage");
+        assert!(matches!(
+            cov.command,
+            Some(Command::Coverage { markdown: true, .. })
+        ));
+
+        let ai = Cli::try_parse_from([
+            "fastlane-rs",
+            "validate-appicon",
+            "Assets.xcassets/AppIcon.appiconset",
+            "--json",
+        ])
+        .expect("parse validate-appicon");
+        assert!(matches!(
+            ai.command,
+            Some(Command::ValidateAppicon { json: true, .. })
+        ));
+
+        let ent = Cli::try_parse_from([
+            "fastlane-rs",
+            "validate-entitlements",
+            "--entitlements",
+            "App.entitlements",
+            "--profile",
+            "AppStore.mobileprovision",
+            "--bundle-id",
+            "com.example.app",
+            "--json",
+        ])
+        .expect("parse validate-entitlements");
+        assert!(matches!(
+            ent.command,
+            Some(Command::ValidateEntitlements { json: true, .. })
+        ));
+
+        let mig = Cli::try_parse_from(["fastlane-rs", "migrate", "fastlane/Fastfile", "--json"])
+            .expect("parse migrate");
+        assert!(matches!(
+            mig.command,
+            Some(Command::Migrate { json: true, .. })
+        ));
+
+        let init = Cli::try_parse_from([
+            "fastlane-rs",
+            "init",
+            "--platform",
+            "cross",
+            "--app-id",
+            "com.example.app",
+            "--team-id",
+            "TEAM123456",
+            "--dry-run",
+            "--json",
+        ])
+        .expect("parse init");
+        assert!(matches!(
+            init.command,
+            Some(Command::Init {
+                dry_run: true,
+                json: true,
+                ..
+            })
+        ));
     }
 }

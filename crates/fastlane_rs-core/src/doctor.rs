@@ -7,6 +7,9 @@ use crate::ci_helpers::{
 use crate::deliver_preflight::{preflight_android_dir, preflight_ios_dir};
 use crate::export_options::{parse_export_options_plist_file, ExportOptionsSeverity};
 use crate::gradle::parse_gradle_config;
+use crate::ios_preflight::{
+    validate_appiconset_dir, validate_entitlements_against_profile, EntitlementsVerifyOptions,
+};
 use crate::match_vault::{parse_mobileprovision, PlistValue};
 use crate::parser::{
     load_fastfile_with_imports, parse_appfile, parse_deliverfile, parse_gymfile, parse_matchfile,
@@ -98,6 +101,8 @@ pub struct DoctorOptions {
     pub gradle: Option<PathBuf>,
     pub cert: Option<PathBuf>,
     pub profile: Option<PathBuf>,
+    pub entitlements: Option<PathBuf>,
+    pub app_icon: Option<PathBuf>,
     pub apk_or_aab: Option<PathBuf>,
     pub ios_metadata: Option<PathBuf>,
     pub ios_screenshots: Option<PathBuf>,
@@ -121,6 +126,8 @@ impl Default for DoctorOptions {
             gradle: None,
             cert: None,
             profile: None,
+            entitlements: None,
+            app_icon: None,
             apk_or_aab: None,
             ios_metadata: None,
             ios_screenshots: None,
@@ -279,6 +286,23 @@ pub fn run_doctor(opts: &DoctorOptions, redactor: Option<&SecretRedactor>) -> Do
         &mut checks,
         &mut diagnostics,
     );
+
+    // 11. iOS AppIcon.appiconset validation (auto-discovered or explicit)
+    let app_icon_dir = opts.app_icon.clone().or_else(|| {
+        discover_existing_dir(
+            root,
+            &[
+                "AppIcon.appiconset",
+                "Assets.xcassets/AppIcon.appiconset",
+                "ios/Assets.xcassets/AppIcon.appiconset",
+                "ios/App/Assets.xcassets/AppIcon.appiconset",
+            ],
+        )
+    });
+    check_app_icon(root, app_icon_dir.as_deref(), &mut checks, &mut diagnostics);
+
+    // 12. iOS .entitlements vs .mobileprovision deep validation
+    check_entitlements(root, opts, &mut checks, &mut diagnostics);
 
     // Enforce global secret redaction on every diagnostic & check summary
     for d in &mut diagnostics {
@@ -1643,6 +1667,263 @@ fn check_android_supply(
                 errors: 1,
                 warnings: 0,
                 summary: "Android supply preflight error".to_string(),
+            });
+        }
+    }
+}
+
+fn check_app_icon(
+    root: &Path,
+    app_icon_dir: Option<&Path>,
+    checks: &mut Vec<DoctorCheckResult>,
+    diagnostics: &mut Vec<DoctorDiagnostic>,
+) {
+    let Some(dir) = app_icon_dir else {
+        checks.push(DoctorCheckResult {
+            name: "app_icon".to_string(),
+            status: DoctorCheckStatus::Skipped,
+            target: None,
+            errors: 0,
+            warnings: 0,
+            summary: "no AppIcon.appiconset found".to_string(),
+        });
+        return;
+    };
+    let target = Some(rel_display(root, dir));
+    match validate_appiconset_dir(dir) {
+        Ok(report) => {
+            let mut errors = 0usize;
+            let mut warnings = 0usize;
+            for err in &report.errors {
+                errors += 1;
+                let file = err
+                    .filename
+                    .as_deref()
+                    .and_then(|f| target.as_deref().map(|t| format!("{t}/{f}")))
+                    .or_else(|| target.clone());
+                diagnostics.push(DoctorDiagnostic {
+                    check: "app_icon".to_string(),
+                    severity: DoctorSeverity::Error,
+                    code: err.code.to_ascii_uppercase(),
+                    file,
+                    line: None,
+                    message: err.message.clone(),
+                });
+            }
+            for warn in &report.warnings {
+                warnings += 1;
+                let file = warn
+                    .filename
+                    .as_deref()
+                    .and_then(|f| target.as_deref().map(|t| format!("{t}/{f}")))
+                    .or_else(|| target.clone());
+                diagnostics.push(DoctorDiagnostic {
+                    check: "app_icon".to_string(),
+                    severity: DoctorSeverity::Warning,
+                    code: warn.code.to_ascii_uppercase(),
+                    file,
+                    line: None,
+                    message: warn.message.clone(),
+                });
+            }
+            checks.push(DoctorCheckResult {
+                name: "app_icon".to_string(),
+                status: status_from_counts(errors, warnings),
+                target,
+                errors,
+                warnings,
+                summary: format!(
+                    "{} slot(s) checked, 1024x1024 marketing icon: {}",
+                    report.slots_checked,
+                    if report.has_marketing_1024 {
+                        "ok"
+                    } else {
+                        "missing"
+                    }
+                ),
+            });
+        }
+        Err(err) => {
+            diagnostics.push(DoctorDiagnostic {
+                check: "app_icon".to_string(),
+                severity: DoctorSeverity::Error,
+                code: "APPICON_PARSE_ERROR".to_string(),
+                file: target.clone(),
+                line: None,
+                message: format!("failed validating AppIcon.appiconset: {err}"),
+            });
+            checks.push(DoctorCheckResult {
+                name: "app_icon".to_string(),
+                status: DoctorCheckStatus::Failed,
+                target,
+                errors: 1,
+                warnings: 0,
+                summary: "AppIcon.appiconset parse error".to_string(),
+            });
+        }
+    }
+}
+
+fn check_entitlements(
+    root: &Path,
+    opts: &DoctorOptions,
+    checks: &mut Vec<DoctorCheckResult>,
+    diagnostics: &mut Vec<DoctorDiagnostic>,
+) {
+    let ent_path = opts.entitlements.clone().or_else(|| {
+        discover_first_existing(
+            root,
+            &[
+                "App.entitlements",
+                "ios/App.entitlements",
+                "ios/App/App.entitlements",
+            ],
+        )
+    });
+    let (Some(ent_path), Some(profile_path)) = (ent_path, opts.profile.as_deref()) else {
+        checks.push(DoctorCheckResult {
+            name: "entitlements".to_string(),
+            status: DoctorCheckStatus::Skipped,
+            target: None,
+            errors: 0,
+            warnings: 0,
+            summary: "no .entitlements + .mobileprovision pair supplied".to_string(),
+        });
+        return;
+    };
+
+    let target = Some(rel_display(root, &ent_path));
+    let ent_bytes = match fs::read(&ent_path) {
+        Ok(b) => b,
+        Err(err) => {
+            diagnostics.push(DoctorDiagnostic {
+                check: "entitlements".to_string(),
+                severity: DoctorSeverity::Error,
+                code: "ENTITLEMENTS_READ_ERROR".to_string(),
+                file: target.clone(),
+                line: None,
+                message: format!("failed reading entitlements file: {err}"),
+            });
+            checks.push(DoctorCheckResult {
+                name: "entitlements".to_string(),
+                status: DoctorCheckStatus::Failed,
+                target,
+                errors: 1,
+                warnings: 0,
+                summary: "entitlements read error".to_string(),
+            });
+            return;
+        }
+    };
+    let prof_bytes = match fs::read(profile_path) {
+        Ok(b) => b,
+        Err(err) => {
+            diagnostics.push(DoctorDiagnostic {
+                check: "entitlements".to_string(),
+                severity: DoctorSeverity::Error,
+                code: "PROFILE_READ_ERROR".to_string(),
+                file: Some(rel_display(root, profile_path)),
+                line: None,
+                message: format!("failed reading provisioning profile: {err}"),
+            });
+            checks.push(DoctorCheckResult {
+                name: "entitlements".to_string(),
+                status: DoctorCheckStatus::Failed,
+                target,
+                errors: 1,
+                warnings: 0,
+                summary: "profile read error".to_string(),
+            });
+            return;
+        }
+    };
+
+    let profile = match parse_mobileprovision(&prof_bytes) {
+        Ok(p) => p,
+        Err(err) => {
+            diagnostics.push(DoctorDiagnostic {
+                check: "entitlements".to_string(),
+                severity: DoctorSeverity::Error,
+                code: "PROFILE_PARSE_ERROR".to_string(),
+                file: Some(rel_display(root, profile_path)),
+                line: None,
+                message: format!("failed parsing provisioning profile: {err}"),
+            });
+            checks.push(DoctorCheckResult {
+                name: "entitlements".to_string(),
+                status: DoctorCheckStatus::Failed,
+                target,
+                errors: 1,
+                warnings: 0,
+                summary: "profile parse error".to_string(),
+            });
+            return;
+        }
+    };
+
+    let verify_opts = EntitlementsVerifyOptions {
+        expected_bundle_id: opts.bundle_id.clone(),
+    };
+    match validate_entitlements_against_profile(&ent_bytes, &profile, &verify_opts) {
+        Ok(report) => {
+            let mut errors = 0usize;
+            let mut warnings = 0usize;
+            for err in &report.errors {
+                errors += 1;
+                let code = err
+                    .itms_code
+                    .as_deref()
+                    .map(|c| c.replace('-', "_"))
+                    .unwrap_or_else(|| err.code.to_ascii_uppercase());
+                diagnostics.push(DoctorDiagnostic {
+                    check: "entitlements".to_string(),
+                    severity: DoctorSeverity::Error,
+                    code,
+                    file: target.clone(),
+                    line: None,
+                    message: err.message.clone(),
+                });
+            }
+            for warn in &report.warnings {
+                warnings += 1;
+                diagnostics.push(DoctorDiagnostic {
+                    check: "entitlements".to_string(),
+                    severity: DoctorSeverity::Warning,
+                    code: warn.code.to_ascii_uppercase(),
+                    file: target.clone(),
+                    line: None,
+                    message: warn.message.clone(),
+                });
+            }
+            checks.push(DoctorCheckResult {
+                name: "entitlements".to_string(),
+                status: status_from_counts(errors, warnings),
+                target,
+                errors,
+                warnings,
+                summary: format!(
+                    "{} entitlement key(s) checked against profile '{}'",
+                    report.checked_keys.len(),
+                    report.profile_name
+                ),
+            });
+        }
+        Err(err) => {
+            diagnostics.push(DoctorDiagnostic {
+                check: "entitlements".to_string(),
+                severity: DoctorSeverity::Error,
+                code: "ENTITLEMENTS_PARSE_ERROR".to_string(),
+                file: target.clone(),
+                line: None,
+                message: format!("failed parsing .entitlements plist: {err}"),
+            });
+            checks.push(DoctorCheckResult {
+                name: "entitlements".to_string(),
+                status: DoctorCheckStatus::Failed,
+                target,
+                errors: 1,
+                warnings: 0,
+                summary: "entitlements parse error".to_string(),
             });
         }
     }

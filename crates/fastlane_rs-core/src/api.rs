@@ -1343,6 +1343,289 @@ pub struct PlayStagedRolloutUpdateParams {
     pub release_notes: BTreeMap<String, String>,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum PlayRolloutAction {
+    Halt,
+    Resume,
+    Complete,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PlayRolloutControlParams {
+    pub package_name: String,
+    pub track: String,
+    #[serde(default)]
+    pub release_name: Option<String>,
+    /// Optional target `userFraction` when resuming a halted rollout (if omitted, preserves halted fraction).
+    #[serde(default)]
+    pub resume_user_fraction: Option<String>,
+    #[serde(default)]
+    pub release_notes: BTreeMap<String, String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PlayRolloutControlResult {
+    pub edit_id: String,
+    pub track: String,
+    pub action: PlayRolloutAction,
+    pub previous_status: String,
+    pub final_status: String,
+    pub version_codes: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub user_fraction: Option<String>,
+    pub committed: bool,
+    pub conflict_retries: usize,
+    pub http_retries: usize,
+    pub responses: Vec<HttpResponse>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PlayMoney {
+    pub currency: String,
+    #[serde(rename = "priceMicros")]
+    pub price_micros: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PlayInAppProductListing {
+    pub title: String,
+    pub description: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub benefits: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PlayInAppProduct {
+    pub sku: String,
+    #[serde(rename = "packageName")]
+    pub package_name: String,
+    #[serde(rename = "purchaseType")]
+    pub purchase_type: String,
+    pub status: String,
+    #[serde(rename = "defaultLanguage")]
+    pub default_language: String,
+    #[serde(rename = "defaultPrice")]
+    pub default_price: PlayMoney,
+    #[serde(default)]
+    pub prices: BTreeMap<String, PlayMoney>,
+    #[serde(default)]
+    pub listings: BTreeMap<String, PlayInAppProductListing>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PlayInAppProductIssue {
+    pub sku: String,
+    pub field: String,
+    pub code: String,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PlayInAppProductValidationReport {
+    pub valid: bool,
+    pub product_count: usize,
+    pub errors: Vec<PlayInAppProductIssue>,
+    pub warnings: Vec<PlayInAppProductIssue>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct PlayInAppProductsSyncResult {
+    pub package_name: String,
+    pub created_skus: Vec<String>,
+    pub updated_skus: Vec<String>,
+    pub unchanged_skus: Vec<String>,
+    pub total_synced: usize,
+    pub http_retries: usize,
+    pub responses: Vec<HttpResponse>,
+}
+
+pub const PLAY_IAP_MAX_SKU_LEN: usize = 40;
+pub const PLAY_IAP_MAX_TITLE_CHARS: usize = 55;
+pub const PLAY_IAP_MAX_DESCRIPTION_CHARS: usize = 80;
+
+/// Offline validation for a batch of Google Play `inappproducts` definitions before syncing.
+pub fn validate_play_inapp_products(
+    products: &[PlayInAppProduct],
+) -> PlayInAppProductValidationReport {
+    let mut errors = Vec::new();
+    let mut warnings = Vec::new();
+    let mut seen_skus = BTreeSet::new();
+
+    for p in products {
+        // 1. SKU syntax & uniqueness
+        if p.sku.is_empty() || p.sku.len() > PLAY_IAP_MAX_SKU_LEN || !is_valid_play_sku(&p.sku) {
+            errors.push(PlayInAppProductIssue {
+                sku: p.sku.clone(),
+                field: "sku".to_string(),
+                code: "iap_invalid_sku".to_string(),
+                message: format!(
+                    "SKU '{}' must start with [a-z0-9], use only [a-z0-9_.], and be <= {} chars",
+                    p.sku, PLAY_IAP_MAX_SKU_LEN
+                ),
+            });
+        } else if !seen_skus.insert(p.sku.clone()) {
+            errors.push(PlayInAppProductIssue {
+                sku: p.sku.clone(),
+                field: "sku".to_string(),
+                code: "iap_duplicate_sku".to_string(),
+                message: format!("duplicate SKU '{}' in batch", p.sku),
+            });
+        }
+
+        // 2. purchaseType & status
+        if p.purchase_type != "managedUser" && p.purchase_type != "subscription" {
+            errors.push(PlayInAppProductIssue {
+                sku: p.sku.clone(),
+                field: "purchaseType".to_string(),
+                code: "iap_invalid_purchase_type".to_string(),
+                message: format!(
+                    "SKU '{}' has unsupported purchaseType '{}' (expected 'managedUser' or 'subscription')",
+                    p.sku, p.purchase_type
+                ),
+            });
+        }
+        if p.status != "active" && p.status != "inactive" {
+            errors.push(PlayInAppProductIssue {
+                sku: p.sku.clone(),
+                field: "status".to_string(),
+                code: "iap_invalid_status".to_string(),
+                message: format!(
+                    "SKU '{}' has unsupported status '{}' (expected 'active' or 'inactive')",
+                    p.sku, p.status
+                ),
+            });
+        }
+
+        // 3. Default price & per-region prices
+        validate_play_money(&p.sku, "defaultPrice", &p.default_price, &mut errors);
+        for (region, money) in &p.prices {
+            if region.len() != 2 || !region.bytes().all(|b| b.is_ascii_uppercase()) {
+                errors.push(PlayInAppProductIssue {
+                    sku: p.sku.clone(),
+                    field: format!("prices.{region}"),
+                    code: "iap_invalid_region_code".to_string(),
+                    message: format!(
+                        "SKU '{}' has invalid ISO-3166 region code '{region}' (expected 2 uppercase letters)",
+                        p.sku
+                    ),
+                });
+            }
+            validate_play_money(&p.sku, &format!("prices.{region}"), money, &mut errors);
+        }
+
+        // 4. Listings & defaultLanguage
+        if p.default_language.trim().is_empty() {
+            errors.push(PlayInAppProductIssue {
+                sku: p.sku.clone(),
+                field: "defaultLanguage".to_string(),
+                code: "iap_missing_default_language".to_string(),
+                message: format!("SKU '{}' is missing defaultLanguage", p.sku),
+            });
+        } else if !p.listings.contains_key(&p.default_language) {
+            errors.push(PlayInAppProductIssue {
+                sku: p.sku.clone(),
+                field: "listings".to_string(),
+                code: "iap_missing_default_listing".to_string(),
+                message: format!(
+                    "SKU '{}' listings missing entry for defaultLanguage '{}'",
+                    p.sku, p.default_language
+                ),
+            });
+        }
+
+        for (locale, listing) in &p.listings {
+            let title_len = listing.title.chars().count();
+            if title_len == 0 || title_len > PLAY_IAP_MAX_TITLE_CHARS {
+                errors.push(PlayInAppProductIssue {
+                    sku: p.sku.clone(),
+                    field: format!("listings.{locale}.title"),
+                    code: "iap_title_limit_violation".to_string(),
+                    message: format!(
+                        "SKU '{}' [{locale}] title length {} must be in 1..={}",
+                        p.sku, title_len, PLAY_IAP_MAX_TITLE_CHARS
+                    ),
+                });
+            }
+            let desc_len = listing.description.chars().count();
+            if desc_len == 0 || desc_len > PLAY_IAP_MAX_DESCRIPTION_CHARS {
+                errors.push(PlayInAppProductIssue {
+                    sku: p.sku.clone(),
+                    field: format!("listings.{locale}.description"),
+                    code: "iap_description_limit_violation".to_string(),
+                    message: format!(
+                        "SKU '{}' [{locale}] description length {} must be in 1..={}",
+                        p.sku, desc_len, PLAY_IAP_MAX_DESCRIPTION_CHARS
+                    ),
+                });
+            }
+        }
+
+        if p.prices.is_empty() {
+            warnings.push(PlayInAppProductIssue {
+                sku: p.sku.clone(),
+                field: "prices".to_string(),
+                code: "iap_no_region_prices".to_string(),
+                message: format!(
+                    "SKU '{}' has no regional price overrides; Google Play will auto-convert defaultPrice",
+                    p.sku
+                ),
+            });
+        }
+    }
+
+    PlayInAppProductValidationReport {
+        valid: errors.is_empty(),
+        product_count: products.len(),
+        errors,
+        warnings,
+    }
+}
+
+fn is_valid_play_sku(sku: &str) -> bool {
+    let mut bytes = sku.bytes();
+    let Some(first) = bytes.next() else {
+        return false;
+    };
+    if !(first.is_ascii_lowercase() || first.is_ascii_digit()) {
+        return false;
+    }
+    bytes.all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'.')
+}
+
+fn validate_play_money(
+    sku: &str,
+    field: &str,
+    money: &PlayMoney,
+    errors: &mut Vec<PlayInAppProductIssue>,
+) {
+    if money.currency.len() != 3 || !money.currency.bytes().all(|b| b.is_ascii_uppercase()) {
+        errors.push(PlayInAppProductIssue {
+            sku: sku.to_string(),
+            field: format!("{field}.currency"),
+            code: "iap_invalid_currency".to_string(),
+            message: format!(
+                "SKU '{sku}' {field} currency '{}' must be a 3-letter uppercase ISO-4217 code",
+                money.currency
+            ),
+        });
+    }
+    match money.price_micros.parse::<u64>() {
+        Ok(v) if v > 0 => {}
+        _ => {
+            errors.push(PlayInAppProductIssue {
+                sku: sku.to_string(),
+                field: format!("{field}.priceMicros"),
+                code: "iap_invalid_price_micros".to_string(),
+                message: format!(
+                    "SKU '{sku}' {field} priceMicros '{}' must be a positive integer",
+                    money.price_micros
+                ),
+            });
+        }
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct PlayUploadParams {
     pub package_name: String,
@@ -2093,11 +2376,396 @@ impl GooglePlayClient {
             release_notes: params.release_notes.clone(),
         })
     }
+
+    /// Halt an `inProgress` staged rollout on `track` while preserving its `userFraction` & `versionCodes`.
+    pub fn halt_rollout(
+        &self,
+        params: &PlayRolloutControlParams,
+    ) -> Result<PlayRolloutControlResult, FastlaneError> {
+        self.control_rollout(PlayRolloutAction::Halt, params)
+    }
+
+    /// Resume a `halted` staged rollout on `track` (optionally raising `resume_user_fraction`).
+    pub fn resume_rollout(
+        &self,
+        params: &PlayRolloutControlParams,
+    ) -> Result<PlayRolloutControlResult, FastlaneError> {
+        self.control_rollout(PlayRolloutAction::Resume, params)
+    }
+
+    /// Complete an `inProgress` or `halted` staged rollout to 100% (`status = "completed"`).
+    pub fn complete_rollout(
+        &self,
+        params: &PlayRolloutControlParams,
+    ) -> Result<PlayRolloutControlResult, FastlaneError> {
+        self.control_rollout(PlayRolloutAction::Complete, params)
+    }
+
+    /// Execute a staged rollout lifecycle transition (`halt`, `resume`, or `complete`)
+    /// with strict state-transition validation, `429 Retry-After` backoff, and `409` edit-conflict recovery.
+    pub fn control_rollout(
+        &self,
+        action: PlayRolloutAction,
+        params: &PlayRolloutControlParams,
+    ) -> Result<PlayRolloutControlResult, FastlaneError> {
+        let mut responses = Vec::new();
+        let mut http_retries = 0usize;
+        let mut conflict_retries = 0usize;
+
+        loop {
+            // 1. Open fresh edit
+            let (edit_resp, r) =
+                self.send_with_retry(&self.create_edit_request(&params.package_name))?;
+            http_retries += r;
+            ensure_http_2xx("edits.insert", &edit_resp)?;
+            let edit_json: serde_json::Value = serde_json::from_str(&edit_resp.body)?;
+            let edit_id = edit_json
+                .get("id")
+                .and_then(serde_json::Value::as_str)
+                .ok_or_else(|| FastlaneError::ApiError {
+                    message: "edits.insert response missing id".to_string(),
+                })?
+                .to_string();
+            responses.push(edit_resp);
+
+            // 2. Inspect current release on track
+            let (get_resp, r) = self.send_with_retry(&self.get_track_request(
+                &params.package_name,
+                &edit_id,
+                &params.track,
+            ))?;
+            http_retries += r;
+            ensure_http_2xx("tracks.get", &get_resp)?;
+            let track_json: serde_json::Value = serde_json::from_str(&get_resp.body)?;
+            responses.push(get_resp);
+
+            let current_release =
+                track_json
+                    .pointer("/releases/0")
+                    .ok_or_else(|| FastlaneError::ApiError {
+                        message: format!("track '{}' has no active release", params.track),
+                    })?;
+
+            let previous_status = current_release
+                .get("status")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("")
+                .to_string();
+            let existing_name = current_release
+                .get("name")
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("release")
+                .to_string();
+            let existing_frac = current_release
+                .get("userFraction")
+                .and_then(serde_json::Value::as_f64);
+            let existing_prio = current_release
+                .get("inAppUpdatePriority")
+                .and_then(serde_json::Value::as_u64)
+                .map(|p| p as u8);
+
+            let mut version_codes = Vec::new();
+            if let Some(vcs) = current_release
+                .get("versionCodes")
+                .and_then(serde_json::Value::as_array)
+            {
+                for vc in vcs {
+                    if let Some(s) = vc.as_str() {
+                        version_codes.push(s.to_string());
+                    } else if let Some(n) = vc.as_i64() {
+                        version_codes.push(n.to_string());
+                    }
+                }
+            }
+            if version_codes.is_empty() {
+                return Err(FastlaneError::ApiError {
+                    message: format!("track '{}' release has no versionCodes", params.track),
+                });
+            }
+
+            let (final_status, final_fraction): (String, Option<String>) = match action {
+                PlayRolloutAction::Halt => {
+                    if previous_status != "inProgress" {
+                        return Err(FastlaneError::ApiError {
+                            message: format!(
+                                "cannot halt track '{}' release with status '{}' (must be 'inProgress')",
+                                params.track, previous_status
+                            ),
+                        });
+                    }
+                    let frac = existing_frac.ok_or_else(|| FastlaneError::ApiError {
+                        message: format!(
+                            "inProgress release on track '{}' is missing userFraction",
+                            params.track
+                        ),
+                    })?;
+                    ("halted".to_string(), Some(format_fraction_compact(frac)))
+                }
+                PlayRolloutAction::Resume => {
+                    if previous_status != "halted" {
+                        return Err(FastlaneError::ApiError {
+                            message: format!(
+                                "cannot resume track '{}' release with status '{}' (must be 'halted')",
+                                params.track, previous_status
+                            ),
+                        });
+                    }
+                    let target_frac_str = match &params.resume_user_fraction {
+                        Some(raw) => {
+                            let parsed =
+                                raw.parse::<f64>().map_err(|_| FastlaneError::ApiError {
+                                    message: format!("invalid resume_user_fraction '{raw}'"),
+                                })?;
+                            if !(parsed > 0.0 && parsed < 1.0) {
+                                return Err(FastlaneError::ApiError {
+                                    message: format!(
+                                        "resume_user_fraction must be in (0.0, 1.0), got {parsed}; use complete_rollout for 100%"
+                                    ),
+                                });
+                            }
+                            if let Some(prev_f) = existing_frac {
+                                if parsed + f64::EPSILON < prev_f {
+                                    return Err(FastlaneError::ApiError {
+                                        message: format!(
+                                            "resume_user_fraction {parsed} cannot be lower than halted fraction {prev_f}"
+                                        ),
+                                    });
+                                }
+                            }
+                            raw.clone()
+                        }
+                        None => {
+                            let prev_f = existing_frac.ok_or_else(|| FastlaneError::ApiError {
+                                message: format!(
+                                    "halted release on track '{}' is missing userFraction and no resume_user_fraction provided",
+                                    params.track
+                                ),
+                            })?;
+                            format_fraction_compact(prev_f)
+                        }
+                    };
+                    ("inProgress".to_string(), Some(target_frac_str))
+                }
+                PlayRolloutAction::Complete => {
+                    if previous_status != "inProgress" && previous_status != "halted" {
+                        return Err(FastlaneError::ApiError {
+                            message: format!(
+                                "cannot complete track '{}' release with status '{}' (must be 'inProgress' or 'halted')",
+                                params.track, previous_status
+                            ),
+                        });
+                    }
+                    ("completed".to_string(), None)
+                }
+            };
+
+            let release = PlayTrackRelease {
+                name: params.release_name.clone().unwrap_or(existing_name),
+                status: final_status.clone(),
+                version_codes: version_codes.clone(),
+                release_notes: params.release_notes.clone(),
+                rollout_fraction: final_fraction.clone(),
+                in_app_update_priority: existing_prio,
+            };
+
+            // 3. Update track
+            let (track_resp, r) = self.send_with_retry(&self.update_track_request(
+                &params.package_name,
+                &edit_id,
+                &params.track,
+                &release,
+            ))?;
+            http_retries += r;
+            if track_resp.status_code == 409 && conflict_retries < self.retry_policy.max_retries {
+                responses.push(track_resp);
+                conflict_retries += 1;
+                continue;
+            }
+            ensure_http_2xx("tracks.update", &track_resp)?;
+            responses.push(track_resp);
+
+            // 4. Commit edit
+            let (commit_resp, r) =
+                self.send_with_retry(&self.commit_edit_request(&params.package_name, &edit_id))?;
+            http_retries += r;
+            if commit_resp.status_code == 409 && conflict_retries < self.retry_policy.max_retries {
+                responses.push(commit_resp);
+                conflict_retries += 1;
+                continue;
+            }
+            ensure_http_2xx("edits.commit", &commit_resp)?;
+            responses.push(commit_resp);
+
+            return Ok(PlayRolloutControlResult {
+                edit_id,
+                track: params.track.clone(),
+                action,
+                previous_status,
+                final_status,
+                version_codes,
+                user_fraction: final_fraction,
+                committed: true,
+                conflict_retries,
+                http_retries,
+                responses,
+            });
+        }
+    }
+
+    pub fn list_inapp_products_request(&self, package_name: &str) -> HttpRequest {
+        HttpRequest {
+            method: "GET".to_string(),
+            path: format!("/androidpublisher/v3/applications/{package_name}/inappproducts"),
+            headers: self.default_headers(),
+            body: String::new(),
+        }
+    }
+
+    pub fn create_inapp_product_request(
+        &self,
+        package_name: &str,
+        product: &PlayInAppProduct,
+    ) -> Result<HttpRequest, FastlaneError> {
+        let body = serde_json::to_string(product)?;
+        Ok(HttpRequest {
+            method: "POST".to_string(),
+            path: format!("/androidpublisher/v3/applications/{package_name}/inappproducts"),
+            headers: self.default_headers(),
+            body,
+        })
+    }
+
+    pub fn update_inapp_product_request(
+        &self,
+        package_name: &str,
+        product: &PlayInAppProduct,
+    ) -> Result<HttpRequest, FastlaneError> {
+        let body = serde_json::to_string(product)?;
+        Ok(HttpRequest {
+            method: "PUT".to_string(),
+            path: format!(
+                "/androidpublisher/v3/applications/{package_name}/inappproducts/{}",
+                product.sku
+            ),
+            headers: self.default_headers(),
+            body,
+        })
+    }
+
+    /// Validate and batch-sync Google Play `inappproducts` idempotently:
+    /// 1. Validates every SKU offline via `validate_play_inapp_products`.
+    /// 2. Fetches existing catalog via `GET .../inappproducts`.
+    /// 3. Creates missing SKUs (`POST`), updates changed SKUs (`PUT`), and skips identical SKUs.
+    pub fn sync_inapp_products(
+        &self,
+        package_name: &str,
+        products: &[PlayInAppProduct],
+    ) -> Result<PlayInAppProductsSyncResult, FastlaneError> {
+        let validation = validate_play_inapp_products(products);
+        if !validation.valid {
+            let summary: Vec<String> = validation
+                .errors
+                .iter()
+                .map(|e| format!("{}: {}", e.code, e.message))
+                .collect();
+            return Err(FastlaneError::ApiError {
+                message: format!(
+                    "inappproducts validation failed ({} error(s)): {}",
+                    validation.errors.len(),
+                    summary.join("; ")
+                ),
+            });
+        }
+
+        for p in products {
+            if p.package_name != package_name {
+                return Err(FastlaneError::ApiError {
+                    message: format!(
+                        "SKU '{}' packageName '{}' does not match target package '{}'",
+                        p.sku, p.package_name, package_name
+                    ),
+                });
+            }
+        }
+
+        let mut responses = Vec::new();
+        let mut http_retries = 0usize;
+
+        let (list_resp, r) =
+            self.send_with_retry(&self.list_inapp_products_request(package_name))?;
+        http_retries += r;
+        ensure_http_2xx("inappproducts.list", &list_resp)?;
+        let list_json: serde_json::Value = serde_json::from_str(&list_resp.body)?;
+        responses.push(list_resp);
+
+        let mut existing_by_sku: BTreeMap<String, serde_json::Value> = BTreeMap::new();
+        if let Some(arr) = list_json
+            .get("inappproduct")
+            .and_then(serde_json::Value::as_array)
+        {
+            for item in arr {
+                if let Some(sku) = item.get("sku").and_then(serde_json::Value::as_str) {
+                    existing_by_sku.insert(sku.to_string(), item.clone());
+                }
+            }
+        }
+
+        // Deterministic SKU order
+        let mut ordered: Vec<&PlayInAppProduct> = products.iter().collect();
+        ordered.sort_by(|a, b| a.sku.cmp(&b.sku));
+
+        let mut created_skus = Vec::new();
+        let mut updated_skus = Vec::new();
+        let mut unchanged_skus = Vec::new();
+
+        for product in ordered {
+            let desired_val = serde_json::to_value(product)?;
+            if let Some(existing_val) = existing_by_sku.get(&product.sku) {
+                if existing_val == &desired_val {
+                    unchanged_skus.push(product.sku.clone());
+                    continue;
+                }
+                let req = self.update_inapp_product_request(package_name, product)?;
+                let (upd_resp, r) = self.send_with_retry(&req)?;
+                http_retries += r;
+                ensure_http_2xx("inappproducts.update", &upd_resp)?;
+                responses.push(upd_resp);
+                updated_skus.push(product.sku.clone());
+            } else {
+                let req = self.create_inapp_product_request(package_name, product)?;
+                let (crt_resp, r) = self.send_with_retry(&req)?;
+                http_retries += r;
+                ensure_http_2xx("inappproducts.insert", &crt_resp)?;
+                responses.push(crt_resp);
+                created_skus.push(product.sku.clone());
+            }
+        }
+
+        let total_synced = created_skus.len() + updated_skus.len();
+        Ok(PlayInAppProductsSyncResult {
+            package_name: package_name.to_string(),
+            created_skus,
+            updated_skus,
+            unchanged_skus,
+            total_synced,
+            http_retries,
+            responses,
+        })
+    }
+}
+
+fn format_fraction_compact(f: f64) -> String {
+    let raw = format!("{f:.6}");
+    let trimmed = raw.trim_end_matches('0').trim_end_matches('.');
+    trimmed.to_string()
 }
 
 fn normalize_rollout_status(status: &str, fraction: Option<&str>) -> (String, Option<String>) {
-    if status == "draft" || status == "halted" || status == "completed" {
+    if status == "draft" || status == "completed" {
         return (status.to_string(), None);
+    }
+    if status == "halted" {
+        return (status.to_string(), fraction.map(String::from));
     }
     if let Some(f_str) = fraction {
         if let Ok(f) = f_str.parse::<f64>() {
@@ -2757,6 +3425,7 @@ pub struct GplayMockConfig {
     pub expected_rsa_public_key_pem: Option<String>,
     pub starting_version_code: i64,
     pub seeded_tracks: BTreeMap<String, serde_json::Value>,
+    pub seeded_inapp_products: BTreeMap<String, serde_json::Value>,
     pub transient_faults: Vec<TransientFault>,
 }
 
@@ -2773,6 +3442,7 @@ struct GplayMockState {
     issued_tokens: BTreeSet<String>,
     edits: BTreeMap<String, GplayEditState>,
     committed_tracks: BTreeMap<String, serde_json::Value>,
+    inapp_products: BTreeMap<String, serde_json::Value>,
     known_versions: BTreeSet<i64>,
     faults: Vec<TransientFault>,
     next_edit_seq: u64,
@@ -2822,6 +3492,7 @@ pub fn start_stateful_gplay_mock_with_config(
         issued_tokens: BTreeSet::new(),
         edits: BTreeMap::new(),
         committed_tracks: config.seeded_tracks,
+        inapp_products: config.seeded_inapp_products,
         known_versions,
         faults: config.transient_faults,
         next_edit_seq: 1,
@@ -3143,14 +3814,14 @@ pub fn start_stateful_gplay_mock_with_config(
                     }
                 }
                 let status = release.get("status").and_then(serde_json::Value::as_str);
-                if status == Some("inProgress") {
+                if status == Some("inProgress") || status == Some("halted") {
                     let frac = release
                         .get("userFraction")
                         .and_then(serde_json::Value::as_f64);
                     if !matches!(frac, Some(f) if f > 0.0 && f < 1.0) {
                         return MockRouteResponse::status_json(
                             400,
-                            json!({ "error": "inProgress rollout requires 0 < userFraction < 1" }),
+                            json!({ "error": format!("{} rollout requires 0 < userFraction < 1", status.unwrap_or("staged")) }),
                         );
                     }
                 }
@@ -3216,6 +3887,72 @@ pub fn start_stateful_gplay_mock_with_config(
                 state.committed_tracks.insert(t.clone(), v.clone());
             }
             return MockRouteResponse::ok_json(json!({ "id": edit_id }));
+        }
+
+        // 5. GET /androidpublisher/v3/applications/{pkg}/inappproducts
+        if rec.method == "GET"
+            && rec.path.starts_with("/androidpublisher/v3/applications/")
+            && rec.path.ends_with("/inappproducts")
+        {
+            let items: Vec<serde_json::Value> = state.inapp_products.values().cloned().collect();
+            return MockRouteResponse::ok_json(json!({ "inappproduct": items }));
+        }
+
+        // 6. POST /androidpublisher/v3/applications/{pkg}/inappproducts
+        if rec.method == "POST"
+            && rec.path.starts_with("/androidpublisher/v3/applications/")
+            && rec.path.ends_with("/inappproducts")
+        {
+            let Some(body) = rec.json_body.as_ref() else {
+                return MockRouteResponse::status_json(
+                    400,
+                    json!({ "error": "missing JSON body" }),
+                );
+            };
+            let Some(sku) = body.get("sku").and_then(serde_json::Value::as_str) else {
+                return MockRouteResponse::status_json(400, json!({ "error": "missing sku" }));
+            };
+            if state.inapp_products.contains_key(sku) {
+                return MockRouteResponse::status_json(
+                    409,
+                    json!({ "error": format!("inappproduct '{sku}' already exists") }),
+                );
+            }
+            state.inapp_products.insert(sku.to_string(), body.clone());
+            return MockRouteResponse::ok_json(body.clone());
+        }
+
+        // 7. PUT /androidpublisher/v3/applications/{pkg}/inappproducts/{sku}
+        if rec.method == "PUT"
+            && rec.path.starts_with("/androidpublisher/v3/applications/")
+            && rec.path.contains("/inappproducts/")
+        {
+            let rest = rec
+                .path
+                .strip_prefix("/androidpublisher/v3/applications/")
+                .unwrap_or("");
+            let parts: Vec<&str> = rest.split('/').collect();
+            if parts.len() != 3 || parts.get(1).copied() != Some("inappproducts") {
+                return MockRouteResponse::status_json(
+                    400,
+                    json!({ "error": "invalid inappproduct update path" }),
+                );
+            }
+            let sku = parts.get(2).copied().unwrap_or("");
+            if !state.inapp_products.contains_key(sku) {
+                return MockRouteResponse::status_json(
+                    404,
+                    json!({ "error": format!("inappproduct '{sku}' not found") }),
+                );
+            }
+            let Some(body) = rec.json_body.as_ref() else {
+                return MockRouteResponse::status_json(
+                    400,
+                    json!({ "error": "missing JSON body" }),
+                );
+            };
+            state.inapp_products.insert(sku.to_string(), body.clone());
+            return MockRouteResponse::ok_json(body.clone());
         }
 
         MockRouteResponse::status_json(

@@ -9,6 +9,7 @@ pub mod bplist;
 pub mod build_cmd;
 pub mod build_log;
 pub mod ci_helpers;
+pub mod coverage;
 pub mod crypto;
 pub mod deliver_preflight;
 pub mod doctor;
@@ -18,9 +19,11 @@ pub mod error;
 pub mod export_options;
 pub mod gradle;
 pub mod http;
+pub mod ios_preflight;
 pub mod lexer;
 pub mod match_vault;
 pub mod metadata;
+pub mod migrate;
 pub mod parser;
 pub mod pbxproj;
 pub mod plist;
@@ -31,16 +34,21 @@ pub mod zip;
 
 pub use api::{
     decode_jwt, start_stateful_asc_mock, start_stateful_asc_mock_with_config,
-    start_stateful_gplay_mock, start_stateful_gplay_mock_with_config, verify_es256_jwt,
-    verify_rs256_jwt, AppStoreConnectClaims, AppStoreConnectClient, AppStoreConnectJwtConfig,
-    AscMockConfig, AscMockSeedBuild, ChunkedTestFlightResult, ChunkedTestFlightUploadParams,
-    DecodedJwt, DeobfuscationFileType, FullTestFlightReleaseParams, FullTestFlightReleaseResult,
-    GooglePlayClient, GooglePlayServiceAccountJwt, GoogleServiceAccountJson, GplayMockConfig,
-    JwtHeader, OAuthTokenResponse, PlayBinaryReleaseParams, PlayBinaryReleaseResult,
-    PlayBinaryReleaseWithMappingParams, PlayBinaryReleaseWithMappingResult,
-    PlayDeobfuscationUploadParams, PlayDeobfuscationUploadResult, PlayPromoteTrackParams,
-    PlayPromoteTrackResult, PlayStagedRolloutUpdateParams, PlayTrackRelease, PlayUploadParams,
-    PlayWorkflowResult, TestFlightUploadParams, TestFlightWorkflowResult, TransientFault,
+    start_stateful_gplay_mock, start_stateful_gplay_mock_with_config, validate_play_inapp_products,
+    verify_es256_jwt, verify_rs256_jwt, AppStoreConnectClaims, AppStoreConnectClient,
+    AppStoreConnectJwtConfig, AscMockConfig, AscMockSeedBuild, ChunkedTestFlightResult,
+    ChunkedTestFlightUploadParams, DecodedJwt, DeobfuscationFileType, FullTestFlightReleaseParams,
+    FullTestFlightReleaseResult, GooglePlayClient, GooglePlayServiceAccountJwt,
+    GoogleServiceAccountJson, GplayMockConfig, JwtHeader, OAuthTokenResponse,
+    PlayBinaryReleaseParams, PlayBinaryReleaseResult, PlayBinaryReleaseWithMappingParams,
+    PlayBinaryReleaseWithMappingResult, PlayDeobfuscationUploadParams,
+    PlayDeobfuscationUploadResult, PlayInAppProduct, PlayInAppProductIssue,
+    PlayInAppProductListing, PlayInAppProductValidationReport, PlayInAppProductsSyncResult,
+    PlayMoney, PlayPromoteTrackParams, PlayPromoteTrackResult, PlayRolloutAction,
+    PlayRolloutControlParams, PlayRolloutControlResult, PlayStagedRolloutUpdateParams,
+    PlayTrackRelease, PlayUploadParams, PlayWorkflowResult, TestFlightUploadParams,
+    TestFlightWorkflowResult, TransientFault, PLAY_IAP_MAX_DESCRIPTION_CHARS, PLAY_IAP_MAX_SKU_LEN,
+    PLAY_IAP_MAX_TITLE_CHARS,
 };
 pub use apk_signature::{
     build_jar_manifest_and_sf, parse_jar_manifest, verify_apk_manifest_bytes,
@@ -80,6 +88,14 @@ pub use ci_helpers::{
     is_ci_env, parse_git_log_records, send_slack_notification, AnnotationSeverity,
     ChangelogOptions, CiAnnotation, CiProvider, GitCommit, MergeCommitFiltering,
     SlackNotificationParams,
+};
+pub use coverage::{
+    coverage_gate_to_annotations, detect_coverage_format, evaluate_coverage_gate,
+    format_coverage_annotations, format_coverage_gitlab_code_quality, format_coverage_markdown,
+    format_pct_x100, glob_matches, merge_coverage_reports, parse_cobertura_coverage,
+    parse_coverage_auto, parse_coverage_pct_x100, parse_coverage_with_format, parse_jacoco_xml,
+    parse_lcov, CoverageFormat, CoverageGateOptions, CoverageGateReport, CoverageReport,
+    CoverageViolation, FileCoverage,
 };
 pub use crypto::{
     base64_decode, base64_encode, base64_encode_wrapped, base64url_decode, base64url_encode,
@@ -124,6 +140,12 @@ pub use http::{
     send_http_request_with_retry, split_http_url, HttpRequest, HttpResponse, MockRouteResponse,
     RecordedRequest, RecordingMockServer, RetryOutcome, RetryPolicy,
 };
+pub use ios_preflight::{
+    compute_expected_icon_pixels, parse_entitlements_bytes, validate_appiconset_dir,
+    validate_appiconset_map, validate_entitlements_against_profile, validate_entitlements_map,
+    AppIconIssue, AppIconSlotInspection, AppIconValidationReport, EntitlementIssue,
+    EntitlementsValidationReport, EntitlementsVerifyOptions, IosPreflightSeverity,
+};
 pub use match_vault::{
     decrypt_match_file_auto, decrypt_match_file_with_kdf, decrypt_openssl_base64,
     decrypt_openssl_raw, encrypt_openssl_base64, encrypt_openssl_base64_with_salt,
@@ -140,6 +162,12 @@ pub use metadata::{
     ANDROID_SHORT_DESCRIPTION_MAX_CHARS, ANDROID_TITLE_MAX_CHARS, IOS_DESCRIPTION_MAX_CHARS,
     IOS_KEYWORDS_MAX_CHARS, IOS_NAME_MAX_CHARS, IOS_PROMOTIONAL_TEXT_MAX_CHARS,
     IOS_RELEASE_NOTES_MAX_CHARS, IOS_SUBTITLE_MAX_CHARS,
+};
+pub use migrate::{
+    analyze_fastfile_migration, format_migration_report, scaffold_fastlane_project,
+    write_scaffold_to_dir, ActionMigrationItem, ActionSupportTier, InitPlatform,
+    LaneMigrationSummary, MigrationAnalysisReport, MigrationReadiness, MigrationRecommendation,
+    ScaffoldPlan,
 };
 pub use parser::{
     load_fastfile_with_imports, load_fastlane_config_bundle, parse_appfile, parse_deliverfile,

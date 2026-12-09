@@ -1,0 +1,91 @@
+{
+  "kind": "google_play_inapp_products",
+  "mode": "sync",
+  "package_name": "com.example.android",
+  "seeded_inapp_products": {
+    "pro_lifetime": {
+      "sku": "pro_lifetime",
+      "packageName": "com.example.android",
+      "purchaseType": "managedUser",
+      "status": "active",
+      "defaultLanguage": "en-US",
+      "defaultPrice": { "currency": "USD", "priceMicros": "19990000" },
+      "prices": {
+        "FR": { "currency": "EUR", "priceMicros": "19990000" }
+      },
+      "listings": {
+        "en-US": { "title": "Pro Lifetime", "description": "Unlock all pro features forever." }
+      }
+    },
+    "remove_ads": {
+      "sku": "remove_ads",
+      "packageName": "com.example.android",
+      "purchaseType": "managedUser",
+      "status": "active",
+      "defaultLanguage": "en-US",
+      "defaultPrice": { "currency": "USD", "priceMicros": "2990000" },
+      "prices": {},
+      "listings": {
+        "en-US": { "title": "Remove Ads", "description": "Old description." }
+      }
+    }
+  },
+  "transient_faults": [
+    {
+      "method": "POST",
+      "path_contains": "/inappproducts",
+      "status_code": 429,
+      "retry_after": "0",
+      "remaining": 1
+    }
+  ],
+  "products": [
+    {
+      "sku": "pro_lifetime",
+      "packageName": "com.example.android",
+      "purchaseType": "managedUser",
+      "status": "active",
+      "defaultLanguage": "en-US",
+      "defaultPrice": { "currency": "USD", "priceMicros": "19990000" },
+      "prices": {
+        "FR": { "currency": "EUR", "priceMicros": "19990000" }
+      },
+      "listings": {
+        "en-US": { "title": "Pro Lifetime", "description": "Unlock all pro features forever." }
+      }
+    },
+    {
+      "sku": "remove_ads",
+      "packageName": "com.example.android",
+      "purchaseType": "managedUser",
+      "status": "active",
+      "defaultLanguage": "en-US",
+      "defaultPrice": { "currency": "USD", "priceMicros": "3990000" },
+      "prices": {
+        "FR": { "currency": "EUR", "priceMicros": "3990000" }
+      },
+      "listings": {
+        "en-US": { "title": "Remove Ads", "description": "Enjoy an ad-free experience across all screens." }
+      }
+    },
+    {
+      "sku": "coins_pack_500",
+      "packageName": "com.example.android",
+      "purchaseType": "managedUser",
+      "status": "active",
+      "defaultLanguage": "en-US",
+      "defaultPrice": { "currency": "USD", "priceMicros": "4990000" },
+      "prices": {
+        "US": { "currency": "USD", "priceMicros": "4990000" },
+        "JP": { "currency": "JPY", "priceMicros": "700000000" }
+      },
+      "listings": {
+        "en-US": { "title": "500 Gold Coins", "description": "Instant pack of 500 coins for in-app items." }
+      }
+    }
+  ],
+  "expected_created": ["coins_pack_500"],
+  "expected_updated": ["remove_ads"],
+  "expected_unchanged": ["pro_lifetime"],
+  "expected_min_retries": 1
+}

@@ -79,6 +79,18 @@ pub enum FastlaneError {
     #[error("build log error: {message}")]
     BuildLogError { message: String },
 
+    #[error("coverage error: {message}")]
+    CoverageError { message: String },
+
+    #[error("app icon error: {message}")]
+    AppIconError { message: String },
+
+    #[error("entitlements error: {message}")]
+    EntitlementsError { message: String },
+
+    #[error("migration error: {message}")]
+    MigrationError { message: String },
+
     #[error("i/o error: {0}")]
     IoError(#[from] std::io::Error),
 

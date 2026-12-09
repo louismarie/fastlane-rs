@@ -1,0 +1,8 @@
+{
+  "kind": "entitlements_validate",
+  "also_test_bplist": true,
+  "expected_bundle_id": "com.example.shop",
+  "profile_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>UUID</key><string>UUID-APPSTORE-01</string><key>Name</key><string>AppStore com.example.shop</string><key>AppIDName</key><string>Example Shop</string><key>TeamIdentifier</key><array><string>TEAM987654</string></array><key>ExpirationDate</key><date>2028-01-01T00:00:00Z</date><key>Entitlements</key><dict><key>application-identifier</key><string>TEAM987654.com.example.shop</string><key>com.apple.developer.team-identifier</key><string>TEAM987654</string><key>get-task-allow</key><false/><key>beta-reports-active</key><true/><key>aps-environment</key><string>production</string><key>com.apple.developer.associated-domains</key><array><string>*</string></array><key>com.apple.security.application-groups</key><array><string>group.com.example.shop.shared</string></array><key>keychain-access-groups</key><array><string>TEAM987654.*</string></array></dict></dict></plist>",
+  "entitlements_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>aps-environment</key><string>production</string><key>com.apple.developer.associated-domains</key><array><string>applinks:shop.example.com</string><string>webcredentials:shop.example.com</string></array><key>com.apple.security.application-groups</key><array><string>group.com.example.shop.shared</string></array><key>keychain-access-groups</key><array><string>$(AppIdentifierPrefix)com.example.shop.keychain</string></array></dict></plist>",
+  "expected_valid": true
+}

@@ -1,46 +1,50 @@
 use fastlane_rs_core::{
     aggregate_cobertura_reports, aggregate_junit_reports, allowed_reasons_for_api_category,
-    base64_decode, base64_encode, base64url_decode, base64url_encode, build_jar_manifest_and_sf,
-    build_macho_fat, build_macho_thin, build_minimal_jpeg, build_minimal_png,
-    build_slack_block_kit_payload, build_x509_cert_der, bump_gradle, bump_plist, bump_semver,
-    bundle_id_matches_pattern, canonical_action_name, category_for_reason_code,
+    analyze_fastfile_migration, base64_decode, base64_encode, base64url_decode, base64url_encode,
+    build_jar_manifest_and_sf, build_macho_fat, build_macho_thin, build_minimal_jpeg,
+    build_minimal_png, build_slack_block_kit_payload, build_x509_cert_der, bump_gradle, bump_plist,
+    bump_semver, bundle_id_matches_pattern, canonical_action_name, category_for_reason_code,
     changelog_from_git_repo, compile_gradle_command, compile_gym_command, compile_scan_command,
-    decode_jwt, decrypt_match_file_auto, decrypt_openssl_base64, decrypt_openssl_raw,
-    detect_ci_provider, encode_android_axml_manifest, encode_android_proto_manifest, encode_bplist,
-    encode_bundle_config_pb, encrypt_openssl_base64_with_salt, encrypt_openssl_raw,
-    encrypt_openssl_raw_with_salt, es256_generate_keypair_pem, es256_public_key_pem_from_private,
-    escape_html, execute_fastfile, format_ci_annotations, format_doctor_annotations,
-    format_doctor_gitlab_code_quality, format_gitlab_code_quality_json,
-    generate_export_options_plist, get_plist_string, hex_encode, hmac_sha256,
-    increment_pbxproj_build_number, increment_pbxproj_version_number,
+    compute_expected_icon_pixels, decode_jwt, decrypt_match_file_auto, decrypt_openssl_base64,
+    decrypt_openssl_raw, detect_ci_provider, encode_android_axml_manifest,
+    encode_android_proto_manifest, encode_bplist, encode_bundle_config_pb,
+    encrypt_openssl_base64_with_salt, encrypt_openssl_raw, encrypt_openssl_raw_with_salt,
+    es256_generate_keypair_pem, es256_public_key_pem_from_private, escape_html,
+    evaluate_coverage_gate, execute_fastfile, format_ci_annotations, format_coverage_markdown,
+    format_doctor_annotations, format_doctor_gitlab_code_quality, format_gitlab_code_quality_json,
+    format_migration_report, generate_export_options_plist, get_plist_string, glob_matches,
+    hex_encode, hmac_sha256, increment_pbxproj_build_number, increment_pbxproj_version_number,
     inspect_android_archive_bytes, inspect_archive_bytes, inspect_archive_privacy_manifests,
     inspect_image_header, inspect_ipa_bytes, inspect_pbxproj,
     inspect_xcframework_dir_privacy_manifests, is_ci_env, list_lanes, load_android_metadata,
-    load_fastlane_config_bundle, load_fastlane_dotenv, load_ios_metadata,
+    load_fastlane_config_bundle, load_fastlane_dotenv, load_ios_metadata, merge_coverage_reports,
     parse_android_axml_manifest, parse_android_proto_manifest, parse_appfile, parse_bplist,
-    parse_cobertura_xml, parse_deliverfile, parse_dotenv, parse_export_options_plist_bytes,
+    parse_cobertura_coverage, parse_cobertura_xml, parse_coverage_auto, parse_coverage_pct_x100,
+    parse_deliverfile, parse_dotenv, parse_entitlements_bytes, parse_export_options_plist_bytes,
     parse_fastfile, parse_fastfile_with_imports, parse_gradle_config, parse_gradle_log,
-    parse_gradle_version, parse_gymfile, parse_iso8601_utc_to_unix, parse_jar_manifest,
-    parse_junit_xml, parse_matchfile, parse_mobileprovision, parse_openstep_plist,
-    parse_pluginfile, parse_scanfile, parse_snapfile, parse_supplyfile, parse_x509_auto,
-    parse_x509_der, parse_x509_pem, parse_xcodebuild_log, parse_xml_plist_value, plan_lane,
-    preflight_android_dir, preflight_ios_dir, render_deliver_html_preview,
+    parse_gradle_version, parse_gymfile, parse_iso8601_utc_to_unix, parse_jacoco_xml,
+    parse_jar_manifest, parse_junit_xml, parse_lcov, parse_matchfile, parse_mobileprovision,
+    parse_openstep_plist, parse_pluginfile, parse_scanfile, parse_snapfile, parse_supplyfile,
+    parse_x509_auto, parse_x509_der, parse_x509_pem, parse_xcodebuild_log, parse_xml_plist_value,
+    plan_lane, preflight_android_dir, preflight_ios_dir, render_deliver_html_preview,
     rs256_generate_keypair_pem, rs256_public_key_pem_from_private, run_doctor, sanitize_href,
-    send_slack_notification, sha1, sha256, start_stateful_asc_mock,
+    scaffold_fastlane_project, send_slack_notification, sha1, sha256, start_stateful_asc_mock,
     start_stateful_asc_mock_with_config, start_stateful_gplay_mock,
     start_stateful_gplay_mock_with_config, update_gradle_config, update_pbxproj_app_identifier,
-    update_pbxproj_code_signing, validate_android_metadata, validate_ios_metadata,
+    update_pbxproj_code_signing, validate_android_metadata, validate_appiconset_dir,
+    validate_appiconset_map, validate_ios_metadata, validate_play_inapp_products,
     validate_privacy_manifest_bytes, verify_apk_manifest_bytes, verify_es256_jwt, verify_rs256_jwt,
-    verify_signing_identity, wrap_plist_in_cms_envelope, x509_der_to_pem, AndroidArchiveKind,
-    AndroidManifestFormat, AnnotationSeverity, AppStoreConnectClient, AppStoreConnectJwtConfig,
-    AscMockConfig, AscMockSeedBuild, BuildNumberUpdate, ChangelogOptions,
-    ChunkedTestFlightUploadParams, CiAnnotation, CiProvider, CodeSigningUpdate,
-    DeobfuscationFileType, DoctorOptions, ExecutionConfig, ExportOptions, FastlaneError,
-    FullTestFlightReleaseParams, GooglePlayClient, GooglePlayServiceAccountJwt,
-    GoogleServiceAccountJson, GplayMockConfig, GradleConfigUpdate, ImageFormat,
+    verify_signing_identity, wrap_plist_in_cms_envelope, write_scaffold_to_dir, x509_der_to_pem,
+    AndroidArchiveKind, AndroidManifestFormat, AnnotationSeverity, AppStoreConnectClient,
+    AppStoreConnectJwtConfig, AscMockConfig, AscMockSeedBuild, BuildNumberUpdate, ChangelogOptions,
+    ChunkedTestFlightUploadParams, CiAnnotation, CiProvider, CodeSigningUpdate, CoverageFormat,
+    CoverageGateOptions, DeobfuscationFileType, DoctorOptions, ExecutionConfig, ExportOptions,
+    FastlaneError, FullTestFlightReleaseParams, GooglePlayClient, GooglePlayServiceAccountJwt,
+    GoogleServiceAccountJson, GplayMockConfig, GradleConfigUpdate, ImageFormat, InitPlatform,
     MergeCommitFiltering, MockRouteResponse, OpenSslKdf, ParsedAndroidManifest, PbxFilter,
     PlayBinaryReleaseParams, PlayBinaryReleaseWithMappingParams, PlayDeobfuscationUploadParams,
-    PlayPromoteTrackParams, PlayStagedRolloutUpdateParams, PlayTrackRelease, PlayUploadParams,
+    PlayInAppProduct, PlayInAppProductListing, PlayMoney, PlayPromoteTrackParams,
+    PlayRolloutControlParams, PlayStagedRolloutUpdateParams, PlayTrackRelease, PlayUploadParams,
     PlistFormat, PlistValue, ProvisioningProfileType, RecordingMockServer, RetryPolicy,
     SecretRedactor, SigningVerifyOptions, SlackNotificationParams, StepPhase, StepStatus,
     TestFlightUploadParams, TestX509Spec, TransientFault, Value, VersionBumpKind,
@@ -1693,6 +1697,7 @@ fn google_play_track_promotion_staged_rollout_and_409_429_recovery() {
         expected_rsa_public_key_pem: None,
         starting_version_code: 501,
         seeded_tracks: seeded,
+        seeded_inapp_products: BTreeMap::new(),
         transient_faults: vec![
             TransientFault {
                 method: "PUT".to_string(),
@@ -2861,4 +2866,304 @@ fn doctor_and_ci_provider_detection_end_to_end() {
             .map(Vec::len),
         Some(0)
     );
+}
+
+// ---------------------------------------------------------------------------
+// Pass 6: Coverage Gate, AppIcon/Entitlements, Play Rollout & IAP, Migrate/Init
+// ---------------------------------------------------------------------------
+
+#[test]
+fn coverage_lcov_cobertura_jacoco_merge_and_thresholds() {
+    let lcov = "SF:src/a.swift\nFN:1,f1\nFNDA:1,f1\nDA:2,1\nDA:3,0\nBRDA:2,0,0,1\nBRDA:2,0,1,-\nend_of_record\n";
+    let cob = "<coverage><packages><package name=\"p\"><classes><class name=\"B\" filename=\"src/b.swift\"><methods><method name=\"m\" line-rate=\"1.0\"><lines><line number=\"1\" hits=\"2\"/></lines></method></methods><lines><line number=\"1\" hits=\"2\"/><line number=\"2\" hits=\"2\"/></lines></class></classes></package></packages></coverage>";
+    let jac = "<report name=\"r\"><package name=\"com/ex\"><sourcefile name=\"C.kt\"><line nr=\"10\" mi=\"0\" ci=\"2\" mb=\"0\" cb=\"2\"/><counter type=\"LINE\" missed=\"0\" covered=\"2\"/><counter type=\"BRANCH\" missed=\"0\" covered=\"2\"/><counter type=\"METHOD\" missed=\"0\" covered=\"1\"/></sourcefile></package></report>";
+
+    let r1 = parse_coverage_auto(lcov).expect("lcov");
+    let r2 = parse_coverage_auto(cob).expect("cobertura");
+    let r3 = parse_coverage_auto(jac).expect("jacoco");
+    assert_eq!(r1.formats, vec![CoverageFormat::Lcov]);
+    assert_eq!(r2.formats, vec![CoverageFormat::Cobertura]);
+    assert_eq!(r3.formats, vec![CoverageFormat::Jacoco]);
+
+    let merged = merge_coverage_reports(&[r1, r2, r3]);
+    assert_eq!(merged.files.len(), 3);
+    assert_eq!(merged.lines_covered, 5);
+    assert_eq!(merged.lines_valid, 6);
+    assert_eq!(merged.line_rate_pct_x100, 8333);
+
+    let mut per_file = BTreeMap::new();
+    per_file.insert("src/a*".to_string(), 9000);
+    let gate = evaluate_coverage_gate(
+        &merged,
+        &CoverageGateOptions {
+            min_line_coverage_pct_x100: Some(8000),
+            per_file_thresholds: per_file,
+            ..CoverageGateOptions::default()
+        },
+    );
+    assert!(!gate.passed);
+    assert_eq!(gate.violations.len(), 1);
+    assert_eq!(gate.violations[0].code, "file_pattern_coverage_not_met");
+    let md = format_coverage_markdown(&gate);
+    assert!(md.contains("Code Coverage Gate: FAILED"));
+    assert!(md.contains("com/ex/C.kt"));
+    assert!(parse_coverage_pct_x100("82.5%").expect("pct") == 8250);
+    assert!(parse_coverage_pct_x100("105").is_err());
+}
+
+#[test]
+fn appicon_and_entitlements_disk_validation_end_to_end() {
+    let tmp = std::env::temp_dir().join(format!("fastlane_rs_appicon_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    std::fs::create_dir_all(&tmp).expect("mkdir");
+    std::fs::write(
+        tmp.join("Contents.json"),
+        r#"{"images":[{"idiom":"universal","platform":"ios","size":"1024x1024","filename":"icon.png"}]}"#,
+    )
+    .expect("w contents");
+    std::fs::write(
+        tmp.join("icon.png"),
+        build_minimal_png(1024, 1024, 2, false),
+    )
+    .expect("w png");
+    std::fs::write(
+        tmp.join("orphan.png"),
+        build_minimal_png(120, 120, 2, false),
+    )
+    .expect("w orphan");
+
+    let rep = validate_appiconset_dir(&tmp).expect("validate dir");
+    let _ = std::fs::remove_dir_all(&tmp);
+    assert!(rep.valid);
+    assert!(rep.has_marketing_1024);
+    assert_eq!(rep.unreferenced_files, vec!["orphan.png".to_string()]);
+    assert_eq!(
+        compute_expected_icon_pixels("83.5x83.5", "2x"),
+        Some((167, 167))
+    );
+}
+
+#[test]
+fn google_play_rollout_halt_resume_complete_and_inapp_products_unit() {
+    let mut seeded_tracks = BTreeMap::new();
+    seeded_tracks.insert(
+        "production".to_string(),
+        json!({
+            "track": "production",
+            "releases": [{
+                "name": "4.0.0",
+                "status": "inProgress",
+                "userFraction": 0.1,
+                "versionCodes": ["400"]
+            }]
+        }),
+    );
+
+    let server = start_stateful_gplay_mock_with_config(GplayMockConfig {
+        expected_rsa_public_key_pem: None,
+        starting_version_code: 401,
+        seeded_tracks,
+        seeded_inapp_products: BTreeMap::new(),
+        transient_faults: Vec::new(),
+    })
+    .expect("start mock");
+    let client = GooglePlayClient::new(server.base_url(), "ya29.unit");
+
+    let halted = client
+        .halt_rollout(&PlayRolloutControlParams {
+            package_name: "com.example.unit".to_string(),
+            track: "production".to_string(),
+            release_name: None,
+            resume_user_fraction: None,
+            release_notes: BTreeMap::new(),
+        })
+        .expect("halt");
+    assert_eq!(halted.final_status, "halted");
+    assert_eq!(halted.user_fraction.as_deref(), Some("0.1"));
+
+    // Resume without overriding fraction preserves 0.1
+    let resumed = client
+        .resume_rollout(&PlayRolloutControlParams {
+            package_name: "com.example.unit".to_string(),
+            track: "production".to_string(),
+            release_name: None,
+            resume_user_fraction: None,
+            release_notes: BTreeMap::new(),
+        })
+        .expect("resume");
+    assert_eq!(resumed.final_status, "inProgress");
+    assert_eq!(resumed.user_fraction.as_deref(), Some("0.1"));
+
+    let completed = client
+        .complete_rollout(&PlayRolloutControlParams {
+            package_name: "com.example.unit".to_string(),
+            track: "production".to_string(),
+            release_name: None,
+            resume_user_fraction: None,
+            release_notes: BTreeMap::new(),
+        })
+        .expect("complete");
+    assert_eq!(completed.final_status, "completed");
+    assert!(completed.user_fraction.is_none());
+
+    // In-app product sync
+    let mut listings = BTreeMap::new();
+    listings.insert(
+        "en-US".to_string(),
+        PlayInAppProductListing {
+            title: "Starter Pack".to_string(),
+            description: "Unlock starter gear.".to_string(),
+            benefits: Vec::new(),
+        },
+    );
+    let prod = PlayInAppProduct {
+        sku: "starter_pack".to_string(),
+        package_name: "com.example.unit".to_string(),
+        purchase_type: "managedUser".to_string(),
+        status: "active".to_string(),
+        default_language: "en-US".to_string(),
+        default_price: PlayMoney {
+            currency: "USD".to_string(),
+            price_micros: "1990000".to_string(),
+        },
+        prices: BTreeMap::new(),
+        listings,
+    };
+    let s1 = client
+        .sync_inapp_products("com.example.unit", std::slice::from_ref(&prod))
+        .expect("sync 1");
+    assert_eq!(s1.created_skus, vec!["starter_pack".to_string()]);
+    let s2 = client
+        .sync_inapp_products("com.example.unit", &[prod])
+        .expect("sync 2");
+    assert_eq!(s2.unchanged_skus, vec!["starter_pack".to_string()]);
+    assert!(s2.created_skus.is_empty());
+    let _ = server.finish();
+}
+
+#[test]
+fn init_scaffolder_disk_write_and_overwrite_guard() {
+    let tmp = std::env::temp_dir().join(format!("fastlane_rs_init_{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let plan = scaffold_fastlane_project(
+        InitPlatform::Cross,
+        Some("com.example.initapp"),
+        Some("TEAM999000"),
+    );
+    let written = write_scaffold_to_dir(&tmp, &plan, false).expect("initial write");
+    assert!(written.contains(&"fastlane/Fastfile".to_string()));
+    assert!(written.contains(&"fastlane/ExportOptions.plist".to_string()));
+
+    // Refuses overwrite without --force
+    assert!(write_scaffold_to_dir(&tmp, &plan, false).is_err());
+    // Succeeds with --force
+    assert!(write_scaffold_to_dir(&tmp, &plan, true).is_ok());
+
+    let _ = std::fs::remove_dir_all(&tmp);
+}
+
+proptest! {
+    #[test]
+    fn fuzz_coverage_parsers_never_panic_and_rates_stay_bounded(
+        input in ".*",
+        pat in "[a-z0-9*/?_.-]{0,32}",
+        path in "[a-z0-9/_.-]{0,64}",
+    ) {
+        let _ = glob_matches(&pat, &path);
+        for rep in [
+            parse_lcov(&input),
+            parse_cobertura_coverage(&input),
+            parse_jacoco_xml(&input),
+            parse_coverage_auto(&input),
+        ]
+        .into_iter()
+        .flatten()
+        {
+            prop_assert!(rep.lines_covered <= rep.lines_valid);
+            prop_assert!(rep.branches_covered <= rep.branches_valid);
+            prop_assert!(rep.functions_covered <= rep.functions_valid);
+            prop_assert!(rep.line_rate_pct_x100 <= 10_000);
+            prop_assert!(rep.branch_rate_pct_x100 <= 10_000);
+            prop_assert!(rep.function_rate_pct_x100 <= 10_000);
+        }
+    }
+
+    #[test]
+    fn fuzz_appicon_and_entitlements_never_panic(
+        raw_json in ".*",
+        raw_bytes in prop::collection::vec(any::<u8>(), 0..256),
+        w in 1u32..2048,
+        h in 1u32..2048,
+    ) {
+        let mut files = BTreeMap::new();
+        files.insert("icon.png".to_string(), raw_bytes.clone());
+        let _ = validate_appiconset_map(&raw_json, &files);
+
+        // Alpha 1024x1024 marketing icon must always be rejected with ITMS-90717
+        let contents = r#"{"images":[{"idiom":"ios-marketing","size":"1024x1024","scale":"1x","filename":"mkt.png"}]}"#;
+        let mut alpha_map = BTreeMap::new();
+        alpha_map.insert("mkt.png".to_string(), build_minimal_png(1024, 1024, 6, false));
+        let alpha_rep = validate_appiconset_map(contents, &alpha_map).expect("validate alpha");
+        prop_assert!(!alpha_rep.valid);
+        prop_assert!(alpha_rep.marketing_1024_has_alpha);
+
+        // Non-1024 dimensions for marketing icon must always fail dimension check
+        if w != 1024 || h != 1024 {
+            let mut bad_dim = BTreeMap::new();
+            bad_dim.insert("mkt.png".to_string(), build_minimal_png(w, h, 2, false));
+            let dim_rep = validate_appiconset_map(contents, &bad_dim).expect("validate dim");
+            prop_assert!(!dim_rep.valid);
+        }
+
+        // Malformed .entitlements bytes never panic
+        let _ = parse_entitlements_bytes(&raw_bytes);
+    }
+
+    #[test]
+    fn fuzz_migrate_analyzer_never_panics_and_pct_bounded(
+        src in ".*",
+    ) {
+        if let Ok(rep) = analyze_fastfile_migration(&src) {
+            prop_assert!(rep.compatibility_pct_x100 <= 10_000);
+            prop_assert!(rep.native_pct_x100 <= 10_000);
+            prop_assert_eq!(
+                rep.total_actions,
+                rep.native_actions + rep.supported_actions + rep.custom_sh_actions + rep.unsupported_actions
+            );
+            let _ = format_migration_report(&rep);
+        }
+    }
+
+    #[test]
+    fn fuzz_play_inapp_sku_validation_never_panics(
+        sku in ".*",
+        title in ".{0,100}",
+        desc in ".{0,120}",
+        micros in "[0-9a-z-]{0,16}",
+    ) {
+        let mut listings = BTreeMap::new();
+        listings.insert(
+            "en-US".to_string(),
+            PlayInAppProductListing {
+                title,
+                description: desc,
+                benefits: Vec::new(),
+            },
+        );
+        let prod = PlayInAppProduct {
+            sku,
+            package_name: "com.example.fuzz".to_string(),
+            purchase_type: "managedUser".to_string(),
+            status: "active".to_string(),
+            default_language: "en-US".to_string(),
+            default_price: PlayMoney {
+                currency: "USD".to_string(),
+                price_micros: micros,
+            },
+            prices: BTreeMap::new(),
+            listings,
+        };
+        let rep = validate_play_inapp_products(&[prod]);
+        prop_assert_eq!(rep.valid, rep.errors.is_empty());
+    }
 }

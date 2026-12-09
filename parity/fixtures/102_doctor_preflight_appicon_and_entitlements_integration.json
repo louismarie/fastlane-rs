@@ -1,0 +1,31 @@
+{
+  "kind": "doctor_preflight",
+  "bundle_id": "com.example.shop",
+  "team_id": "TEAM123456",
+  "now_unix": 1767225600,
+  "text_files": {
+    "fastlane/Fastfile": "default_platform(:ios)\nplatform :ios do\n  lane :beta do\n    build_app(scheme: \"Shop\")\n  end\nend\n",
+    "fastlane/Appfile": "app_identifier(\"com.example.shop\")\nteam_id(\"TEAM123456\")\n"
+  },
+  "signing": {
+    "subject_cn": "Apple Distribution: Example Inc (TEAM123456)",
+    "team_id": "TEAM123456",
+    "not_after": "2028-01-01T00:00:00Z",
+    "profile_expiration": "2028-01-01T00:00:00Z",
+    "profile_team_id": "TEAM123456",
+    "profile_bundle_id": "com.example.shop"
+  },
+  "app_icon": {
+    "contents_json": "{\"images\":[{\"idiom\":\"ios-marketing\",\"size\":\"1024x1024\",\"scale\":\"1x\",\"filename\":\"icon-1024.png\"}]}",
+    "pngs": [
+      { "filename": "icon-1024.png", "width": 1024, "height": 1024, "color_type": 6 }
+    ]
+  },
+  "entitlements_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>aps-environment</key><string>development</string><key>com.apple.security.application-groups</key><array><string>group.com.example.missing</string></array></dict></plist>",
+  "expected_ok": false,
+  "expected_min_checks_run": 4,
+  "expected_diagnostic_codes": [
+    "APPICON_ALPHA_CHANNEL_REJECTED",
+    "ITMS_90046"
+  ]
+}

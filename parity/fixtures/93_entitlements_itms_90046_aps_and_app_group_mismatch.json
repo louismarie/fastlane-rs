@@ -1,0 +1,17 @@
+{
+  "kind": "entitlements_validate",
+  "expected_bundle_id": "com.example.shop",
+  "profile_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>UUID</key><string>UUID-APPSTORE-02</string><key>Name</key><string>AppStore Prod</string><key>AppIDName</key><string>Example Shop</string><key>TeamIdentifier</key><array><string>TEAM987654</string></array><key>ExpirationDate</key><date>2028-01-01T00:00:00Z</date><key>Entitlements</key><dict><key>application-identifier</key><string>TEAM987654.com.example.shop</string><key>get-task-allow</key><false/><key>beta-reports-active</key><true/><key>aps-environment</key><string>production</string><key>com.apple.security.application-groups</key><array><string>group.com.example.shop.shared</string></array></dict></dict></plist>",
+  "entitlements_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>aps-environment</key><string>development</string><key>get-task-allow</key><true/><key>com.apple.security.application-groups</key><array><string>group.com.example.shop.unprovisioned</string></array><key>com.apple.developer.in-app-payments</key><array><string>merchant.com.example.pay</string></array></dict></plist>",
+  "expected_valid": false,
+  "expected_error_codes": [
+    "entitlement_aps_invalid_for_appstore",
+    "entitlement_aps_environment_mismatch",
+    "entitlement_get_task_allow_mismatch",
+    "entitlement_app_group_not_in_profile",
+    "entitlement_not_in_profile"
+  ],
+  "expected_itms_codes": [
+    "ITMS-90046"
+  ]
+}

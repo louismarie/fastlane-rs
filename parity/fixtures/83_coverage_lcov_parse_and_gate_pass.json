@@ -1,0 +1,29 @@
+{
+  "kind": "coverage_gate",
+  "inputs": [
+    {
+      "format": "lcov",
+      "content": "TN:UnitTests\nSF:src/auth/LoginService.swift\nFN:10,authenticate\nFN:32,logout\nFNDA:5,authenticate\nFNDA:2,logout\nFNF:2\nFNH:2\nDA:11,5\nDA:12,5\nDA:13,4\nDA:14,0\nDA:33,2\nLF:5\nLH:4\nBRDA:12,0,0,4\nBRDA:12,0,1,1\nBRF:2\nBRH:2\nend_of_record\nSF:src/ui/Generated/Assets.swift\nDA:1,0\nDA:2,0\nDA:3,0\nDA:4,0\nLF:4\nLH:0\nend_of_record\nSF:src/payments/Checkout.swift\nFN:5,charge\nFNDA:3,charge\nFNF:1\nFNH:1\nDA:6,3\nDA:7,3\nDA:8,3\nDA:9,3\nDA:10,3\nLF:5\nLH:5\nBRDA:7,0,0,3\nBRDA:7,0,1,-\nBRF:2\nBRH:1\nend_of_record\n"
+    }
+  ],
+  "options": {
+    "min_line_coverage_pct_x100": 8500,
+    "min_branch_coverage_pct_x100": 7000,
+    "min_function_coverage_pct_x100": 9500,
+    "min_file_coverage_pct_x100": 7500,
+    "ignore_globs": ["**/Generated/**"]
+  },
+  "expected_passed": true,
+  "expected_line_rate_pct_x100": 9000,
+  "expected_branch_rate_pct_x100": 7500,
+  "expected_function_rate_pct_x100": 10000,
+  "expected_file_count": 2,
+  "expected_ignored_count": 1,
+  "expected_markdown_substrings": [
+    "Code Coverage Gate: PASSED",
+    "src/auth/LoginService.swift",
+    "src/payments/Checkout.swift",
+    "90.00%",
+    "Ignored 1 file(s)"
+  ]
+}

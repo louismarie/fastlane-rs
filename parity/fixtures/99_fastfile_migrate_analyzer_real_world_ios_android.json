@@ -1,0 +1,12 @@
+{
+  "kind": "fastfile_migrate",
+  "fastfile": "default_platform(:ios)\n\nplatform :ios do\n  before_all do\n    ensure_git_status_clean\n  end\n\n  desc \"Run tests and coverage\"\n  lane :test do\n    scan(scheme: \"App\", code_coverage: true)\n    slather(proj: \"App.xcodeproj\", scheme: \"App\")\n  end\n\n  desc \"Upload TestFlight beta\"\n  lane :beta do\n    match(type: \"appstore\", readonly: true)\n    increment_build_number(build_number: ENV[\"BUILD_NUMBER\"])\n    gym(scheme: \"App\")\n    pilot(skip_waiting_for_build_processing: true)\n    slack(message: \"Beta uploaded\")\n  end\nend\n\nplatform :android do\n  desc \"Deploy to Play Store\"\n  lane :release do\n    increment_version_code\n    gradle(task: \"bundle\", build_type: \"Release\")\n    sh(\"./scripts/verify-apk-size.sh\")\n    supply(track: \"production\", rollout: \"0.1\")\n    firebase_app_distribution(app: ENV[\"FIREBASE_APP_ID\"])\n  end\nend\n",
+  "expected_parsed_cleanly": true,
+  "expected_total_lanes": 3,
+  "expected_native_actions": 11,
+  "expected_custom_sh_actions": 1,
+  "expected_unsupported_actions": 1,
+  "expected_min_compat_pct_x100": 9200,
+  "expected_max_compat_pct_x100": 9300,
+  "expected_env_vars": ["BUILD_NUMBER", "FIREBASE_APP_ID"]
+}
