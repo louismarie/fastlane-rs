@@ -1,0 +1,40 @@
+{
+  "kind": "release_train",
+  "train_id": "ios-3.0.0-es256-train",
+  "platform": "ios",
+  "version": "3.0.0",
+  "build": "300",
+  "start_at_first_stage": true,
+  "signing_alg": "es256",
+  "policy": {
+    "require_anr_metric": false
+  },
+  "steps": [
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.91,
+        "cold_start_p95_ms": 840.0,
+        "baseline_cold_start_p95_ms": 820.0,
+        "soak_hours": 24.0,
+        "active_users": 2400,
+        "observed_at_unix": 1780358400
+      }
+    },
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.88,
+        "cold_start_p95_ms": 855.0,
+        "baseline_cold_start_p95_ms": 820.0,
+        "soak_hours": 24.0,
+        "active_users": 12000,
+        "observed_at_unix": 1780444800
+      }
+    }
+  ],
+  "expected_decisions": ["PROMOTE", "PROMOTE"],
+  "expected_final_state": "ROLLING_OUT",
+  "expected_final_rollout_pct": 20.0,
+  "test_tamper_detection": true
+}

@@ -122,6 +122,9 @@ pub fn canonical_action_name(action: &str) -> &str {
         "storekit_validate" => "validate_storekit",
         "aab_validate" => "validate_aab",
         "generate_ci" => "ci_gen",
+        "verify_mobileprovision" | "signing_matrix" => "validate_signing",
+        "preflight_screenshots" | "screenshot_preflight" => "validate_screenshots",
+        "train_evaluate" | "release_train" => "evaluate_release_train",
         other => other,
     }
 }

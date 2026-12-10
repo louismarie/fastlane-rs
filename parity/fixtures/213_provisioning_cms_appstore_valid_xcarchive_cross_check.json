@@ -1,0 +1,72 @@
+{
+  "kind": "provisioning_matrix",
+  "profile": {
+    "envelope": "cms_der",
+    "uuid": "550e8400-e29b-41d4-a716-446655440213",
+    "name": "match AppStore com.example.rocket",
+    "app_id_name": "Rocket AppStore",
+    "team_identifier": ["TEAM987654"],
+    "team_name": "Example Corp",
+    "application_identifier_prefix": ["TEAM987654"],
+    "platform": ["iOS"],
+    "creation_date": "2025-06-01T00:00:00Z",
+    "expiration_date": "2027-06-01T00:00:00Z",
+    "time_to_live": 365,
+    "provisions_all_devices": false,
+    "developer_certificates": [
+      {
+        "subject_cn": "Apple Distribution: Example Corp (TEAM987654)",
+        "subject_ou": "TEAM987654",
+        "not_before_asn1": "250101000000Z",
+        "not_after_asn1": "280101000000Z",
+        "also_cms_signer": true
+      }
+    ],
+    "entitlements": {
+      "application-identifier": "TEAM987654.com.example.rocket",
+      "com.apple.developer.team-identifier": "TEAM987654",
+      "aps-environment": "production",
+      "get-task-allow": false,
+      "beta-reports-active": true,
+      "com.apple.developer.associated-domains": ["applinks:example.com", "webcredentials:example.com"],
+      "com.apple.security.application-groups": ["group.com.example.rocket"],
+      "keychain-access-groups": ["TEAM987654.*"]
+    }
+  },
+  "xcarchive": {
+    "root": {
+      "bundle_id": "com.example.rocket",
+      "short_version": "3.1.0",
+      "build_version": "310",
+      "team": "TEAM987654"
+    },
+    "app": {
+      "name": "Rocket.app",
+      "bundle_id": "com.example.rocket",
+      "short_version": "3.1.0",
+      "build_version": "310",
+      "min_os": "16.0",
+      "entitlements": {
+        "application_identifier": "TEAM987654.com.example.rocket",
+        "team_identifier": "TEAM987654",
+        "aps_environment": "production",
+        "get_task_allow": false
+      }
+    }
+  },
+  "embed_profile_in_xcarchive": true,
+  "target": {
+    "channel": "app-store",
+    "now_unix": 1780272000,
+    "require_explicit_app_id": true,
+    "required_associated_domains": ["applinks:example.com"],
+    "required_app_groups": ["group.com.example.rocket"],
+    "required_keychain_groups": ["$(AppIdentifierPrefix)com.example.rocket"],
+    "match_cert_sha256_index": 0
+  },
+  "expected_valid": true,
+  "expected_strict_der": true,
+  "expected_profile_channel": "app-store",
+  "expected_app_id_prefix": "TEAM987654",
+  "verify_cert_thumbprints": true
+}

@@ -1,0 +1,20 @@
+{
+  "kind": "screenshot_preflight",
+  "platform": "ios",
+  "assets": [
+    { "path": "en-US/1_prog_iphone69.jpg", "format": "jpeg", "width": 1320, "height": 2868, "progressive": true, "components": 3, "with_exif_and_com": true },
+    { "path": "en-US/2_apple_tv.png", "format": "png", "width": 3840, "height": 2160, "color_type": 2 },
+    { "path": "en-US/3_macos.jpg", "format": "jpeg", "width": 2880, "height": 1800, "progressive": false, "components": 3, "with_exif_and_com": true }
+  ],
+  "expected_valid": true,
+  "expected_valid_assets": 3,
+  "expected_invalid_assets": 0,
+  "expected_slots": {
+    "en-US/1_prog_iphone69.jpg": "APP_IPHONE_69",
+    "en-US/2_apple_tv.png": "APP_APPLE_TV",
+    "en-US/3_macos.jpg": "APP_DESKTOP"
+  },
+  "expected_warning_codes": [
+    "ios_progressive_jpeg"
+  ]
+}

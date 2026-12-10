@@ -1274,6 +1274,198 @@
       "category": "e2e-preupload",
       "description": "End-to-end negative pre-upload gate: broken .appex bundle-ID/dSYM mismatch, overlapping StoreKit offer windows, and over-budget Play Feature Delivery .aab all cleanly blocked",
       "fixture": "fixtures/212_e2e_preupload_blocks_broken_appex_overlap_storekit_and_oversize_aab.json"
+    },
+    {
+      "id": "213_provisioning_cms_appstore_valid_xcarchive_cross_check",
+      "category": "provisioning-matrix",
+      "description": "Parse strict DER CMS/PKCS#7 .mobileprovision embedded in .xcarchive, verify X.509 DeveloperCertificates SHA-1/SHA-256 thumbprints, ApplicationIdentifierPrefix, entitlements, and cross-check App Store channel",
+      "fixture": "fixtures/213_provisioning_cms_appstore_valid_xcarchive_cross_check.json"
+    },
+    {
+      "id": "214_provisioning_cms_adhoc_valid_devices_and_thumbprints",
+      "category": "provisioning-matrix",
+      "description": "Validate Ad-Hoc CMS .mobileprovision with ProvisionedDevices UDID list (case-insensitive matching), get-task-allow=false, and SHA-1 certificate thumbprint match",
+      "fixture": "fixtures/214_provisioning_cms_adhoc_valid_devices_and_thumbprints.json"
+    },
+    {
+      "id": "215_provisioning_cms_development_valid_wildcard_and_devices",
+      "category": "provisioning-matrix",
+      "description": "Validate Development CMS .mobileprovision with wildcard App ID (com.example.*), get-task-allow=true, Apple Development cert, $(AppIdentifierPrefix) keychain expansion, and device UDIDs",
+      "fixture": "fixtures/215_provisioning_cms_development_valid_wildcard_and_devices.json"
+    },
+    {
+      "id": "216_provisioning_cms_enterprise_provisions_all_devices",
+      "category": "provisioning-matrix",
+      "description": "Validate Enterprise In-House CMS .mobileprovision with ProvisionsAllDevices=true, production push entitlement, and distribution certificate",
+      "fixture": "fixtures/216_provisioning_cms_enterprise_provisions_all_devices.json"
+    },
+    {
+      "id": "217_provisioning_rejects_expired_profile_and_expired_cert",
+      "category": "provisioning-matrix",
+      "description": "Reject expired .mobileprovision profile and expired embedded X.509 DeveloperCertificates offline",
+      "fixture": "fixtures/217_provisioning_rejects_expired_profile_and_expired_cert.json"
+    },
+    {
+      "id": "218_provisioning_rejects_get_task_allow_and_dev_aps_on_appstore",
+      "category": "provisioning-matrix",
+      "description": "Reject get-task-allow=true, aps-environment=development, ProvisionedDevices, and Development cert on App Store build while warning on soon-to-expire profile and missing beta-reports-active",
+      "fixture": "fixtures/218_provisioning_rejects_get_task_allow_and_dev_aps_on_appstore.json"
+    },
+    {
+      "id": "219_provisioning_rejects_missing_push_associated_domains_keychain",
+      "category": "provisioning-matrix",
+      "description": "Catch missing aps-environment, missing com.apple.developer.associated-domains, missing com.apple.security.application-groups, and mismatched keychain-access-groups against app entitlements",
+      "fixture": "fixtures/219_provisioning_rejects_missing_push_associated_domains_keychain.json"
+    },
+    {
+      "id": "220_provisioning_rejects_wildcard_and_bundle_id_team_mismatch",
+      "category": "provisioning-matrix",
+      "description": "Reject wildcard profile when explicit App ID is required, catch CFBundleIdentifier and TeamIdentifier mismatch, and reject missing certificate thumbprint",
+      "fixture": "fixtures/220_provisioning_rejects_wildcard_and_bundle_id_team_mismatch.json"
+    },
+    {
+      "id": "221_provisioning_rejects_missing_device_udid_and_wrong_channel",
+      "category": "provisioning-matrix",
+      "description": "Catch and report exact missing QA device UDIDs for Ad-Hoc provisioning profile",
+      "fixture": "fixtures/221_provisioning_rejects_missing_device_udid_and_wrong_channel.json"
+    },
+    {
+      "id": "222_provisioning_malformed_cms_and_corrupt_cert_rejected_cleanly",
+      "category": "provisioning-matrix",
+      "description": "Reject empty, truncated DER CMS, non-plist garbage, and missing-UUID provisioning profiles cleanly with typed ProvisioningProfileError and zero panics",
+      "fixture": "fixtures/222_provisioning_malformed_cms_and_corrupt_cert_rejected_cleanly.json"
+    },
+    {
+      "id": "223_screenshots_ios_valid_multilocale_png_jpeg_and_icon",
+      "category": "screenshot-preflight",
+      "description": "Validate multi-locale (en-US, fr-FR, ja-JP) App Store Connect PNG/JPEG screenshot set (1320x2868, 1290x2796, 1242x2688, 2064x2752 portrait & landscape) and opaque 1024x1024 marketing icon",
+      "fixture": "fixtures/223_screenshots_ios_valid_multilocale_png_jpeg_and_icon.json"
+    },
+    {
+      "id": "224_screenshots_ios_rejects_rgba_and_trns_alpha_channels",
+      "category": "screenshot-preflight",
+      "description": "Reject App Store PNG screenshots with RGBA (color_type=6), Grayscale+Alpha (color_type=4), indexed tRNS transparency chunk, and ITMS-90717 alpha marketing icon",
+      "fixture": "fixtures/224_screenshots_ios_rejects_rgba_and_trns_alpha_channels.json"
+    },
+    {
+      "id": "225_screenshots_ios_rejects_invalid_dimensions_and_slot_overflow",
+      "category": "screenshot-preflight",
+      "description": "Reject unsupported App Store dimensions (1080x1920), 4-component CMYK JPEG, and >10 screenshots in a single display slot",
+      "fixture": "fixtures/225_screenshots_ios_rejects_invalid_dimensions_and_slot_overflow.json"
+    },
+    {
+      "id": "226_screenshots_ios_rejects_missing_required_locales_and_slots",
+      "category": "screenshot-preflight",
+      "description": "Catch missing required locales (de-DE, es-ES), insufficient screenshots per locale, missing required iPad slot, and missing marketing icon",
+      "fixture": "fixtures/226_screenshots_ios_rejects_missing_required_locales_and_slots.json"
+    },
+    {
+      "id": "227_screenshots_play_valid_multilocale_phone_tablet_feature_icon",
+      "category": "screenshot-preflight",
+      "description": "Validate multi-locale Google Play phone (16:9-9:16), 10-inch tablet, opaque 1024x500 featureGraphic, and 512x512 RGBA PNG icon",
+      "fixture": "fixtures/227_screenshots_play_valid_multilocale_phone_tablet_feature_icon.json"
+    },
+    {
+      "id": "228_screenshots_play_rejects_aspect_ratio_and_pixel_bounds",
+      "category": "screenshot-preflight",
+      "description": "Reject Google Play screenshots violating 16:9-9:16 aspect ratio (1080x2400) or outside 320..=3840 px bounds (240x320, 4000x2250)",
+      "fixture": "fixtures/228_screenshots_play_rejects_aspect_ratio_and_pixel_bounds.json"
+    },
+    {
+      "id": "229_screenshots_play_rejects_bad_feature_graphic_and_icon",
+      "category": "screenshot-preflight",
+      "description": "Reject wrong-size/alpha Google Play featureGraphic (1000x500 RGBA) and wrong-format/wrong-size Play icon (256x256 JPEG)",
+      "fixture": "fixtures/229_screenshots_play_rejects_bad_feature_graphic_and_icon.json"
+    },
+    {
+      "id": "230_screenshots_play_rejects_missing_locales_min_count_and_slot_overflow",
+      "category": "screenshot-preflight",
+      "description": "Catch missing required Google Play locale, fewer than 2 phone screenshots, missing featureGraphic/icon, and >8 screenshots per slot",
+      "fixture": "fixtures/230_screenshots_play_rejects_missing_locales_min_count_and_slot_overflow.json"
+    },
+    {
+      "id": "231_screenshots_jpeg_sof2_progressive_and_app_markers_parsed",
+      "category": "screenshot-preflight",
+      "description": "Parse JPEG with APP1 Exif + COM segments and SOF2 progressive frame header (emitting App Store progressive warning) alongside Apple TV and macOS desktop slots",
+      "fixture": "fixtures/231_screenshots_jpeg_sof2_progressive_and_app_markers_parsed.json"
+    },
+    {
+      "id": "232_screenshots_malformed_corrupt_png_crc_and_truncated_jpeg_rejected",
+      "category": "screenshot-preflight",
+      "description": "Reject corrupt PNG IHDR CRC-32, illegal (color_type, bit_depth), zero dimensions, truncated JPEG, and garbage bytes with zero panics",
+      "fixture": "fixtures/232_screenshots_malformed_corrupt_png_crc_and_truncated_jpeg_rejected.json"
+    },
+    {
+      "id": "233_train_full_lifecycle_1_5_20_50_100_hmac_signed_audit",
+      "category": "release-train",
+      "description": "Drive deterministic staged release train Pending -> 1% -> 5% -> 20% -> 50% -> 100% (COMPLETED) with HMAC-SHA256 hash-chained signed audit trail and tamper detection",
+      "fixture": "fixtures/233_train_full_lifecycle_1_5_20_50_100_hmac_signed_audit.json"
+    },
+    {
+      "id": "234_train_es256_ecdsa_signed_audit_trail_and_tamper_detection",
+      "category": "release-train",
+      "description": "Sign release-train audit trail with real ES256 (ECDSA P-256) keys and prove field tampering, entry deletion, and wrong-key verification are all rejected",
+      "fixture": "fixtures/234_train_es256_ecdsa_signed_audit_trail_and_tamper_detection.json"
+    },
+    {
+      "id": "235_train_holds_on_insufficient_soak_hours_or_active_users",
+      "category": "release-train",
+      "description": "Hold rollout at current stage (5%) when telemetry is healthy but soak_hours < 24h or active_users < 1000",
+      "fixture": "fixtures/235_train_holds_on_insufficient_soak_hours_or_active_users.json"
+    },
+    {
+      "id": "236_train_halts_on_crash_free_below_99_5_pct",
+      "category": "release-train",
+      "description": "Halt rollout at 20% when crash_free_sessions_pct drops to 99.2% (< 99.5% threshold) even mid-soak",
+      "fixture": "fixtures/236_train_halts_on_crash_free_below_99_5_pct.json"
+    },
+    {
+      "id": "237_train_halts_on_anr_rate_exceeding_0_47_pct",
+      "category": "release-train",
+      "description": "Halt rollout at 5% when Android ANR rate reaches 0.62% (> 0.47% Google Play bad-behavior threshold)",
+      "fixture": "fixtures/237_train_halts_on_anr_rate_exceeding_0_47_pct.json"
+    },
+    {
+      "id": "238_train_halts_on_cold_start_p95_regression_budget_exceeded",
+      "category": "release-train",
+      "description": "Halt rollout at 1% when cold-start p95 regresses +280ms (+23.3%) exceeding regression budget",
+      "fixture": "fixtures/238_train_halts_on_cold_start_p95_regression_budget_exceeded.json"
+    },
+    {
+      "id": "239_train_rolls_back_on_severe_crash_or_anr_breach",
+      "category": "release-train",
+      "description": "Immediately roll back rollout (20% -> ROLLED_BACK 0%) on critical crash-free (<98.5%) and ANR (>1.0%) spike",
+      "fixture": "fixtures/239_train_rolls_back_on_severe_crash_or_anr_breach.json"
+    },
+    {
+      "id": "240_train_halted_noop_and_operator_resume_to_completion",
+      "category": "release-train",
+      "description": "Verify HALTED train stays NO_OP on evaluate until explicit operator resume_halted_train, then promotes cleanly to 100% COMPLETED",
+      "fixture": "fixtures/240_train_halted_noop_and_operator_resume_to_completion.json"
+    },
+    {
+      "id": "241_train_fail_closed_nan_missing_telemetry_and_invalid_policy",
+      "category": "release-train",
+      "description": "Verify adversarial NaN crash-free rate and missing required ANR metric fail closed (HALT) with signed audit record",
+      "fixture": "fixtures/241_train_fail_closed_nan_missing_telemetry_and_invalid_policy.json"
+    },
+    {
+      "id": "242_pass11_fastfile_dsl_signing_screenshots_and_train_actions",
+      "category": "dsl",
+      "description": "Execute Fastfile release_gate lane orchestrating verify_mobileprovision, preflight_screenshots, and train_evaluate with canonical alias resolution",
+      "fixture": "fixtures/242_pass11_fastfile_dsl_signing_screenshots_and_train_actions.json"
+    },
+    {
+      "id": "243_e2e_ios_android_signing_screenshots_and_staged_train_promote",
+      "category": "e2e-release-train",
+      "description": "End-to-end green release readiness: CMS .mobileprovision + .xcarchive signing matrix -> multi-locale iOS & Play PNG/JPEG screenshot preflight -> staged 1->5->20->50->100% release train with ES256 signed audit trail",
+      "fixture": "fixtures/243_e2e_ios_android_signing_screenshots_and_staged_train_promote.json"
+    },
+    {
+      "id": "244_e2e_blocks_broken_signing_alpha_screenshots_and_halts_train",
+      "category": "e2e-release-train",
+      "description": "End-to-end negative release gate: get-task-allow=true App Store profile blocked, alpha iOS screenshot & 20:9 Play screenshot blocked, and release train halted on ANR/cold-start regression with verified audit chain",
+      "fixture": "fixtures/244_e2e_blocks_broken_signing_alpha_screenshots_and_halts_train.json"
     }
   ]
 }

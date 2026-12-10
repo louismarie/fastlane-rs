@@ -1,0 +1,23 @@
+{
+  "kind": "screenshot_preflight",
+  "platform": "android",
+  "options": {
+    "required_locales": ["en-US", "fr-FR"],
+    "min_screenshots_per_locale": 2,
+    "require_feature_graphic": true,
+    "require_icon": true
+  },
+  "assets": [
+    { "path": "en-US/images/phoneScreenshots/only_one.png", "format": "png", "width": 1080, "height": 1920, "color_type": 2 },
+    { "path": "de-DE/images/phoneScreenshots/overflow.png", "format": "png", "width": 1080, "height": 1920, "color_type": 2, "repeat_count": 9 }
+  ],
+  "expected_valid": false,
+  "expected_missing_locales": ["fr-FR"],
+  "expected_error_codes": [
+    "missing_required_locale",
+    "locale_below_min_screenshots",
+    "missing_feature_graphic",
+    "missing_play_icon",
+    "play_slot_max_exceeded"
+  ]
+}

@@ -1,0 +1,117 @@
+{
+  "kind": "e2e_pass11_release_readiness",
+  "signing_check": {
+    "profile": {
+      "envelope": "cms_der",
+      "uuid": "550e8400-e29b-41d4-a716-446655440243",
+      "name": "match AppStore com.example.shipit",
+      "app_id_name": "ShipIt Prod",
+      "team_identifier": ["TEAMSHIP01"],
+      "application_identifier_prefix": ["TEAMSHIP01"],
+      "creation_date": "2025-06-01T00:00:00Z",
+      "expiration_date": "2027-06-01T00:00:00Z",
+      "developer_certificates": [
+        {
+          "subject_cn": "Apple Distribution: ShipIt Inc (TEAMSHIP01)",
+          "subject_ou": "TEAMSHIP01",
+          "not_before_asn1": "250101000000Z",
+          "not_after_asn1": "280101000000Z",
+          "also_cms_signer": true
+        }
+      ],
+      "entitlements": {
+        "application-identifier": "TEAMSHIP01.com.example.shipit",
+        "com.apple.developer.team-identifier": "TEAMSHIP01",
+        "aps-environment": "production",
+        "get-task-allow": false,
+        "beta-reports-active": true,
+        "com.apple.developer.associated-domains": ["applinks:shipit.example.test"],
+        "keychain-access-groups": ["TEAMSHIP01.*"]
+      }
+    },
+    "xcarchive": {
+      "root": {
+        "bundle_id": "com.example.shipit",
+        "short_version": "4.0.0",
+        "build_version": "400",
+        "team": "TEAMSHIP01"
+      },
+      "app": {
+        "name": "ShipIt.app",
+        "bundle_id": "com.example.shipit",
+        "short_version": "4.0.0",
+        "build_version": "400",
+        "min_os": "16.0",
+        "entitlements": {
+          "application_identifier": "TEAMSHIP01.com.example.shipit",
+          "team_identifier": "TEAMSHIP01",
+          "aps_environment": "production",
+          "get_task_allow": false
+        }
+      }
+    },
+    "embed_profile_in_xcarchive": true,
+    "target": {
+      "channel": "app-store",
+      "now_unix": 1780272000,
+      "require_explicit_app_id": true,
+      "required_associated_domains": ["applinks:shipit.example.test"],
+      "match_cert_sha256_index": 0
+    },
+    "expected_valid": true,
+    "expected_strict_der": true,
+    "verify_cert_thumbprints": true
+  },
+  "ios_screenshots": {
+    "platform": "ios",
+    "options": {
+      "required_locales": ["en-US", "fr-FR"],
+      "required_slots": ["APP_IPHONE_69", "APP_IPAD_PRO_3GEN_129"],
+      "require_icon": true
+    },
+    "assets": [
+      { "path": "en-US/1.png", "format": "png", "width": 1320, "height": 2868, "color_type": 2 },
+      { "path": "en-US/2.png", "format": "png", "width": 2064, "height": 2752, "color_type": 2 },
+      { "path": "en-US/app_icon.png", "format": "png", "width": 1024, "height": 1024, "color_type": 2 },
+      { "path": "fr-FR/1.jpg", "format": "jpeg", "width": 1320, "height": 2868, "progressive": false, "components": 3 },
+      { "path": "fr-FR/2.png", "format": "png", "width": 2064, "height": 2752, "color_type": 2 },
+      { "path": "fr-FR/app_icon.png", "format": "png", "width": 1024, "height": 1024, "color_type": 2 }
+    ],
+    "expected_valid": true
+  },
+  "play_screenshots": {
+    "platform": "android",
+    "options": {
+      "required_locales": ["en-US"],
+      "min_screenshots_per_locale": 2,
+      "require_feature_graphic": true,
+      "require_icon": true
+    },
+    "assets": [
+      { "path": "en-US/images/phoneScreenshots/1.png", "format": "png", "width": 1080, "height": 1920, "color_type": 2 },
+      { "path": "en-US/images/phoneScreenshots/2.png", "format": "png", "width": 1080, "height": 1920, "color_type": 2 },
+      { "path": "en-US/images/featureGraphic.png", "format": "png", "width": 1024, "height": 500, "color_type": 2 },
+      { "path": "en-US/images/icon.png", "format": "png", "width": 512, "height": 512, "color_type": 6 }
+    ],
+    "expected_valid": true
+  },
+  "train_check": {
+    "train_id": "shipit-4.0.0-e2e",
+    "platform": "android",
+    "version": "4.0.0",
+    "build": "400",
+    "start_at_first_stage": false,
+    "signing_alg": "es256",
+    "steps": [
+      { "op": "evaluate", "telemetry": { "crash_free_sessions_pct": 99.95, "anr_rate_pct": 0.10, "cold_start_p95_ms": 950.0, "baseline_cold_start_p95_ms": 940.0, "soak_hours": 0.0, "active_users": 0, "observed_at_unix": 1780272000 } },
+      { "op": "evaluate", "telemetry": { "crash_free_sessions_pct": 99.90, "anr_rate_pct": 0.15, "cold_start_p95_ms": 960.0, "baseline_cold_start_p95_ms": 940.0, "soak_hours": 24.0, "active_users": 2000, "observed_at_unix": 1780358400 } },
+      { "op": "evaluate", "telemetry": { "crash_free_sessions_pct": 99.88, "anr_rate_pct": 0.16, "cold_start_p95_ms": 970.0, "baseline_cold_start_p95_ms": 940.0, "soak_hours": 24.0, "active_users": 9000, "observed_at_unix": 1780444800 } },
+      { "op": "evaluate", "telemetry": { "crash_free_sessions_pct": 99.84, "anr_rate_pct": 0.18, "cold_start_p95_ms": 980.0, "baseline_cold_start_p95_ms": 940.0, "soak_hours": 24.0, "active_users": 35000, "observed_at_unix": 1780531200 } },
+      { "op": "evaluate", "telemetry": { "crash_free_sessions_pct": 99.82, "anr_rate_pct": 0.19, "cold_start_p95_ms": 985.0, "baseline_cold_start_p95_ms": 940.0, "soak_hours": 24.0, "active_users": 100000, "observed_at_unix": 1780617600 } }
+    ],
+    "expected_decisions": ["PROMOTE", "PROMOTE", "PROMOTE", "PROMOTE", "PROMOTE"],
+    "expected_final_state": "COMPLETED",
+    "expected_final_rollout_pct": 100.0,
+    "test_tamper_detection": true
+  }
+}

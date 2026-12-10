@@ -1,0 +1,46 @@
+{
+  "kind": "provisioning_matrix",
+  "profile": {
+    "envelope": "cms_der",
+    "uuid": "550e8400-e29b-41d4-a716-446655440219",
+    "name": "Missing Capabilities AppStore Profile",
+    "app_id_name": "Rocket Bare",
+    "team_identifier": ["TEAM987654"],
+    "application_identifier_prefix": ["TEAM987654"],
+    "creation_date": "2025-06-01T00:00:00Z",
+    "expiration_date": "2027-06-01T00:00:00Z",
+    "developer_certificates": [
+      {
+        "subject_cn": "Apple Distribution: Example Corp (TEAM987654)",
+        "subject_ou": "TEAM987654",
+        "not_before_asn1": "250101000000Z",
+        "not_after_asn1": "280101000000Z"
+      }
+    ],
+    "entitlements": {
+      "application-identifier": "TEAM987654.com.example.rocket",
+      "get-task-allow": false,
+      "beta-reports-active": true,
+      "keychain-access-groups": ["TEAM987654.com.example.other"]
+    }
+  },
+  "target": {
+    "channel": "app-store",
+    "now_unix": 1780272000,
+    "bundle_id": "com.example.rocket",
+    "team_id": "TEAM987654",
+    "app_entitlements": {
+      "aps-environment": "production",
+      "com.apple.developer.associated-domains": ["applinks:example.com"],
+      "com.apple.security.application-groups": ["group.com.example.shared"],
+      "keychain-access-groups": ["$(AppIdentifierPrefix)com.example.rocket"]
+    }
+  },
+  "expected_valid": false,
+  "expected_error_codes": [
+    "missing_aps_environment",
+    "missing_associated_domains_entitlement",
+    "missing_app_group_entitlement",
+    "keychain_access_group_mismatch"
+  ]
+}

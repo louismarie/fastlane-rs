@@ -1,0 +1,17 @@
+{
+  "kind": "screenshot_preflight",
+  "platform": "android",
+  "assets": [
+    { "path": "en-US/images/featureGraphic.png", "format": "png", "width": 1000, "height": 500, "color_type": 6 },
+    { "path": "en-US/images/icon.jpg", "format": "jpeg", "width": 256, "height": 256, "progressive": false, "components": 3 }
+  ],
+  "expected_valid": false,
+  "expected_valid_assets": 0,
+  "expected_invalid_assets": 2,
+  "expected_error_codes": [
+    "play_feature_graphic_dimensions",
+    "play_feature_graphic_alpha_forbidden",
+    "play_icon_must_be_png",
+    "play_icon_dimensions"
+  ]
+}

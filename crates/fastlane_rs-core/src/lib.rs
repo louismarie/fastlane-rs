@@ -33,8 +33,11 @@ pub mod pb;
 pub mod pbxproj;
 pub mod plist;
 pub mod privacy_manifest;
+pub mod provisioning;
 pub mod redact;
 pub mod release;
+pub mod release_train;
+pub mod screenshots;
 pub mod store_release;
 pub mod store_sync;
 pub mod storekit;
@@ -268,6 +271,14 @@ pub use privacy_manifest::{
     PrivacyManifest, PrivacyManifestIssue, PrivacyManifestReport, OFFICIAL_COLLECTED_DATA_PURPOSES,
     OFFICIAL_COLLECTED_DATA_TYPES, REQUIRED_REASON_API_TABLES,
 };
+pub use provisioning::{
+    build_cms_signed_mobileprovision, enrich_signing_target_from_xcarchive,
+    extract_bundle_id_from_info_plist, normalize_thumbprint, parse_mobileprovision_cms,
+    parse_mobileprovision_file, validate_signing_matrix, validate_signing_paths,
+    validate_xcarchive_map_signing, CmsEnvelopeInfo, DistributionChannel, EmbeddedDeveloperCert,
+    ParsedMobileProvision, SigningMatrixIssue, SigningMatrixReport, SigningMatrixSeverity,
+    SigningMatrixTarget, DEFAULT_EXPIRY_WARNING_DAYS, OID_PKCS7_DATA, OID_PKCS7_SIGNED_DATA,
+};
 pub use redact::{
     is_sensitive_key, SecretRedactor, REDACTED_PLACEHOLDER, REDACTED_PRIVATE_KEY,
     REDACTED_SLACK_TOKEN, REDACTED_SLACK_WEBHOOK,
@@ -279,6 +290,27 @@ pub use release::{
     CommitCategory, GitHubReleaseParams, GitHubReleaseResult, GitLabAssetLink, GitLabReleaseParams,
     GitLabReleaseResult, GroupedChangelogOptions, ParsedConventionalCommit, ReleaseAsset,
     ReleaseMockConfig, SemVer, SemVerBumpLevel, SemVerCalculation, SemVerCalculationOptions,
+};
+pub use release_train::{
+    evaluate_train_step, manual_rollback_train, resume_halted_train, simulate_release_train,
+    validate_train_policy, verify_audit_trail, AuditPayload, AuditSigningKey,
+    AuditTrailVerificationReport, AuditVerificationKey, GateOutcome, ReleaseTrain,
+    ReleaseTrainPolicy, SignedAuditEntry, StageTelemetry, TrainDecision, TrainEvaluationResult,
+    TrainGateCheck, TrainState, DEFAULT_MAX_ANR_RATE_PCT, DEFAULT_MAX_COLD_START_P95_REGRESSION_MS,
+    DEFAULT_MAX_COLD_START_P95_REGRESSION_PCT, DEFAULT_MIN_ACTIVE_USERS,
+    DEFAULT_MIN_CRASH_FREE_SESSIONS_PCT, DEFAULT_MIN_SOAK_HOURS, DEFAULT_ROLLBACK_ANR_RATE_PCT,
+    DEFAULT_ROLLBACK_COLD_START_P95_REGRESSION_MS, DEFAULT_ROLLBACK_CRASH_FREE_SESSIONS_PCT,
+    DEFAULT_ROLLOUT_STAGES_PCT, GENESIS_AUDIT_SHA256,
+};
+pub use screenshots::{
+    build_jpeg_bytes, build_png_bytes, classify_app_store_slot, is_valid_play_aspect_ratio,
+    parse_image_header, parse_jpeg_header, parse_png_header, validate_screenshots_dir,
+    validate_screenshots_map, LocaleScreenshotSummary, NativeImageFormat, NativeImageHeader,
+    PngColorType, ScreenshotAssetReport, ScreenshotIssue, ScreenshotPlatform,
+    ScreenshotPreflightReport, ScreenshotSeverity, ScreenshotValidationOptions,
+    IOS_MARKETING_ICON_SIZE, IOS_MAX_PER_SLOT, PLAY_FEATURE_GRAPHIC_HEIGHT,
+    PLAY_FEATURE_GRAPHIC_WIDTH, PLAY_ICON_SIZE, PLAY_MAX_DIMENSION_PX, PLAY_MAX_PER_SLOT,
+    PLAY_MIN_DIMENSION_PX, PLAY_TV_BANNER_HEIGHT, PLAY_TV_BANNER_WIDTH, PNG_MAGIC,
 };
 pub use store_release::{
     asc_cancel_review_submission, asc_create_and_attach_encryption_declaration,

@@ -1,0 +1,35 @@
+{
+  "kind": "release_train",
+  "train_id": "android-3.3.0-anr-halt",
+  "platform": "android",
+  "version": "3.3.0",
+  "build": "330",
+  "start_at_first_stage": true,
+  "signing_alg": "hmac",
+  "steps": [
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.85,
+        "anr_rate_pct": 0.25,
+        "soak_hours": 24.0,
+        "active_users": 1800,
+        "observed_at_unix": 1780358400
+      }
+    },
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.80,
+        "anr_rate_pct": 0.62,
+        "soak_hours": 8.0,
+        "active_users": 4200,
+        "observed_at_unix": 1780387200
+      }
+    }
+  ],
+  "expected_decisions": ["PROMOTE", "HALT"],
+  "expected_final_state": "HALTED",
+  "expected_final_rollout_pct": 5.0,
+  "expected_failed_gates": ["anr_rate"]
+}

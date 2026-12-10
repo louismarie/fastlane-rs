@@ -4601,3 +4601,544 @@ end
         }
     }
 }
+
+mod pass11_tests {
+    use fastlane_rs_core::{
+        base64_encode, build_cms_signed_mobileprovision, build_jpeg_bytes, build_png_bytes,
+        build_x509_cert_der, classify_app_store_slot, es256_generate_keypair_pem,
+        evaluate_train_step, hex_encode, is_valid_play_aspect_ratio, manual_rollback_train,
+        normalize_thumbprint, parse_image_header, parse_jpeg_header, parse_mobileprovision_cms,
+        parse_png_header, resume_halted_train, sha1, sha256, simulate_release_train,
+        validate_screenshots_dir, validate_screenshots_map, validate_signing_matrix,
+        validate_signing_paths, validate_train_policy, verify_audit_trail, AuditSigningKey,
+        AuditVerificationKey, DistributionChannel, NativeImageFormat, PngColorType, ReleaseTrain,
+        ReleaseTrainPolicy, ScreenshotPlatform, ScreenshotValidationOptions, SigningMatrixTarget,
+        StageTelemetry, TestX509Spec, TrainDecision, TrainState, ZipWriter, OID_PKCS7_DATA,
+        OID_PKCS7_SIGNED_DATA,
+    };
+    use proptest::prelude::*;
+    use std::collections::BTreeMap;
+    use std::fs;
+    use std::path::PathBuf;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn unique_tmp_dir(tag: &str) -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let dir = std::env::temp_dir().join(format!(
+            "fastlane_rs_pass11_{tag}_{}_{}",
+            std::process::id(),
+            nanos
+        ));
+        fs::create_dir_all(&dir).expect("create tmp dir");
+        dir
+    }
+
+    fn sample_cert_der(cn: &str, ou: &str, not_after: &str) -> Vec<u8> {
+        build_x509_cert_der(&TestX509Spec {
+            serial_bytes: vec![0x01, 0x02, 0x03, 0x04],
+            subject_cn: cn.to_string(),
+            subject_ou: ou.to_string(),
+            subject_o: "Example Corp".to_string(),
+            subject_c: "US".to_string(),
+            issuer_cn: "Apple Worldwide Developer Relations Certification Authority".to_string(),
+            issuer_o: "Apple Inc.".to_string(),
+            not_before_asn1: "250101000000Z".to_string(),
+            not_after_asn1: not_after.to_string(),
+        })
+    }
+
+    fn build_profile_xml(
+        uuid: &str,
+        team: &str,
+        app_id: &str,
+        exp: &str,
+        get_task_allow: bool,
+        devices: &[&str],
+        cert_der: &[u8],
+    ) -> String {
+        let cert_b64 = base64_encode(cert_der);
+        let devices_xml = if devices.is_empty() {
+            String::new()
+        } else {
+            let mut s = String::from("  <key>ProvisionedDevices</key><array>");
+            for d in devices {
+                s.push_str(&format!("<string>{d}</string>"));
+            }
+            s.push_str("</array>\n");
+            s
+        };
+        format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+  <key>UUID</key><string>{uuid}</string>
+  <key>Name</key><string>Test Profile {uuid}</string>
+  <key>AppIDName</key><string>Example App</string>
+  <key>TeamIdentifier</key><array><string>{team}</string></array>
+  <key>ApplicationIdentifierPrefix</key><array><string>{team}</string></array>
+  <key>Platform</key><array><string>iOS</string></array>
+  <key>CreationDate</key><date>2025-06-01T00:00:00Z</date>
+  <key>ExpirationDate</key><date>{exp}</date>
+  <key>TimeToLive</key><integer>365</integer>
+{devices_xml}  <key>DeveloperCertificates</key><array><data>{cert_b64}</data></array>
+  <key>Entitlements</key>
+  <dict>
+    <key>application-identifier</key><string>{team}.{app_id}</string>
+    <key>com.apple.developer.team-identifier</key><string>{team}</string>
+    <key>aps-environment</key><string>production</string>
+    <key>get-task-allow</key><{gta}/>
+    <key>beta-reports-active</key><true/>
+    <key>keychain-access-groups</key><array><string>{team}.*</string></array>
+  </dict>
+</dict>
+</plist>"#,
+            gta = if get_task_allow { "true" } else { "false" }
+        )
+    }
+
+    #[test]
+    fn cms_mobileprovision_der_roundtrip_ber_indefinite_and_disk_paths() {
+        let cert_der = sample_cert_der(
+            "Apple Distribution: Example Corp (TEAM123456)",
+            "TEAM123456",
+            "280101000000Z",
+        );
+        let xml = build_profile_xml(
+            "11111111-2222-3333-4444-555555555555",
+            "TEAM123456",
+            "com.example.demo",
+            "2027-06-01T00:00:00Z",
+            false,
+            &[],
+            &cert_der,
+        );
+        let cms = build_cms_signed_mobileprovision(&xml, std::slice::from_ref(&cert_der));
+        let parsed = parse_mobileprovision_cms(&cms).expect("parse strict DER CMS");
+        assert!(parsed.cms_envelope.is_cms_der);
+        assert!(parsed.cms_envelope.parsed_strict_der);
+        assert_eq!(
+            parsed.cms_envelope.content_type_oid.as_deref(),
+            Some(OID_PKCS7_SIGNED_DATA)
+        );
+        assert_eq!(
+            parsed.cms_envelope.encap_content_type_oid.as_deref(),
+            Some(OID_PKCS7_DATA)
+        );
+        assert_eq!(parsed.cms_envelope.signer_certificate_count, 1);
+        assert_eq!(parsed.channel, DistributionChannel::AppStore);
+        assert_eq!(parsed.developer_certificates.len(), 1);
+        assert_eq!(
+            parsed.developer_certificates[0].sha1_thumbprint,
+            hex_encode(&sha1(&cert_der))
+        );
+        assert_eq!(
+            parsed.developer_certificates[0].sha256_thumbprint,
+            hex_encode(&sha256(&cert_der))
+        );
+        assert_eq!(normalize_thumbprint("AA:BB:CC:DD"), "aabbccdd");
+
+        // Also build a BER indefinite-length constructed OCTET STRING CMS envelope (Apple style)
+        let (part1, part2) = xml.as_bytes().split_at(xml.len() / 2);
+        let mut ber = Vec::new();
+        // SEQUENCE indefinite
+        ber.extend_from_slice(&[0x30, 0x80]);
+        // OID 1.2.840.113549.1.7.2
+        ber.extend_from_slice(&[
+            0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, 0x02,
+        ]);
+        // [0] EXPLICIT indefinite -> SignedData SEQUENCE indefinite
+        ber.extend_from_slice(&[0xA0, 0x80, 0x30, 0x80]);
+        // version INTEGER 1 + empty digestAlgorithms SET
+        ber.extend_from_slice(&[0x02, 0x01, 0x01, 0x31, 0x00]);
+        // encapContentInfo SEQUENCE indefinite { OID pkcs7-data, [0] EXPLICIT 0x24 0x80 chunk1 chunk2 00 00 }
+        ber.extend_from_slice(&[0x30, 0x80]);
+        ber.extend_from_slice(&[
+            0x06, 0x09, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, 0x01,
+        ]);
+        ber.extend_from_slice(&[0xA0, 0x80, 0x24, 0x80]);
+        for chunk in [part1, part2] {
+            ber.push(0x04);
+            ber.push(0x82);
+            ber.extend_from_slice(&(chunk.len() as u16).to_be_bytes());
+            ber.extend_from_slice(chunk);
+        }
+        // Close 0x24, [0] eContent, encapContentInfo, signerInfos empty SET, SignedData, [0], ContentInfo
+        ber.extend_from_slice(&[
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x31, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        ]);
+
+        let ber_parsed = parse_mobileprovision_cms(&ber).expect("parse BER indefinite CMS");
+        assert!(ber_parsed.cms_envelope.parsed_strict_der);
+        assert_eq!(ber_parsed.uuid, parsed.uuid);
+
+        // Disk path verification with .xcarchive.zip embedding embedded.mobileprovision
+        let dir = unique_tmp_dir("signing_paths");
+        let zip_path = dir.join("Demo.xcarchive.zip");
+        let mut zw = ZipWriter::new();
+        zw.add_stored(
+            "Info.plist",
+            br#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>
+            <key>ArchiveVersion</key><integer>2</integer>
+            <key>ApplicationProperties</key><dict>
+              <key>ApplicationPath</key><string>Applications/Demo.app</string>
+              <key>CFBundleIdentifier</key><string>com.example.demo</string>
+              <key>CFBundleShortVersionString</key><string>1.0.0</string>
+              <key>CFBundleVersion</key><string>1</string>
+              <key>Team</key><string>TEAM123456</string>
+            </dict></dict></plist>"#,
+        );
+        zw.add_stored(
+            "Products/Applications/Demo.app/Info.plist",
+            br#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>
+            <key>CFBundleIdentifier</key><string>com.example.demo</string>
+            <key>CFBundleShortVersionString</key><string>1.0.0</string>
+            <key>CFBundleVersion</key><string>1</string>
+            <key>CFBundleExecutable</key><string>Demo</string>
+            <key>MinimumOSVersion</key><string>16.0</string>
+            </dict></plist>"#,
+        );
+        zw.add_stored(
+            "Products/Applications/Demo.app/embedded.mobileprovision",
+            &cms,
+        );
+        fs::write(&zip_path, zw.finish()).expect("write xcarchive zip");
+
+        let target = SigningMatrixTarget {
+            channel: DistributionChannel::AppStore,
+            now_unix: 1_780_272_000,
+            require_explicit_app_id: true,
+            ..SigningMatrixTarget::default()
+        };
+        let rep = validate_signing_paths(None, Some(&zip_path), None, None, &target)
+            .expect("validate xcarchive zip signing");
+        let _ = fs::remove_dir_all(&dir);
+        assert!(rep.valid, "errors: {:?}", rep.errors);
+        assert_eq!(rep.bundle_id_matched, Some(true));
+        assert_eq!(rep.team_id_matched, Some(true));
+    }
+
+    #[test]
+    fn screenshots_native_png_jpeg_dir_roundtrip_and_rules() {
+        assert_eq!(classify_app_store_slot(1320, 2868), Some("APP_IPHONE_69"));
+        assert_eq!(classify_app_store_slot(1290, 2796), Some("APP_IPHONE_67"));
+        assert_eq!(classify_app_store_slot(1242, 2688), Some("APP_IPHONE_65"));
+        assert_eq!(
+            classify_app_store_slot(2064, 2752),
+            Some("APP_IPAD_PRO_3GEN_129")
+        );
+        assert!(is_valid_play_aspect_ratio(1080, 1920, false));
+        assert!(is_valid_play_aspect_ratio(1920, 1080, false));
+        assert!(!is_valid_play_aspect_ratio(1080, 2400, false));
+        assert!(!is_valid_play_aspect_ratio(0, 1080, false));
+
+        let dir = unique_tmp_dir("screenshots_dir");
+        fs::create_dir_all(dir.join("en-US")).expect("mkdir en-US");
+        fs::write(
+            dir.join("en-US/1_iphone69.png"),
+            build_png_bytes(1320, 2868, 2, false),
+        )
+        .expect("write png");
+        fs::write(
+            dir.join("en-US/2_ipad13.jpg"),
+            build_jpeg_bytes(2064, 2752, false, 3, true),
+        )
+        .expect("write jpg");
+        fs::write(
+            dir.join("en-US/app_icon.png"),
+            build_png_bytes(1024, 1024, 2, false),
+        )
+        .expect("write icon");
+
+        let opts = ScreenshotValidationOptions {
+            required_locales: vec!["en-US".to_string()],
+            required_slots: vec![
+                "APP_IPHONE_69".to_string(),
+                "APP_IPAD_PRO_3GEN_129".to_string(),
+            ],
+            min_screenshots_per_locale: Some(2),
+            require_icon: true,
+            ..ScreenshotValidationOptions::default()
+        };
+        let rep =
+            validate_screenshots_dir(ScreenshotPlatform::Ios, &dir, &opts).expect("validate dir");
+        let _ = fs::remove_dir_all(&dir);
+        assert!(rep.valid, "errors: {:?}", rep.errors);
+        assert_eq!(rep.valid_assets, 3);
+        assert_eq!(
+            rep.assets[0].header.as_ref().map(|h| h.format),
+            Some(NativeImageFormat::Png)
+        );
+        assert_eq!(
+            rep.assets[0].header.as_ref().and_then(|h| h.png_color_type),
+            Some(PngColorType::Rgb)
+        );
+    }
+
+    #[test]
+    fn release_train_full_lifecycle_es256_hmac_resume_rollback_and_policy_validation() {
+        // Invalid policies rejected cleanly
+        let bad_non_ascending = ReleaseTrainPolicy {
+            stages_pct: vec![10.0, 5.0, 100.0],
+            ..ReleaseTrainPolicy::default()
+        };
+        assert!(validate_train_policy(&bad_non_ascending).is_err());
+
+        let bad_no_100 = ReleaseTrainPolicy {
+            stages_pct: vec![1.0, 5.0, 50.0],
+            ..ReleaseTrainPolicy::default()
+        };
+        assert!(validate_train_policy(&bad_no_100).is_err());
+
+        let bad_rb_threshold = ReleaseTrainPolicy {
+            min_crash_free_sessions_pct: 99.5,
+            rollback_crash_free_sessions_pct: Some(99.9),
+            ..ReleaseTrainPolicy::default()
+        };
+        assert!(validate_train_policy(&bad_rb_threshold).is_err());
+
+        // ES256 signed full rollout with simulate + resume + manual rollback
+        let (priv_pem, pub_pem) = es256_generate_keypair_pem().expect("es256 keypair");
+        let sign_key = AuditSigningKey::Es256PrivateKeyPem(priv_pem);
+        let verify_key = AuditVerificationKey::Es256PublicKeyPem(pub_pem);
+
+        let mut train = ReleaseTrain::start_at_first_stage(
+            "train-es256-test",
+            "android",
+            "5.0.0",
+            "500",
+            ReleaseTrainPolicy::default(),
+        )
+        .expect("start train");
+        assert_eq!(train.state, TrainState::RollingOut);
+        assert_eq!(train.current_rollout_pct, 1.0);
+
+        let snaps = vec![
+            StageTelemetry {
+                crash_free_sessions_pct: 99.8,
+                anr_rate_pct: Some(0.15),
+                cold_start_p95_ms: Some(1100.0),
+                baseline_cold_start_p95_ms: Some(1050.0),
+                soak_hours: 10.0,
+                active_users: 2000,
+                observed_at_unix: 1_780_300_000,
+                notes: None,
+            },
+            StageTelemetry {
+                crash_free_sessions_pct: 99.8,
+                anr_rate_pct: Some(0.15),
+                cold_start_p95_ms: Some(1100.0),
+                baseline_cold_start_p95_ms: Some(1050.0),
+                soak_hours: 24.0,
+                active_users: 2000,
+                observed_at_unix: 1_780_350_000,
+                notes: None,
+            },
+            StageTelemetry {
+                crash_free_sessions_pct: 99.1,
+                anr_rate_pct: Some(0.20),
+                cold_start_p95_ms: None,
+                baseline_cold_start_p95_ms: None,
+                soak_hours: 24.0,
+                active_users: 4000,
+                observed_at_unix: 1_780_400_000,
+                notes: None,
+            },
+        ];
+        let results = simulate_release_train(&mut train, &snaps, &sign_key).expect("simulate");
+        assert_eq!(results[0].decision, TrainDecision::Hold);
+        assert_eq!(results[1].decision, TrainDecision::Promote);
+        assert_eq!(results[2].decision, TrainDecision::Halt);
+        assert_eq!(train.state, TrainState::Halted);
+        assert_eq!(train.current_rollout_pct, 5.0);
+
+        let res = resume_halted_train(&mut train, "oncall", "mitigated", 1_780_410_000, &sign_key)
+            .expect("resume");
+        assert_eq!(res.decision, TrainDecision::Resume);
+        assert_eq!(train.state, TrainState::RollingOut);
+
+        let rb = manual_rollback_train(
+            &mut train,
+            "oncall",
+            "precautionary rollback",
+            1_780_420_000,
+            &sign_key,
+        )
+        .expect("manual rollback");
+        assert_eq!(rb.decision, TrainDecision::Rollback);
+        assert_eq!(train.state, TrainState::RolledBack);
+        assert_eq!(train.current_rollout_pct, 0.0);
+
+        let audit = verify_audit_trail(&train.audit_trail, &verify_key);
+        assert!(audit.valid, "errors: {:?}", audit.errors);
+        assert_eq!(audit.entries_verified, 5);
+    }
+
+    proptest! {
+        #[test]
+        fn fuzz_mobileprovision_cms_parser_and_signing_matrix_never_panic(
+            raw_bytes in prop::collection::vec(any::<u8>(), 0..512),
+            bid_suffix in "[a-z][a-z0-9]{1,12}",
+            get_task_allow in any::<bool>(),
+            expired in any::<bool>(),
+        ) {
+            let _ = parse_mobileprovision_cms(&raw_bytes);
+
+            let cert_der = sample_cert_der(
+                "Apple Distribution: Fuzz Corp (FUZZTEAM01)",
+                "FUZZTEAM01",
+                "280101000000Z",
+            );
+            let exp_date = if expired {
+                "2026-01-01T00:00:00Z"
+            } else {
+                "2027-06-01T00:00:00Z"
+            };
+            let bundle_id = format!("com.example.{bid_suffix}");
+            let xml = build_profile_xml(
+                "12345678-1234-1234-1234-1234567890ab",
+                "FUZZTEAM01",
+                &bundle_id,
+                exp_date,
+                get_task_allow,
+                &[],
+                &cert_der,
+            );
+            let cms = build_cms_signed_mobileprovision(&xml, &[]);
+            let parsed = parse_mobileprovision_cms(&cms).expect("valid cms");
+            prop_assert!(parsed.cms_envelope.parsed_strict_der);
+
+            let target = SigningMatrixTarget {
+                channel: DistributionChannel::AppStore,
+                now_unix: 1_780_272_000,
+                bundle_id: Some(bundle_id),
+                team_id: Some("FUZZTEAM01".to_string()),
+                ..SigningMatrixTarget::default()
+            };
+            let rep = validate_signing_matrix(&parsed, &target);
+            if expired {
+                prop_assert!(!rep.valid);
+                prop_assert!(rep.errors.iter().any(|e| e.code == "profile_expired"));
+            }
+            if get_task_allow {
+                prop_assert!(!rep.valid);
+                prop_assert!(rep.errors.iter().any(|e| e.code == "appstore_get_task_allow_enabled"));
+            }
+            if !expired && !get_task_allow {
+                prop_assert!(rep.valid);
+            }
+        }
+
+        #[test]
+        fn fuzz_native_png_jpeg_parsers_and_screenshot_validator_never_panic(
+            raw_bytes in prop::collection::vec(any::<u8>(), 0..512),
+            w in 1u16..=4096u16,
+            h in 1u16..=4096u16,
+            ct_idx in 0u8..5u8,
+            with_trns in any::<bool>(),
+            progressive in any::<bool>(),
+        ) {
+            let _ = parse_image_header(&raw_bytes);
+            let _ = parse_png_header(&raw_bytes);
+            let _ = parse_jpeg_header(&raw_bytes);
+
+            let color_type = match ct_idx {
+                0 => 0u8,
+                1 => 2u8,
+                2 => 3u8,
+                3 => 4u8,
+                _ => 6u8,
+            };
+            let png = build_png_bytes(u32::from(w), u32::from(h), color_type, with_trns);
+            let ph = parse_png_header(&png).expect("valid synthetic png");
+            prop_assert_eq!(ph.width, u32::from(w));
+            prop_assert_eq!(ph.height, u32::from(h));
+            prop_assert_eq!(ph.has_alpha, matches!(color_type, 4 | 6) || with_trns);
+
+            let jpg = build_jpeg_bytes(w, h, progressive, 3, true);
+            let jh = parse_jpeg_header(&jpg).expect("valid synthetic jpeg");
+            prop_assert_eq!(jh.width, u32::from(w));
+            prop_assert_eq!(jh.height, u32::from(h));
+            prop_assert_eq!(jh.progressive, progressive);
+
+            // Aspect ratio predicate must be orientation-symmetric
+            prop_assert_eq!(
+                is_valid_play_aspect_ratio(u32::from(w), u32::from(h), false),
+                is_valid_play_aspect_ratio(u32::from(h), u32::from(w), false)
+            );
+
+            let mut map = BTreeMap::new();
+            map.insert("en-US/1.png".to_string(), png);
+            let rep = validate_screenshots_map(
+                ScreenshotPlatform::Ios,
+                &map,
+                &ScreenshotValidationOptions::default(),
+            );
+            if matches!(color_type, 4 | 6) || with_trns {
+                prop_assert!(!rep.valid);
+                prop_assert!(rep.errors.iter().any(|e| e.code == "ios_screenshot_alpha_forbidden"));
+            }
+        }
+
+        #[test]
+        fn fuzz_release_train_state_machine_monotonicity_and_audit_chain(
+            cfs in 95.0f64..=100.0f64,
+            anr in 0.0f64..=2.0f64,
+            soak in 0.0f64..=48.0f64,
+            users in 0u64..=5000u64,
+        ) {
+            let mut train = ReleaseTrain::start_at_first_stage(
+                "fuzz-train",
+                "android",
+                "1.0.0",
+                "1",
+                ReleaseTrainPolicy::default(),
+            )
+            .expect("valid default policy");
+            let key = AuditSigningKey::HmacSha256("fuzz-secret-key".to_string());
+            let vkey = AuditVerificationKey::HmacSha256("fuzz-secret-key".to_string());
+
+            let snap = StageTelemetry {
+                crash_free_sessions_pct: cfs,
+                anr_rate_pct: Some(anr),
+                cold_start_p95_ms: Some(1000.0),
+                baseline_cold_start_p95_ms: Some(1000.0),
+                soak_hours: soak,
+                active_users: users,
+                observed_at_unix: 1_780_300_000,
+                notes: None,
+            };
+            let eval = evaluate_train_step(&mut train, &snap, &key).expect("eval");
+
+            if cfs < 98.5 || anr > 1.0 {
+                prop_assert_eq!(eval.decision, TrainDecision::Rollback);
+                prop_assert_eq!(train.state, TrainState::RolledBack);
+                prop_assert_eq!(train.current_rollout_pct, 0.0);
+            } else if cfs < 99.5 || anr > 0.47 {
+                prop_assert_eq!(eval.decision, TrainDecision::Halt);
+                prop_assert_eq!(train.state, TrainState::Halted);
+                prop_assert_eq!(train.current_rollout_pct, 1.0);
+            } else if soak < 24.0 || users < 1000 {
+                prop_assert_eq!(eval.decision, TrainDecision::Hold);
+                prop_assert_eq!(train.state, TrainState::RollingOut);
+                prop_assert_eq!(train.current_rollout_pct, 1.0);
+            } else {
+                prop_assert_eq!(eval.decision, TrainDecision::Promote);
+                prop_assert_eq!(train.state, TrainState::RollingOut);
+                prop_assert_eq!(train.current_rollout_pct, 5.0);
+            }
+
+            // If train halted or rolled back, a follow-up evaluate must be NO_OP
+            if matches!(train.state, TrainState::Halted | TrainState::RolledBack) {
+                let eval2 = evaluate_train_step(&mut train, &snap, &key).expect("eval2");
+                prop_assert_eq!(eval2.decision, TrainDecision::NoOp);
+            }
+
+            let audit = verify_audit_trail(&train.audit_trail, &vkey);
+            prop_assert!(audit.valid);
+            prop_assert_eq!(audit.entries_verified, train.audit_trail.len());
+        }
+    }
+}

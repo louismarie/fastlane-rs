@@ -1,0 +1,35 @@
+{
+  "kind": "screenshot_preflight",
+  "platform": "ios",
+  "options": {
+    "required_locales": ["en-US", "fr-FR", "ja-JP"],
+    "required_slots": ["APP_IPHONE_69", "APP_IPAD_PRO_3GEN_129"],
+    "min_screenshots_per_locale": 2,
+    "require_icon": true
+  },
+  "assets": [
+    { "path": "en-US/1_iphone69.png", "format": "png", "width": 1320, "height": 2868, "color_type": 2 },
+    { "path": "en-US/2_iphone67.jpg", "format": "jpeg", "width": 1290, "height": 2796, "progressive": false, "components": 3 },
+    { "path": "en-US/3_iphone65.png", "format": "png", "width": 1242, "height": 2688, "color_type": 2 },
+    { "path": "en-US/4_ipad13.png", "format": "png", "width": 2064, "height": 2752, "color_type": 2 },
+    { "path": "en-US/app_icon.png", "format": "png", "width": 1024, "height": 1024, "color_type": 2 },
+
+    { "path": "fr-FR/1_iphone69.png", "format": "png", "width": 1320, "height": 2868, "color_type": 2 },
+    { "path": "fr-FR/2_ipad13.png", "format": "png", "width": 2064, "height": 2752, "color_type": 2 },
+    { "path": "fr-FR/app_icon.png", "format": "png", "width": 1024, "height": 1024, "color_type": 2 },
+
+    { "path": "ja-JP/1_iphone69.jpg", "format": "jpeg", "width": 2868, "height": 1320, "progressive": false, "components": 3 },
+    { "path": "ja-JP/2_ipad13.png", "format": "png", "width": 2752, "height": 2064, "color_type": 2 },
+    { "path": "ja-JP/app_icon.png", "format": "png", "width": 1024, "height": 1024, "color_type": 2 }
+  ],
+  "expected_valid": true,
+  "expected_valid_assets": 11,
+  "expected_invalid_assets": 0,
+  "expected_slots": {
+    "en-US/1_iphone69.png": "APP_IPHONE_69",
+    "en-US/2_iphone67.jpg": "APP_IPHONE_67",
+    "en-US/3_iphone65.png": "APP_IPHONE_65",
+    "en-US/4_ipad13.png": "APP_IPAD_PRO_3GEN_129",
+    "en-US/app_icon.png": "APP_STORE_ICON"
+  }
+}

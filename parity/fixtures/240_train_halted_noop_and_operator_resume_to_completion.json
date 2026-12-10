@@ -1,0 +1,63 @@
+{
+  "kind": "release_train",
+  "train_id": "android-3.6.0-resume-lifecycle",
+  "platform": "android",
+  "version": "3.6.0",
+  "build": "360",
+  "start_at_first_stage": true,
+  "signing_alg": "hmac",
+  "policy": {
+    "stages_pct": [5.0, 50.0, 100.0]
+  },
+  "steps": [
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.10,
+        "anr_rate_pct": 0.20,
+        "soak_hours": 10.0,
+        "active_users": 2000,
+        "observed_at_unix": 1780358400
+      }
+    },
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.95,
+        "anr_rate_pct": 0.10,
+        "soak_hours": 24.0,
+        "active_users": 3000,
+        "observed_at_unix": 1780400000
+      }
+    },
+    {
+      "op": "resume",
+      "operator": "release-captain",
+      "reason": "backend hotfix resolved transient crash",
+      "timestamp_unix": 1780410000
+    },
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.92,
+        "anr_rate_pct": 0.12,
+        "soak_hours": 24.0,
+        "active_users": 4000,
+        "observed_at_unix": 1780496400
+      }
+    },
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.90,
+        "anr_rate_pct": 0.14,
+        "soak_hours": 24.0,
+        "active_users": 40000,
+        "observed_at_unix": 1780582800
+      }
+    }
+  ],
+  "expected_decisions": ["HALT", "NO_OP", "RESUME", "PROMOTE", "PROMOTE"],
+  "expected_final_state": "COMPLETED",
+  "expected_final_rollout_pct": 100.0
+}

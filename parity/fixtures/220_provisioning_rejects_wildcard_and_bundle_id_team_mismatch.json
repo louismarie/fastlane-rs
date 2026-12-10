@@ -1,0 +1,41 @@
+{
+  "kind": "provisioning_matrix",
+  "profile": {
+    "envelope": "cms_der",
+    "uuid": "550e8400-e29b-41d4-a716-446655440220",
+    "name": "Wrong Wildcard & Team Profile",
+    "app_id_name": "Wrong Wildcard",
+    "team_identifier": ["OTHERTEAM1"],
+    "application_identifier_prefix": ["OTHERTEAM1"],
+    "creation_date": "2025-06-01T00:00:00Z",
+    "expiration_date": "2027-06-01T00:00:00Z",
+    "developer_certificates": [
+      {
+        "subject_cn": "Apple Distribution: Other Corp (OTHERTEAM1)",
+        "subject_ou": "OTHERTEAM1",
+        "not_before_asn1": "250101000000Z",
+        "not_after_asn1": "280101000000Z"
+      }
+    ],
+    "entitlements": {
+      "application-identifier": "OTHERTEAM1.com.other.*",
+      "get-task-allow": false,
+      "beta-reports-active": true
+    }
+  },
+  "target": {
+    "channel": "app-store",
+    "now_unix": 1780272000,
+    "bundle_id": "com.example.rocket",
+    "team_id": "TEAM987654",
+    "require_explicit_app_id": true,
+    "expected_cert_thumbprint": "deadbeefdeadbeefdeadbeefdeadbeefdeadbeef"
+  },
+  "expected_valid": false,
+  "expected_error_codes": [
+    "team_id_mismatch",
+    "bundle_id_mismatch",
+    "wildcard_profile_disallowed",
+    "expected_cert_thumbprint_not_found"
+  ]
+}

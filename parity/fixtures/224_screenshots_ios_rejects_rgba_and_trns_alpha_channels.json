@@ -1,0 +1,17 @@
+{
+  "kind": "screenshot_preflight",
+  "platform": "ios",
+  "assets": [
+    { "path": "en-US/1_rgba.png", "format": "png", "width": 1320, "height": 2868, "color_type": 6 },
+    { "path": "en-US/2_gray_alpha.png", "format": "png", "width": 1290, "height": 2796, "color_type": 4 },
+    { "path": "en-US/3_indexed_trns.png", "format": "png", "width": 1242, "height": 2688, "color_type": 3, "with_trns": true },
+    { "path": "en-US/app_icon.png", "format": "png", "width": 1024, "height": 1024, "color_type": 6 }
+  ],
+  "expected_valid": false,
+  "expected_valid_assets": 0,
+  "expected_invalid_assets": 4,
+  "expected_error_codes": [
+    "ios_screenshot_alpha_forbidden",
+    "ios_icon_alpha_forbidden"
+  ]
+}

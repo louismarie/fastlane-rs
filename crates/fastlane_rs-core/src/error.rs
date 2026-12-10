@@ -100,6 +100,9 @@ pub enum FastlaneError {
     #[error("ci-gen error: {message}")]
     CiGenError { message: String },
 
+    #[error("release-train error: {message}")]
+    ReleaseTrainError { message: String },
+
     #[error("i/o error: {0}")]
     IoError(#[from] std::io::Error),
 

@@ -1,0 +1,18 @@
+{
+  "kind": "provisioning_matrix",
+  "malformed_cases": [
+    {
+      "raw_hex": ""
+    },
+    {
+      "raw_hex": "3082001006092a864886f70d010702a003020101"
+    },
+    {
+      "raw_text": "not-a-cms-or-plist-at-all"
+    },
+    {
+      "envelope": "raw_xml",
+      "name": "Missing UUID and ExpirationDate"
+    }
+  ]
+}

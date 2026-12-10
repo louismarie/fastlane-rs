@@ -1,0 +1,47 @@
+{
+  "kind": "provisioning_matrix",
+  "profile": {
+    "envelope": "cms_der",
+    "uuid": "550e8400-e29b-41d4-a716-446655440215",
+    "name": "iOS Team Provisioning Profile: com.example.*",
+    "app_id_name": "Example Wildcard Dev",
+    "team_identifier": ["DEVTEAM001"],
+    "application_identifier_prefix": ["DEVTEAM001"],
+    "platform": ["iOS"],
+    "creation_date": "2025-06-01T00:00:00Z",
+    "expiration_date": "2027-06-01T00:00:00Z",
+    "provisioned_devices": [
+      "00008110-0001020304050607"
+    ],
+    "provisions_all_devices": false,
+    "developer_certificates": [
+      {
+        "subject_cn": "Apple Development: Jane Doe (DEVTEAM001)",
+        "subject_ou": "DEVTEAM001",
+        "not_before_asn1": "250101000000Z",
+        "not_after_asn1": "280101000000Z"
+      }
+    ],
+    "entitlements": {
+      "application-identifier": "DEVTEAM001.com.example.*",
+      "com.apple.developer.team-identifier": "DEVTEAM001",
+      "get-task-allow": true,
+      "keychain-access-groups": ["DEVTEAM001.*"]
+    }
+  },
+  "target": {
+    "channel": "development",
+    "now_unix": 1780272000,
+    "bundle_id": "com.example.sandbox",
+    "team_id": "DEVTEAM001",
+    "required_devices": ["00008110-0001020304050607"],
+    "app_entitlements": {
+      "get-task-allow": true,
+      "keychain-access-groups": ["$(AppIdentifierPrefix)com.example.sandbox"]
+    }
+  },
+  "expected_valid": true,
+  "expected_strict_der": true,
+  "expected_profile_channel": "development",
+  "verify_cert_thumbprints": true
+}

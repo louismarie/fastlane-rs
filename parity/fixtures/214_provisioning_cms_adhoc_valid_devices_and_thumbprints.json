@@ -1,0 +1,50 @@
+{
+  "kind": "provisioning_matrix",
+  "profile": {
+    "envelope": "cms_der",
+    "uuid": "550e8400-e29b-41d4-a716-446655440214",
+    "name": "match AdHoc com.example.rocket",
+    "app_id_name": "Rocket AdHoc",
+    "team_identifier": ["TEAM987654"],
+    "application_identifier_prefix": ["TEAM987654"],
+    "platform": ["iOS"],
+    "creation_date": "2025-06-01T00:00:00Z",
+    "expiration_date": "2027-06-01T00:00:00Z",
+    "provisioned_devices": [
+      "00008110-001A2B3C4D5E6F70",
+      "00008120-00AABBCCDDEEFF01",
+      "00008130-0011223344556677"
+    ],
+    "provisions_all_devices": false,
+    "developer_certificates": [
+      {
+        "subject_cn": "Apple Distribution: Example Corp (TEAM987654)",
+        "subject_ou": "TEAM987654",
+        "not_before_asn1": "250101000000Z",
+        "not_after_asn1": "280101000000Z"
+      }
+    ],
+    "entitlements": {
+      "application-identifier": "TEAM987654.com.example.rocket",
+      "com.apple.developer.team-identifier": "TEAM987654",
+      "aps-environment": "production",
+      "get-task-allow": false,
+      "keychain-access-groups": ["TEAM987654.*"]
+    }
+  },
+  "target": {
+    "channel": "ad-hoc",
+    "now_unix": 1780272000,
+    "bundle_id": "com.example.rocket",
+    "team_id": "TEAM987654",
+    "required_devices": [
+      "00008110-001a2b3c4d5e6f70",
+      "00008130-0011223344556677"
+    ],
+    "match_cert_sha1_index": 0
+  },
+  "expected_valid": true,
+  "expected_strict_der": true,
+  "expected_profile_channel": "ad-hoc",
+  "verify_cert_thumbprints": true
+}

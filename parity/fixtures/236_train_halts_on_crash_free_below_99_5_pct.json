@@ -1,0 +1,45 @@
+{
+  "kind": "release_train",
+  "train_id": "android-3.2.0-crash-halt",
+  "platform": "android",
+  "version": "3.2.0",
+  "build": "320",
+  "start_at_first_stage": true,
+  "signing_alg": "hmac",
+  "steps": [
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.80,
+        "anr_rate_pct": 0.20,
+        "soak_hours": 24.0,
+        "active_users": 1500,
+        "observed_at_unix": 1780358400
+      }
+    },
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.70,
+        "anr_rate_pct": 0.22,
+        "soak_hours": 24.0,
+        "active_users": 6000,
+        "observed_at_unix": 1780444800
+      }
+    },
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.20,
+        "anr_rate_pct": 0.25,
+        "soak_hours": 6.0,
+        "active_users": 15000,
+        "observed_at_unix": 1780466400
+      }
+    }
+  ],
+  "expected_decisions": ["PROMOTE", "PROMOTE", "HALT"],
+  "expected_final_state": "HALTED",
+  "expected_final_rollout_pct": 20.0,
+  "expected_failed_gates": ["crash_free_sessions"]
+}

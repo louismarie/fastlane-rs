@@ -1,0 +1,46 @@
+{
+  "kind": "provisioning_matrix",
+  "profile": {
+    "envelope": "cms_der",
+    "uuid": "550e8400-e29b-41d4-a716-446655440218",
+    "name": "Broken Debug AppStore Profile",
+    "app_id_name": "Rocket Debug",
+    "team_identifier": ["TEAM987654"],
+    "application_identifier_prefix": ["TEAM987654"],
+    "creation_date": "2025-06-01T00:00:00Z",
+    "expiration_date": "2026-06-15T00:00:00Z",
+    "provisioned_devices": ["00008110-0011223344556677"],
+    "developer_certificates": [
+      {
+        "subject_cn": "Apple Development: Dev User (TEAM987654)",
+        "subject_ou": "TEAM987654",
+        "not_before_asn1": "250101000000Z",
+        "not_after_asn1": "280101000000Z"
+      }
+    ],
+    "entitlements": {
+      "application-identifier": "TEAM987654.com.example.rocket",
+      "aps-environment": "development",
+      "get-task-allow": true
+    }
+  },
+  "target": {
+    "channel": "app-store",
+    "now_unix": 1780272000,
+    "expiry_warning_days": 30,
+    "bundle_id": "com.example.rocket",
+    "team_id": "TEAM987654"
+  },
+  "expected_valid": false,
+  "expected_error_codes": [
+    "channel_mismatch",
+    "appstore_has_provisioned_devices",
+    "appstore_get_task_allow_enabled",
+    "aps_environment_channel_mismatch",
+    "developer_cert_channel_mismatch"
+  ],
+  "expected_warning_codes": [
+    "profile_expiring_soon",
+    "appstore_missing_beta_reports_active"
+  ]
+}

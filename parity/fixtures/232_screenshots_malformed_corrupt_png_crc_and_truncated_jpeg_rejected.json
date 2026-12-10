@@ -1,0 +1,17 @@
+{
+  "kind": "screenshot_preflight",
+  "platform": "ios",
+  "assets": [
+    { "path": "en-US/1_corrupt_crc.png", "format": "png", "width": 1320, "height": 2868, "color_type": 2, "corrupt_crc": true },
+    { "path": "en-US/2_bad_bitdepth.png", "format": "png", "width": 1320, "height": 2868, "color_type": 2, "bad_bit_depth": 4 },
+    { "path": "en-US/3_zero_dim.png", "format": "png", "width": 0, "height": 2868, "color_type": 2 },
+    { "path": "en-US/4_trunc_jpeg.jpg", "format": "jpeg", "width": 1290, "height": 2796, "truncate_at": 12 },
+    { "path": "en-US/5_garbage.png", "format": "raw", "text": "definitely not a png or jpeg file" }
+  ],
+  "expected_valid": false,
+  "expected_valid_assets": 0,
+  "expected_invalid_assets": 5,
+  "expected_error_codes": [
+    "malformed_image_header"
+  ]
+}

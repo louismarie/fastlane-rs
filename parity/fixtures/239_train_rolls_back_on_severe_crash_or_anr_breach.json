@@ -1,0 +1,45 @@
+{
+  "kind": "release_train",
+  "train_id": "android-3.5.0-severe-rollback",
+  "platform": "android",
+  "version": "3.5.0",
+  "build": "350",
+  "start_at_first_stage": true,
+  "signing_alg": "hmac",
+  "steps": [
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.90,
+        "anr_rate_pct": 0.12,
+        "soak_hours": 24.0,
+        "active_users": 1500,
+        "observed_at_unix": 1780358400
+      }
+    },
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.85,
+        "anr_rate_pct": 0.18,
+        "soak_hours": 24.0,
+        "active_users": 5500,
+        "observed_at_unix": 1780444800
+      }
+    },
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 96.40,
+        "anr_rate_pct": 1.80,
+        "soak_hours": 2.0,
+        "active_users": 9000,
+        "observed_at_unix": 1780452000
+      }
+    }
+  ],
+  "expected_decisions": ["PROMOTE", "PROMOTE", "ROLLBACK"],
+  "expected_final_state": "ROLLED_BACK",
+  "expected_final_rollout_pct": 0.0,
+  "expected_failed_gates": ["crash_free_sessions", "anr_rate"]
+}

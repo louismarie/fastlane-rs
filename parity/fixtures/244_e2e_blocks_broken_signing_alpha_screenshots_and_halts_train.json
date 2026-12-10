@@ -1,0 +1,66 @@
+{
+  "kind": "e2e_pass11_release_readiness",
+  "signing_check": {
+    "profile": {
+      "envelope": "cms_der",
+      "uuid": "550e8400-e29b-41d4-a716-446655440244",
+      "name": "Broken Debug AppStore",
+      "team_identifier": ["TEAMSHIP01"],
+      "application_identifier_prefix": ["TEAMSHIP01"],
+      "creation_date": "2025-06-01T00:00:00Z",
+      "expiration_date": "2027-06-01T00:00:00Z",
+      "developer_certificates": [
+        {
+          "subject_cn": "Apple Distribution: ShipIt Inc (TEAMSHIP01)",
+          "subject_ou": "TEAMSHIP01",
+          "not_before_asn1": "250101000000Z",
+          "not_after_asn1": "280101000000Z"
+        }
+      ],
+      "entitlements": {
+        "application-identifier": "TEAMSHIP01.com.example.shipit",
+        "get-task-allow": true
+      }
+    },
+    "target": {
+      "channel": "app-store",
+      "now_unix": 1780272000,
+      "bundle_id": "com.example.shipit",
+      "team_id": "TEAMSHIP01"
+    },
+    "expected_valid": false,
+    "expected_error_codes": ["appstore_get_task_allow_enabled"]
+  },
+  "ios_screenshots": {
+    "platform": "ios",
+    "assets": [
+      { "path": "en-US/1_alpha.png", "format": "png", "width": 1320, "height": 2868, "color_type": 6 }
+    ],
+    "expected_valid": false,
+    "expected_error_codes": ["ios_screenshot_alpha_forbidden"]
+  },
+  "play_screenshots": {
+    "platform": "android",
+    "assets": [
+      { "path": "en-US/images/phoneScreenshots/1.png", "format": "png", "width": 1080, "height": 2400, "color_type": 2 }
+    ],
+    "expected_valid": false,
+    "expected_error_codes": ["play_screenshot_aspect_ratio"]
+  },
+  "train_check": {
+    "train_id": "shipit-4.1.0-e2e-halt",
+    "platform": "android",
+    "version": "4.1.0",
+    "build": "410",
+    "start_at_first_stage": true,
+    "signing_alg": "hmac",
+    "steps": [
+      { "op": "evaluate", "telemetry": { "crash_free_sessions_pct": 99.80, "anr_rate_pct": 0.65, "cold_start_p95_ms": 1500.0, "baseline_cold_start_p95_ms": 1100.0, "soak_hours": 12.0, "active_users": 3000, "observed_at_unix": 1780358400 } }
+    ],
+    "expected_decisions": ["HALT"],
+    "expected_final_state": "HALTED",
+    "expected_final_rollout_pct": 1.0,
+    "expected_failed_gates": ["anr_rate", "cold_start_p95_regression"],
+    "test_tamper_detection": true
+  }
+}

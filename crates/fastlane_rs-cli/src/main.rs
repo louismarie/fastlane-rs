@@ -6,7 +6,7 @@ use fastlane_rs_core::{
     asc_delete_phased_release, asc_update_phased_release, audit_dependencies,
     build_github_release_payload, build_gitlab_release_payload, bump_gradle, bump_plist,
     calculate_next_semver, decrypt_match_file_auto, detect_ci_provider, encrypt_openssl_base64,
-    encrypt_openssl_raw, evaluate_coverage_gate, evaluate_release_gate,
+    encrypt_openssl_raw, evaluate_coverage_gate, evaluate_release_gate, evaluate_train_step,
     execute_android_governed_release, execute_fastfile, execute_ios_governed_release,
     format_audit_annotations, format_audit_gitlab_code_quality, format_call_graph_dot,
     format_coverage_annotations, format_coverage_gitlab_code_quality, format_coverage_markdown,
@@ -29,20 +29,24 @@ use fastlane_rs_core::{
     validate_appiconset_dir, validate_axml_manifest_release, validate_cyclonedx_1_5_sbom,
     validate_entitlements_against_profile, validate_generated_workflow, validate_ios_metadata,
     validate_ipa_preflight_file, validate_play_country_matrix, validate_privacy_manifest_file,
-    validate_storekit_file, verify_apk_manifest_file, verify_ipa_dsym_match_files,
+    validate_screenshots_dir, validate_signing_paths, validate_storekit_file,
+    verify_apk_manifest_file, verify_audit_trail, verify_ipa_dsym_match_files,
     verify_signing_identity, write_scaffold_to_dir, AabBudgetOptions, AgeRatingDeclarationSpec,
     AndroidGovernedReleaseParams, AppEncryptionDeclarationSpec, AppStoreConnectClient,
-    AppStoreConnectJwtConfig, BuildNumberUpdate, BuildTool, CiGenOptions, CiGenProvider,
-    CiProvider, CodeSigningUpdate, CoverageFormat, CoverageGateOptions, CycloneDxSbomOptions,
-    DependencyAuditOptions, DoctorOptions, EntitlementsVerifyOptions, ExecutionConfig,
-    GitHubReleaseParams, GitLabReleaseParams, GoogleServiceAccountJson, GroupedChangelogOptions,
-    InitPlatform, IosGovernedReleaseParams, IpaPreflightOptions, MobileArchiveReport, OpenSslKdf,
-    PbxFilter, PhasedReleaseState, PlayArtifactKind, PlayCountryTargetingSpec,
+    AppStoreConnectJwtConfig, AuditSigningKey, AuditVerificationKey, BuildNumberUpdate, BuildTool,
+    CiGenOptions, CiGenProvider, CiProvider, CodeSigningUpdate, CoverageFormat,
+    CoverageGateOptions, CycloneDxSbomOptions, DependencyAuditOptions, DistributionChannel,
+    DoctorOptions, EntitlementsVerifyOptions, ExecutionConfig, GitHubReleaseParams,
+    GitLabReleaseParams, GoogleServiceAccountJson, GroupedChangelogOptions, InitPlatform,
+    IosGovernedReleaseParams, IpaPreflightOptions, MobileArchiveReport, OpenSslKdf, PbxFilter,
+    PhasedReleaseState, PlayArtifactKind, PlayCountryTargetingSpec,
     PlayInternalSharingUploadParams, PlayTrackCountryAvailability, ProvisioningProfileType,
-    ReleaseGateMetrics, ReleaseGatePolicy, RemoteLocaleState, RemoteScreenshotAsset, RetryPolicy,
-    SecretRedactor, SemVerCalculationOptions, SigningVerifyOptions, StoreDiffOptions,
-    StoreKitValidationOptions, TestFlightBulkSyncParams, Value, VersionBumpKind, VersionCodeUpdate,
-    VersionUpdate, XcarchiveOptions, ZipLimits, DEFAULT_MIN_PLAY_TARGET_SDK,
+    ReleaseGateMetrics, ReleaseGatePolicy, ReleaseTrain, ReleaseTrainPolicy, RemoteLocaleState,
+    RemoteScreenshotAsset, RetryPolicy, ScreenshotPlatform, ScreenshotValidationOptions,
+    SecretRedactor, SemVerCalculationOptions, SigningMatrixTarget, SigningVerifyOptions,
+    StageTelemetry, StoreDiffOptions, StoreKitValidationOptions, TestFlightBulkSyncParams,
+    TrainDecision, Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate, XcarchiveOptions,
+    ZipLimits, DEFAULT_EXPIRY_WARNING_DAYS, DEFAULT_MIN_PLAY_TARGET_SDK,
     DEFAULT_PLAY_MAX_BASE_BYTES, DEFAULT_PLAY_MAX_INSTALL_TIME_BYTES,
 };
 use std::collections::BTreeMap;
@@ -709,6 +713,15 @@ enum Command {
     ValidateAab(Box<ValidateAabCmdArgs>),
     /// Generate deterministic, pinned-action, secret-safe CI/CD workflows from a project `Fastfile`
     CiGen(Box<CiGenCmdArgs>),
+    /// Parse a binary `.mobileprovision` CMS/PKCS#7 profile and cross-verify it against `.xcarchive`, `Info.plist`, `.entitlements`, and target distribution channel
+    ValidateSigning(Box<ValidateSigningCmdArgs>),
+    /// Native pure-Rust PNG/JPEG App Store Connect & Google Play screenshot preflight validator
+    ValidateScreenshots(Box<ValidateScreenshotsCmdArgs>),
+    /// Manage & evaluate deterministic staged release trains (`1% -> 5% -> 20% -> 50% -> 100%`) with signed JSON audit trails
+    Train {
+        #[command(subcommand)]
+        action: TrainSubcommand,
+    },
 }
 
 #[derive(Debug, Args)]
@@ -1002,6 +1015,154 @@ struct CiGenCmdArgs {
     /// Output structured JSON result (including YAML, secrets, pinned actions & cache keys)
     #[arg(long)]
     json: bool,
+}
+
+#[derive(Debug, Args)]
+struct ValidateSigningCmdArgs {
+    /// Path to binary `.mobileprovision` file (optional if `--xcarchive` contains `embedded.mobileprovision`)
+    #[arg(long)]
+    profile: Option<PathBuf>,
+    /// Target distribution channel (`app-store`, `ad-hoc`, `development`, or `enterprise`)
+    #[arg(long, default_value = "app-store")]
+    channel: String,
+    /// Optional `.xcarchive` directory or `.xcarchive.zip` to cross-check bundle ID, Team ID, and entitlements
+    #[arg(long)]
+    xcarchive: Option<PathBuf>,
+    /// Optional `Info.plist` (XML or binary `bplist00`) to cross-check `CFBundleIdentifier`
+    #[arg(long)]
+    info_plist: Option<PathBuf>,
+    /// Optional `.entitlements` or `.xcent` file to cross-check against profile entitlements
+    #[arg(long)]
+    entitlements: Option<PathBuf>,
+    /// Expected `CFBundleIdentifier`
+    #[arg(long)]
+    bundle_id: Option<String>,
+    /// Expected Apple Developer Team ID
+    #[arg(long)]
+    team_id: Option<String>,
+    /// Required device UDID for `ad-hoc` or `development` profiles (repeatable)
+    #[arg(long = "device-udid")]
+    device_udids: Vec<String>,
+    /// Required `aps-environment` (`production` or `development`)
+    #[arg(long = "aps-env")]
+    aps_env: Option<String>,
+    /// Required associated domains (repeatable, e.g. `applinks:example.com`)
+    #[arg(long = "associated-domain")]
+    associated_domains: Vec<String>,
+    /// Required application groups (repeatable, e.g. `group.com.example.shared`)
+    #[arg(long = "app-group")]
+    app_groups: Vec<String>,
+    /// Required keychain access groups (repeatable)
+    #[arg(long = "keychain-group")]
+    keychain_groups: Vec<String>,
+    /// Expected signing certificate SHA-1 or SHA-256 hex thumbprint
+    #[arg(long = "cert-thumbprint")]
+    cert_thumbprint: Option<String>,
+    /// Reject wildcard provisioning profiles (`com.example.*` / `*`)
+    #[arg(long)]
+    require_explicit_app_id: bool,
+    /// Expiry warning threshold in days (default 30)
+    #[arg(long, default_value_t = DEFAULT_EXPIRY_WARNING_DAYS)]
+    expiry_warning_days: u32,
+    /// Deterministic UTC Unix timestamp override for expiry checks
+    #[arg(long)]
+    now_unix: Option<i64>,
+    /// Output full structured JSON report
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
+struct ValidateScreenshotsCmdArgs {
+    /// Target store platform (`ios` or `android`)
+    #[arg(long, default_value = "ios")]
+    platform: String,
+    /// Path to screenshots directory (e.g. `fastlane/screenshots` or `fastlane/metadata/android`)
+    dir: PathBuf,
+    /// Comma-separated required locales (e.g. `en-US,fr-FR,ja-JP`)
+    #[arg(long = "required-locales")]
+    required_locales: Option<String>,
+    /// Comma-separated required display slots (e.g. `APP_IPHONE_69,APP_IPAD_PRO_3GEN_129`)
+    #[arg(long = "required-slots")]
+    required_slots: Option<String>,
+    /// Minimum valid screenshots required per locale
+    #[arg(long = "min-per-locale")]
+    min_per_locale: Option<usize>,
+    /// Require a valid `1024x500` opaque Google Play `featureGraphic` per locale
+    #[arg(long)]
+    require_feature_graphic: bool,
+    /// Require a valid app icon (`1024x1024` opaque PNG on iOS, `512x512` PNG on Android) per locale
+    #[arg(long)]
+    require_icon: bool,
+    /// Relax Google Play aspect ratio cap from `16:9`–`9:16` to `2:1`
+    #[arg(long)]
+    allow_play_2_to_1: bool,
+    /// Output full structured JSON report
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Subcommand)]
+enum TrainSubcommand {
+    /// Initialize a new staged release-train state JSON file
+    Init {
+        /// Unique release train identifier (e.g. `ios-2.4.0-train`)
+        #[arg(long)]
+        train_id: String,
+        /// Target platform (`ios` or `android`)
+        #[arg(long, default_value = "ios")]
+        platform: String,
+        /// Release marketing version (e.g. `2.4.0`)
+        #[arg(long)]
+        version: String,
+        /// Build number / versionCode (e.g. `240`)
+        #[arg(long)]
+        build: String,
+        /// Comma-separated ascending rollout stage percentages ending in 100 (default `1,5,20,50,100`)
+        #[arg(long)]
+        stages: Option<String>,
+        /// Start immediately at stage 0 (e.g. `1%`) instead of `PENDING`
+        #[arg(long)]
+        start: bool,
+        /// Output JSON file path (prints to stdout when omitted)
+        #[arg(long, short)]
+        out: Option<PathBuf>,
+    },
+    /// Evaluate telemetry against a release-train state file, update rollout stage, and append a signed audit entry
+    Evaluate {
+        /// Path to release-train state JSON file
+        #[arg(long)]
+        state: PathBuf,
+        /// Path to telemetry snapshot JSON file
+        #[arg(long)]
+        telemetry: PathBuf,
+        /// HMAC-SHA256 signing secret (or set `RELEASE_TRAIN_SIGNING_KEY` env var)
+        #[arg(long)]
+        signing_key: Option<String>,
+        /// Path to ES256 PKCS#8 `.p8` private key PEM for ECDSA audit signing
+        #[arg(long)]
+        es256_key_file: Option<PathBuf>,
+        /// Output path for updated release-train state JSON
+        #[arg(long, short)]
+        out: Option<PathBuf>,
+        /// Output structured JSON evaluation report
+        #[arg(long)]
+        json: bool,
+    },
+    /// Verify the hash-chain and cryptographic signatures of a release-train audit trail JSON file
+    VerifyAudit {
+        /// Path to release-train state JSON file
+        state: PathBuf,
+        /// HMAC-SHA256 signing secret (or set `RELEASE_TRAIN_SIGNING_KEY` env var)
+        #[arg(long)]
+        signing_key: Option<String>,
+        /// Path to ES256 SPKI `.pem` public key for ECDSA verification
+        #[arg(long)]
+        es256_pub_file: Option<PathBuf>,
+        /// Output structured JSON verification report
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 fn resolve_fastfile_path(explicit: Option<&Path>) -> Result<PathBuf, String> {
@@ -3479,6 +3640,328 @@ fn run(cli: Cli) -> Result<(), String> {
             }
             Ok(())
         }
+        Some(Command::ValidateSigning(args)) => {
+            let ValidateSigningCmdArgs {
+                profile,
+                channel,
+                xcarchive,
+                info_plist,
+                entitlements,
+                bundle_id,
+                team_id,
+                device_udids,
+                aps_env,
+                associated_domains,
+                app_groups,
+                keychain_groups,
+                cert_thumbprint,
+                require_explicit_app_id,
+                expiry_warning_days,
+                now_unix,
+                json,
+            } = *args;
+            let dist_channel =
+                DistributionChannel::parse_str(&channel).map_err(|e| e.to_string())?;
+            let target = SigningMatrixTarget {
+                channel: dist_channel,
+                now_unix: now_unix.unwrap_or_else(|| now_unix_secs() as i64),
+                expiry_warning_days,
+                bundle_id,
+                team_id,
+                app_entitlements: None,
+                required_devices: device_udids,
+                require_explicit_app_id,
+                required_aps_environment: aps_env,
+                required_associated_domains: associated_domains,
+                required_app_groups: app_groups,
+                required_keychain_groups: keychain_groups,
+                expected_cert_thumbprint: cert_thumbprint,
+                target_name: None,
+            };
+            let report = validate_signing_paths(
+                profile.as_deref(),
+                xcarchive.as_deref(),
+                info_plist.as_deref(),
+                entitlements.as_deref(),
+                &target,
+            )
+            .map_err(|e| e.to_string())?;
+            if json {
+                let out = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+                println!("{out}");
+            } else {
+                println!(
+                    "Signing Matrix ({}): {} — profile '{}' (UUID {}, channel={}, certs={}, devices={}, errors={}, warnings={})",
+                    report.target_channel.as_str(),
+                    if report.valid { "VALID" } else { "FAILED" },
+                    report.profile.name,
+                    report.profile.uuid,
+                    report.profile.channel.as_str(),
+                    report.profile.developer_certificates.len(),
+                    report.profile.provisioned_devices.len(),
+                    report.errors.len(),
+                    report.warnings.len()
+                );
+                for err in &report.errors {
+                    println!("  ERROR [{}]: {}", err.code, err.message);
+                }
+                for warn in &report.warnings {
+                    println!("  WARN  [{}]: {}", warn.code, warn.message);
+                }
+            }
+            if !report.valid {
+                return Err(format!(
+                    "signing matrix validation failed with {} error(s)",
+                    report.errors.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::ValidateScreenshots(args)) => {
+            let ValidateScreenshotsCmdArgs {
+                platform,
+                dir,
+                required_locales,
+                required_slots,
+                min_per_locale,
+                require_feature_graphic,
+                require_icon,
+                allow_play_2_to_1,
+                json,
+            } = *args;
+            let plat = ScreenshotPlatform::parse_str(&platform).map_err(|e| e.to_string())?;
+            let req_locales = required_locales
+                .as_deref()
+                .map(|s| {
+                    s.split(',')
+                        .map(|t| t.trim().to_string())
+                        .filter(|t| !t.is_empty())
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            let req_slots = required_slots
+                .as_deref()
+                .map(|s| {
+                    s.split(',')
+                        .map(|t| t.trim().to_string())
+                        .filter(|t| !t.is_empty())
+                        .collect::<Vec<_>>()
+                })
+                .unwrap_or_default();
+            let opts = ScreenshotValidationOptions {
+                required_locales: req_locales,
+                required_slots: req_slots,
+                min_screenshots_per_locale: min_per_locale,
+                require_feature_graphic,
+                require_icon,
+                allow_play_2_to_1_aspect: allow_play_2_to_1,
+                max_file_size_bytes: None,
+            };
+            let report = validate_screenshots_dir(plat, &dir, &opts).map_err(|e| e.to_string())?;
+            if json {
+                let out = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+                println!("{out}");
+            } else {
+                println!(
+                    "Screenshot Preflight ({}): {} — {}/{} valid assets across {} locale(s) ({} errors, {} warnings)",
+                    report.platform.as_str(),
+                    if report.valid { "VALID" } else { "FAILED" },
+                    report.valid_assets,
+                    report.total_assets,
+                    report.locales_found.len(),
+                    report.errors.len(),
+                    report.warnings.len()
+                );
+                for err in &report.errors {
+                    println!("  ERROR [{}]: {}", err.code, err.message);
+                }
+                for warn in &report.warnings {
+                    println!("  WARN  [{}]: {}", warn.code, warn.message);
+                }
+            }
+            if !report.valid {
+                return Err(format!(
+                    "screenshot preflight failed with {} error(s)",
+                    report.errors.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::Train { action }) => match action {
+            TrainSubcommand::Init {
+                train_id,
+                platform,
+                version,
+                build,
+                stages,
+                start,
+                out,
+            } => {
+                let mut policy = ReleaseTrainPolicy::default();
+                if let Some(ref csv) = stages {
+                    let parsed_stages: Result<Vec<f64>, String> = csv
+                        .split(',')
+                        .map(|s| s.trim())
+                        .filter(|s| !s.is_empty())
+                        .map(|s| {
+                            s.parse::<f64>()
+                                .map_err(|_| format!("invalid stage percentage '{s}'"))
+                        })
+                        .collect();
+                    policy.stages_pct = parsed_stages?;
+                }
+                let train = if start {
+                    ReleaseTrain::start_at_first_stage(train_id, platform, version, build, policy)
+                        .map_err(|e| e.to_string())?
+                } else {
+                    ReleaseTrain::new(train_id, platform, version, build, policy)
+                        .map_err(|e| e.to_string())?
+                };
+                let serialized = serde_json::to_string_pretty(&train).map_err(|e| e.to_string())?;
+                if let Some(out_path) = out {
+                    fs::write(&out_path, &serialized)
+                        .map_err(|e| format!("failed writing {}: {e}", out_path.display()))?;
+                    println!(
+                        "Initialized release train '{}' ({} at {:.1}%) -> {}",
+                        train.train_id,
+                        train.state.as_str(),
+                        train.current_rollout_pct,
+                        out_path.display()
+                    );
+                } else {
+                    println!("{serialized}");
+                }
+                Ok(())
+            }
+            TrainSubcommand::Evaluate {
+                state,
+                telemetry,
+                signing_key,
+                es256_key_file,
+                out,
+                json,
+            } => {
+                let state_str = fs::read_to_string(&state)
+                    .map_err(|e| format!("failed reading {}: {e}", state.display()))?;
+                let mut train: ReleaseTrain = serde_json::from_str(&state_str)
+                    .map_err(|e| format!("invalid release-train state JSON: {e}"))?;
+                let telem_str = fs::read_to_string(&telemetry)
+                    .map_err(|e| format!("failed reading {}: {e}", telemetry.display()))?;
+                let snap: StageTelemetry = serde_json::from_str(&telem_str)
+                    .map_err(|e| format!("invalid telemetry JSON: {e}"))?;
+
+                let key = if let Some(key_path) = es256_key_file {
+                    let pem = fs::read_to_string(&key_path)
+                        .map_err(|e| format!("failed reading {}: {e}", key_path.display()))?;
+                    AuditSigningKey::Es256PrivateKeyPem(pem)
+                } else {
+                    let secret = signing_key
+                        .or_else(|| std::env::var("RELEASE_TRAIN_SIGNING_KEY").ok())
+                        .filter(|s| !s.is_empty())
+                        .ok_or_else(|| {
+                            "missing audit signing key: pass --signing-key, --es256-key-file, or set RELEASE_TRAIN_SIGNING_KEY".to_string()
+                        })?;
+                    AuditSigningKey::HmacSha256(secret)
+                };
+
+                let eval =
+                    evaluate_train_step(&mut train, &snap, &key).map_err(|e| e.to_string())?;
+
+                if let Some(out_path) = out {
+                    let updated_json =
+                        serde_json::to_string_pretty(&train).map_err(|e| e.to_string())?;
+                    fs::write(&out_path, updated_json)
+                        .map_err(|e| format!("failed writing {}: {e}", out_path.display()))?;
+                }
+
+                if json {
+                    let payload = serde_json::json!({
+                        "evaluation": eval,
+                        "train": train,
+                    });
+                    let rendered =
+                        serde_json::to_string_pretty(&payload).map_err(|e| e.to_string())?;
+                    println!("{rendered}");
+                } else {
+                    println!(
+                        "Train '{}': {} ({} {:.1}% -> {} {:.1}%, audit seq #{}, sha256={}..)",
+                        train.train_id,
+                        eval.decision.as_str(),
+                        eval.from_state.as_str(),
+                        eval.from_rollout_pct,
+                        eval.to_state.as_str(),
+                        eval.to_rollout_pct,
+                        eval.audit_entry.payload.seq,
+                        eval.audit_entry
+                            .entry_sha256
+                            .get(..12)
+                            .unwrap_or(&eval.audit_entry.entry_sha256)
+                    );
+                    for reason in &eval.reasons {
+                        println!("  - {reason}");
+                    }
+                }
+
+                if matches!(eval.decision, TrainDecision::Halt | TrainDecision::Rollback) {
+                    return Err(format!(
+                        "release train '{}' triggered {}",
+                        train.train_id,
+                        eval.decision.as_str()
+                    ));
+                }
+                Ok(())
+            }
+            TrainSubcommand::VerifyAudit {
+                state,
+                signing_key,
+                es256_pub_file,
+                json,
+            } => {
+                let state_str = fs::read_to_string(&state)
+                    .map_err(|e| format!("failed reading {}: {e}", state.display()))?;
+                let train: ReleaseTrain = serde_json::from_str(&state_str)
+                    .map_err(|e| format!("invalid release-train state JSON: {e}"))?;
+
+                let vkey = if let Some(pub_path) = es256_pub_file {
+                    let pem = fs::read_to_string(&pub_path)
+                        .map_err(|e| format!("failed reading {}: {e}", pub_path.display()))?;
+                    AuditVerificationKey::Es256PublicKeyPem(pem)
+                } else {
+                    let secret = signing_key
+                        .or_else(|| std::env::var("RELEASE_TRAIN_SIGNING_KEY").ok())
+                        .filter(|s| !s.is_empty())
+                        .ok_or_else(|| {
+                            "missing audit verification key: pass --signing-key, --es256-pub-file, or set RELEASE_TRAIN_SIGNING_KEY".to_string()
+                        })?;
+                    AuditVerificationKey::HmacSha256(secret)
+                };
+
+                let report = verify_audit_trail(&train.audit_trail, &vkey);
+                if json {
+                    let rendered =
+                        serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+                    println!("{rendered}");
+                } else {
+                    println!(
+                        "Audit Trail ({}): {} ({} entries verified, head={}..)",
+                        train.train_id,
+                        if report.valid { "VALID" } else { "TAMPERED" },
+                        report.entries_verified,
+                        report.head_sha256.get(..12).unwrap_or(&report.head_sha256)
+                    );
+                    for err in &report.errors {
+                        println!("  ERROR: {err}");
+                    }
+                }
+                if !report.valid {
+                    return Err(format!(
+                        "audit trail verification failed with {} error(s)",
+                        report.errors.len()
+                    ));
+                }
+                Ok(())
+            }
+        },
         None => {
             let (Some(platform), Some(lane)) = (cli.platform, cli.lane) else {
                 println!(
@@ -4267,6 +4750,113 @@ mod tests {
         assert!(matches!(
             cg.command,
             Some(Command::CiGen(ref a)) if a.json
+        ));
+    }
+
+    #[test]
+    fn cli_parses_pass11_subcommands() {
+        let vs = Cli::try_parse_from([
+            "fastlane-rs",
+            "validate-signing",
+            "--profile",
+            "AppStore.mobileprovision",
+            "--channel",
+            "app-store",
+            "--xcarchive",
+            "build/MyApp.xcarchive",
+            "--bundle-id",
+            "com.example.app",
+            "--team-id",
+            "TEAM123456",
+            "--require-explicit-app-id",
+            "--json",
+        ])
+        .expect("parse validate-signing");
+        assert!(matches!(
+            vs.command,
+            Some(Command::ValidateSigning(ref a)) if a.require_explicit_app_id && a.json
+        ));
+
+        let sc = Cli::try_parse_from([
+            "fastlane-rs",
+            "validate-screenshots",
+            "--platform",
+            "android",
+            "fastlane/metadata/android",
+            "--required-locales",
+            "en-US,fr-FR",
+            "--require-feature-graphic",
+            "--require-icon",
+            "--json",
+        ])
+        .expect("parse validate-screenshots");
+        assert!(matches!(
+            sc.command,
+            Some(Command::ValidateScreenshots(ref a))
+                if a.require_feature_graphic && a.require_icon && a.json
+        ));
+
+        let te = Cli::try_parse_from([
+            "fastlane-rs",
+            "train",
+            "evaluate",
+            "--state",
+            "train.json",
+            "--telemetry",
+            "telemetry.json",
+            "--signing-key",
+            "audit-secret",
+            "--out",
+            "train-next.json",
+            "--json",
+        ])
+        .expect("parse train evaluate");
+        assert!(matches!(
+            te.command,
+            Some(Command::Train {
+                action: TrainSubcommand::Evaluate { json: true, .. }
+            })
+        ));
+
+        let ti = Cli::try_parse_from([
+            "fastlane-rs",
+            "train",
+            "init",
+            "--train-id",
+            "ios-2.4.0",
+            "--platform",
+            "ios",
+            "--version",
+            "2.4.0",
+            "--build",
+            "240",
+            "--stages",
+            "1,5,20,50,100",
+            "--start",
+        ])
+        .expect("parse train init");
+        assert!(matches!(
+            ti.command,
+            Some(Command::Train {
+                action: TrainSubcommand::Init { start: true, .. }
+            })
+        ));
+
+        let tv = Cli::try_parse_from([
+            "fastlane-rs",
+            "train",
+            "verify-audit",
+            "train.json",
+            "--signing-key",
+            "audit-secret",
+            "--json",
+        ])
+        .expect("parse train verify-audit");
+        assert!(matches!(
+            tv.command,
+            Some(Command::Train {
+                action: TrainSubcommand::VerifyAudit { json: true, .. }
+            })
         ));
     }
 }

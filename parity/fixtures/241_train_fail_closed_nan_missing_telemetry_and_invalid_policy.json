@@ -1,0 +1,25 @@
+{
+  "kind": "release_train",
+  "train_id": "android-3.7.0-fail-closed-nan",
+  "platform": "android",
+  "version": "3.7.0",
+  "build": "370",
+  "start_at_first_stage": true,
+  "signing_alg": "hmac",
+  "steps": [
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": "NaN",
+        "anr_rate_pct": null,
+        "soak_hours": 24.0,
+        "active_users": 2500,
+        "observed_at_unix": 1780358400
+      }
+    }
+  ],
+  "expected_decisions": ["HALT"],
+  "expected_final_state": "HALTED",
+  "expected_final_rollout_pct": 1.0,
+  "expected_failed_gates": ["crash_free_sessions", "anr_rate"]
+}

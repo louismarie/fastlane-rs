@@ -1,0 +1,33 @@
+{
+  "kind": "screenshot_preflight",
+  "platform": "android",
+  "options": {
+    "required_locales": ["en-US", "fr-FR"],
+    "required_slots": ["phoneScreenshots", "tenInchScreenshots"],
+    "min_screenshots_per_locale": 2,
+    "require_feature_graphic": true,
+    "require_icon": true
+  },
+  "assets": [
+    { "path": "en-US/images/phoneScreenshots/1.png", "format": "png", "width": 1080, "height": 1920, "color_type": 2 },
+    { "path": "en-US/images/phoneScreenshots/2.jpg", "format": "jpeg", "width": 1920, "height": 1080, "progressive": false, "components": 3 },
+    { "path": "en-US/images/tenInchScreenshots/1.png", "format": "png", "width": 1600, "height": 2560, "color_type": 2 },
+    { "path": "en-US/images/featureGraphic.png", "format": "png", "width": 1024, "height": 500, "color_type": 2 },
+    { "path": "en-US/images/icon.png", "format": "png", "width": 512, "height": 512, "color_type": 6 },
+
+    { "path": "fr-FR/images/phoneScreenshots/1.png", "format": "png", "width": 1080, "height": 1920, "color_type": 2 },
+    { "path": "fr-FR/images/phoneScreenshots/2.png", "format": "png", "width": 1440, "height": 2560, "color_type": 2 },
+    { "path": "fr-FR/images/tenInchScreenshots/1.jpg", "format": "jpeg", "width": 2560, "height": 1600, "progressive": false, "components": 3 },
+    { "path": "fr-FR/images/featureGraphic.jpg", "format": "jpeg", "width": 1024, "height": 500, "progressive": false, "components": 3 },
+    { "path": "fr-FR/images/icon.png", "format": "png", "width": 512, "height": 512, "color_type": 6 }
+  ],
+  "expected_valid": true,
+  "expected_valid_assets": 10,
+  "expected_invalid_assets": 0,
+  "expected_slots": {
+    "en-US/images/phoneScreenshots/1.png": "phoneScreenshots",
+    "en-US/images/tenInchScreenshots/1.png": "tenInchScreenshots",
+    "en-US/images/featureGraphic.png": "featureGraphic",
+    "en-US/images/icon.png": "icon"
+  }
+}

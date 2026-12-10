@@ -1,0 +1,41 @@
+{
+  "kind": "provisioning_matrix",
+  "profile": {
+    "envelope": "cms_der",
+    "uuid": "550e8400-e29b-41d4-a716-446655440216",
+    "name": "match InHouse com.example.internal",
+    "app_id_name": "Internal Enterprise App",
+    "team_identifier": ["ENTTEAM777"],
+    "application_identifier_prefix": ["ENTTEAM777"],
+    "platform": ["iOS"],
+    "creation_date": "2025-06-01T00:00:00Z",
+    "expiration_date": "2027-06-01T00:00:00Z",
+    "provisions_all_devices": true,
+    "developer_certificates": [
+      {
+        "subject_cn": "iPhone Distribution: Example Enterprise Inc.",
+        "subject_ou": "ENTTEAM777",
+        "not_before_asn1": "250101000000Z",
+        "not_after_asn1": "280101000000Z"
+      }
+    ],
+    "entitlements": {
+      "application-identifier": "ENTTEAM777.com.example.internal",
+      "com.apple.developer.team-identifier": "ENTTEAM777",
+      "aps-environment": "production",
+      "get-task-allow": false,
+      "keychain-access-groups": ["ENTTEAM777.*"]
+    }
+  },
+  "target": {
+    "channel": "enterprise",
+    "now_unix": 1780272000,
+    "bundle_id": "com.example.internal",
+    "team_id": "ENTTEAM777",
+    "required_aps_environment": "production"
+  },
+  "expected_valid": true,
+  "expected_strict_der": true,
+  "expected_profile_channel": "enterprise",
+  "verify_cert_thumbprints": true
+}

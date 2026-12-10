@@ -1,0 +1,16 @@
+{
+  "kind": "lane_plan",
+  "platform": "ios",
+  "lane": "release_gate",
+  "fastfile": "platform :ios do\n  lane :release_gate do\n    verify_mobileprovision(profile: \"certs/AppStore.mobileprovision\", channel: \"app-store\")\n    preflight_screenshots(platform: \"ios\", dir: \"fastlane/screenshots\")\n    train_evaluate(state: \"build/train.json\", telemetry: \"build/telemetry.json\")\n  end\nend\n",
+  "expected_steps": [
+    "verify_mobileprovision",
+    "preflight_screenshots",
+    "train_evaluate"
+  ],
+  "expected_canonical_steps": [
+    "validate_signing",
+    "validate_screenshots",
+    "evaluate_release_train"
+  ]
+}

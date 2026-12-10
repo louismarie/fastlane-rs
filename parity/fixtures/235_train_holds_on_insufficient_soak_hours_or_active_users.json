@@ -1,0 +1,47 @@
+{
+  "kind": "release_train",
+  "train_id": "android-3.1.0-hold-train",
+  "platform": "android",
+  "version": "3.1.0",
+  "build": "310",
+  "start_at_first_stage": true,
+  "signing_alg": "hmac",
+  "steps": [
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.90,
+        "anr_rate_pct": 0.15,
+        "cold_start_p95_ms": 1190.0,
+        "baseline_cold_start_p95_ms": 1200.0,
+        "soak_hours": 24.0,
+        "active_users": 1400,
+        "observed_at_unix": 1780358400
+      }
+    },
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.91,
+        "anr_rate_pct": 0.14,
+        "soak_hours": 12.0,
+        "active_users": 5000,
+        "observed_at_unix": 1780401600
+      }
+    },
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.92,
+        "anr_rate_pct": 0.14,
+        "soak_hours": 28.0,
+        "active_users": 450,
+        "observed_at_unix": 1780459200
+      }
+    }
+  ],
+  "expected_decisions": ["PROMOTE", "HOLD", "HOLD"],
+  "expected_final_state": "ROLLING_OUT",
+  "expected_final_rollout_pct": 5.0,
+  "expected_failed_gates": ["min_soak_hours", "min_active_users"]
+}

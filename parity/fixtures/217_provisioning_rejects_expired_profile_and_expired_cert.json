@@ -1,0 +1,37 @@
+{
+  "kind": "provisioning_matrix",
+  "profile": {
+    "envelope": "cms_der",
+    "uuid": "550e8400-e29b-41d4-a716-446655440217",
+    "name": "Expired AppStore Profile",
+    "app_id_name": "Rocket Expired",
+    "team_identifier": ["TEAM987654"],
+    "application_identifier_prefix": ["TEAM987654"],
+    "creation_date": "2025-05-01T00:00:00Z",
+    "expiration_date": "2026-05-01T00:00:00Z",
+    "developer_certificates": [
+      {
+        "subject_cn": "Apple Distribution: Example Corp (TEAM987654)",
+        "subject_ou": "TEAM987654",
+        "not_before_asn1": "250101000000Z",
+        "not_after_asn1": "260401000000Z"
+      }
+    ],
+    "entitlements": {
+      "application-identifier": "TEAM987654.com.example.rocket",
+      "get-task-allow": false,
+      "beta-reports-active": true
+    }
+  },
+  "target": {
+    "channel": "app-store",
+    "now_unix": 1780272000,
+    "bundle_id": "com.example.rocket",
+    "team_id": "TEAM987654"
+  },
+  "expected_valid": false,
+  "expected_error_codes": [
+    "profile_expired",
+    "all_developer_certs_expired"
+  ]
+}

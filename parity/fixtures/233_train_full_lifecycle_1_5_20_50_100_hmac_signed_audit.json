@@ -1,0 +1,76 @@
+{
+  "kind": "release_train",
+  "train_id": "android-3.0.0-train",
+  "platform": "android",
+  "version": "3.0.0",
+  "build": "300",
+  "start_at_first_stage": false,
+  "signing_alg": "hmac",
+  "signing_secret": "train-hmac-audit-key-233",
+  "steps": [
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.92,
+        "anr_rate_pct": 0.12,
+        "cold_start_p95_ms": 1180.0,
+        "baseline_cold_start_p95_ms": 1200.0,
+        "soak_hours": 0.0,
+        "active_users": 0,
+        "observed_at_unix": 1780272000
+      }
+    },
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.85,
+        "anr_rate_pct": 0.18,
+        "cold_start_p95_ms": 1220.0,
+        "baseline_cold_start_p95_ms": 1200.0,
+        "soak_hours": 24.0,
+        "active_users": 1500,
+        "observed_at_unix": 1780358400
+      }
+    },
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.80,
+        "anr_rate_pct": 0.21,
+        "cold_start_p95_ms": 1250.0,
+        "baseline_cold_start_p95_ms": 1200.0,
+        "soak_hours": 24.5,
+        "active_users": 8200,
+        "observed_at_unix": 1780446600
+      }
+    },
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.72,
+        "anr_rate_pct": 0.25,
+        "cold_start_p95_ms": 1280.0,
+        "baseline_cold_start_p95_ms": 1200.0,
+        "soak_hours": 25.0,
+        "active_users": 32000,
+        "observed_at_unix": 1780536600
+      }
+    },
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.68,
+        "anr_rate_pct": 0.30,
+        "cold_start_p95_ms": 1290.0,
+        "baseline_cold_start_p95_ms": 1200.0,
+        "soak_hours": 26.0,
+        "active_users": 85000,
+        "observed_at_unix": 1780630200
+      }
+    }
+  ],
+  "expected_decisions": ["PROMOTE", "PROMOTE", "PROMOTE", "PROMOTE", "PROMOTE"],
+  "expected_final_state": "COMPLETED",
+  "expected_final_rollout_pct": 100.0,
+  "test_tamper_detection": true
+}

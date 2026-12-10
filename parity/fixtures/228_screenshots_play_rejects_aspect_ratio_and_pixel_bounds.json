@@ -1,0 +1,16 @@
+{
+  "kind": "screenshot_preflight",
+  "platform": "android",
+  "assets": [
+    { "path": "en-US/images/phoneScreenshots/1_tall_20_9.png", "format": "png", "width": 1080, "height": 2400, "color_type": 2 },
+    { "path": "en-US/images/phoneScreenshots/2_too_small.png", "format": "png", "width": 240, "height": 320, "color_type": 2 },
+    { "path": "en-US/images/phoneScreenshots/3_too_large.png", "format": "png", "width": 4000, "height": 2250, "color_type": 2 }
+  ],
+  "expected_valid": false,
+  "expected_valid_assets": 0,
+  "expected_invalid_assets": 3,
+  "expected_error_codes": [
+    "play_screenshot_aspect_ratio",
+    "play_screenshot_dimensions_out_of_range"
+  ]
+}

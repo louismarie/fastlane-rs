@@ -1,0 +1,15 @@
+{
+  "kind": "screenshot_preflight",
+  "platform": "ios",
+  "assets": [
+    { "path": "en-US/bad_dim.png", "format": "png", "width": 1080, "height": 1920, "color_type": 2 },
+    { "path": "en-US/cmyk.jpg", "format": "jpeg", "width": 1320, "height": 2868, "progressive": false, "components": 4 },
+    { "path": "fr-FR/shot.png", "format": "png", "width": 1290, "height": 2796, "color_type": 2, "repeat_count": 11 }
+  ],
+  "expected_valid": false,
+  "expected_error_codes": [
+    "ios_unsupported_dimensions",
+    "unsupported_cmyk_jpeg",
+    "ios_slot_max_exceeded"
+  ]
+}

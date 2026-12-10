@@ -1,0 +1,21 @@
+{
+  "kind": "screenshot_preflight",
+  "platform": "ios",
+  "options": {
+    "required_locales": ["en-US", "de-DE", "es-ES"],
+    "required_slots": ["APP_IPHONE_69", "APP_IPAD_PRO_3GEN_129"],
+    "min_screenshots_per_locale": 2,
+    "require_icon": true
+  },
+  "assets": [
+    { "path": "en-US/1_iphone69.png", "format": "png", "width": 1320, "height": 2868, "color_type": 2 }
+  ],
+  "expected_valid": false,
+  "expected_missing_locales": ["de-DE", "es-ES"],
+  "expected_error_codes": [
+    "missing_required_locale",
+    "locale_below_min_screenshots",
+    "missing_required_slot",
+    "missing_ios_icon"
+  ]
+}

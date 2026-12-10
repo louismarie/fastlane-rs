@@ -1,0 +1,27 @@
+{
+  "kind": "release_train",
+  "train_id": "android-3.4.0-coldstart-halt",
+  "platform": "android",
+  "version": "3.4.0",
+  "build": "340",
+  "start_at_first_stage": true,
+  "signing_alg": "hmac",
+  "steps": [
+    {
+      "op": "evaluate",
+      "telemetry": {
+        "crash_free_sessions_pct": 99.88,
+        "anr_rate_pct": 0.20,
+        "cold_start_p95_ms": 1480.0,
+        "baseline_cold_start_p95_ms": 1200.0,
+        "soak_hours": 24.0,
+        "active_users": 2500,
+        "observed_at_unix": 1780358400
+      }
+    }
+  ],
+  "expected_decisions": ["HALT"],
+  "expected_final_state": "HALTED",
+  "expected_final_rollout_pct": 1.0,
+  "expected_failed_gates": ["cold_start_p95_regression"]
+}
