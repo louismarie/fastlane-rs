@@ -1,0 +1,36 @@
+{
+  "kind": "deeplinks_verify",
+  "aasa": {
+    "applinks": {
+      "details": [
+        {
+          "appIDs": [
+            "BAD.id"
+          ],
+          "paths": []
+        }
+      ]
+    }
+  },
+  "assetlinks": [
+    {
+      "relation": [
+        "delegate_permission/common.handle_all_urls"
+      ],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.example.app",
+        "sha256_cert_fingerprints": [
+          "14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42"
+        ]
+      }
+    }
+  ],
+  "expected_passed": false,
+  "expected_error_codes": [
+    "AASA_INVALID_APP_ID",
+    "AASA_MISSING_RULES",
+    "ASSETLINKS_INVALID_FINGERPRINT"
+  ],
+  "check_sarif": true
+}

@@ -1,0 +1,17 @@
+{
+  "kind": "l10n_audit",
+  "source_locale": "en",
+  "files": {
+    "en.lproj/Localizable.strings": "\"valid_reorder\" = \"%1$@ scored %2$d (100%%)\";\n\"ios_obj_vs_int\" = \"Hello %@\";\n\"ios_64_vs_32\" = \"Bytes: %lld\";\n\"ios_obj_vs_cstr\" = \"Name: %@\";\n\"stray_pct\" = \"Progress %d\";\n",
+    "fr.lproj/Localizable.strings": "\"valid_reorder\" = \"%2$d points pour %1$@ (100%%)\";\n\"ios_obj_vs_int\" = \"Bonjour %d\";\n\"ios_64_vs_32\" = \"Octets : %d\";\n\"ios_obj_vs_cstr\" = \"Nom : %s\";\n\"stray_pct\" = \"Avancement %d (50% terminé)\";\n",
+    "res/values/strings.xml": "<resources>\n  <string name=\"and_price\">%1$s costs %2$.2f</string>\n  <string name=\"and_extra\">Hello %1$s</string>\n</resources>",
+    "res/values-fr/strings.xml": "<resources>\n  <string name=\"and_price\">%1$s coûte %2$d</string>\n  <string name=\"and_extra\">Bonjour %1$s %2$d</string>\n</resources>"
+  },
+  "expected_passed": false,
+  "expected_min_errors": 6,
+  "expected_error_codes": [
+    "L10N_FORMAT_SPECIFIER_MISMATCH",
+    "L10N_FORMAT_SPECIFIER_COUNT_MISMATCH",
+    "L10N_INVALID_FORMAT_SPECIFIER"
+  ]
+}

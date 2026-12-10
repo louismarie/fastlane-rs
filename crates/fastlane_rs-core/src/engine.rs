@@ -130,6 +130,9 @@ pub fn canonical_action_name(action: &str) -> &str {
         "build_diff" | "compare_builds" => "diff_builds",
         "proguard_retrace" | "r8_retrace" => "retrace",
         "sarif_audit" | "store_audit" => "audit",
+        "lint_l10n" | "audit_l10n" | "check_l10n" => "validate_l10n",
+        "xliff_export" | "export_localizations" => "export_xliff",
+        "verify_deeplinks" | "check_deeplinks" | "validate_universal_links" => "validate_deeplinks",
         other => other,
     }
 }

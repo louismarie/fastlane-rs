@@ -1,0 +1,58 @@
+{
+  "kind": "deeplinks_verify",
+  "aasa": {
+    "applinks": {
+      "apps": [],
+      "details": [
+        {
+          "appID": "ABCDE12345.com.example.shop",
+          "paths": [
+            "NOT /logout*",
+            "/products/*",
+            "/code/???"
+          ]
+        }
+      ]
+    }
+  },
+  "entitlements_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>com.apple.developer.associated-domains</key><array><string>applinks:*.example.test</string></array></dict></plist>",
+  "test_urls": [
+    "https://shop.example.test/products/shoes/42",
+    "https://shop.example.test/code/abc",
+    "https://shop.example.test/code/abcd",
+    "https://shop.example.test/logout?all=1",
+    "http://shop.example.test/products/shoes/42",
+    "https://example.test/products/shoes/42"
+  ],
+  "expected_passed": true,
+  "expected_url_matches": [
+    {
+      "url": "https://shop.example.test/products/shoes/42",
+      "ios_matched": true,
+      "ios_app_ids": [
+        "ABCDE12345.com.example.shop"
+      ]
+    },
+    {
+      "url": "https://shop.example.test/code/abc",
+      "ios_matched": true
+    },
+    {
+      "url": "https://shop.example.test/code/abcd",
+      "ios_matched": false
+    },
+    {
+      "url": "https://shop.example.test/logout?all=1",
+      "ios_matched": false,
+      "ios_excluded": true
+    },
+    {
+      "url": "http://shop.example.test/products/shoes/42",
+      "ios_matched": false
+    },
+    {
+      "url": "https://example.test/products/shoes/42",
+      "ios_matched": false
+    }
+  ]
+}

@@ -5777,3 +5777,570 @@ mod pass12_tests {
         }
     }
 }
+
+// ===========================================================================
+// Pass 13 Unit Tests & Proptest Fuzz Suites
+// (Mobile i18n/L10n Auditor + XLIFF 1.2 Exporter, AASA & assetlinks.json)
+// ===========================================================================
+
+mod pass13_tests {
+    use fastlane_rs_core::{
+        android_path_pattern_matches, audit_l10n_catalog, audit_l10n_from_paths,
+        build_cms_signed_mobileprovision, build_x509_cert_der, canonical_action_name,
+        classify_android_sha256_fingerprint, deeplinks_report_to_sarif, export_xliff_1_2,
+        extract_format_specifiers, is_valid_android_package_name, is_valid_apple_app_id,
+        l10n_report_to_sarif, load_l10n_from_map, locale_from_android_values_dir,
+        normalize_sha256_colon_hex, parse_aasa_bytes, parse_aasa_str,
+        parse_android_manifest_deeplinks_xml, parse_android_strings_xml, parse_assetlinks_bytes,
+        parse_deeplink_url, parse_ios_strings_bytes, parse_ios_stringsdict_bytes, parse_xcstrings,
+        parse_xliff_1_2, run_unified_audit_in_memory, simulate_aasa_route, validate_aasa,
+        validate_sarif_2_1_0, validate_xliff_1_2, verify_deeplinks_from_paths, wildcard_match,
+        AasaCrossCheckContext, DeepLinkVerifyInput, DeepLinkVerifyPaths, L10nAuditOptions,
+        L10nCatalog, L10nEntry, L10nEntryKind, L10nPlatform, L10nTranslationState,
+        Sha256FingerprintValidity, TestX509Spec, UnifiedAuditInput, XliffExportOptions,
+        AASA_MAX_BYTES,
+    };
+    use proptest::prelude::*;
+    use std::collections::BTreeMap;
+    use std::fs;
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static PASS13_TMP_CTR: AtomicU64 = AtomicU64::new(0);
+
+    fn unique_tmp_dir(tag: &str) -> PathBuf {
+        let id = PASS13_TMP_CTR.fetch_add(1, Ordering::Relaxed);
+        let dir =
+            std::env::temp_dir().join(format!("fastlane_rs_p13_{tag}_{}_{id}", std::process::id()));
+        let _ = fs::create_dir_all(&dir);
+        dir
+    }
+
+    #[test]
+    fn l10n_disk_discovery_audit_and_xliff_export_roundtrip() {
+        let dir = unique_tmp_dir("l10n_disk");
+        let en_dir = dir.join("en.lproj");
+        let fr_dir = dir.join("fr.lproj");
+        let meta_ios = dir.join("fastlane/metadata/en-US");
+        fs::create_dir_all(&en_dir).expect("mkdir en.lproj");
+        fs::create_dir_all(&fr_dir).expect("mkdir fr.lproj");
+        fs::create_dir_all(&meta_ios).expect("mkdir metadata");
+
+        // Write UTF-8 en.lproj/Localizable.strings
+        fs::write(
+            en_dir.join("Localizable.strings"),
+            "/* Greeting */\n\"hello\" = \"Hello, %@!\";\n\"count\" = \"You have %d items\";\n",
+        )
+        .expect("write en strings");
+
+        // Write UTF-16LE BOM fr.lproj/Localizable.strings
+        let fr_text = "/* Salutation */\n\"hello\" = \"Bonjour, %@ !\";\n\"count\" = \"Vous avez %d \\U00e9l\\U00e9ments\";\n";
+        let mut utf16le = vec![0xFFu8, 0xFEu8];
+        for unit in fr_text.encode_utf16() {
+            utf16le.extend_from_slice(&unit.to_le_bytes());
+        }
+        fs::write(fr_dir.join("Localizable.strings"), &utf16le).expect("write fr utf16 strings");
+
+        // Write valid metadata
+        fs::write(meta_ios.join("name.txt"), "FastApp").expect("write name.txt");
+        fs::write(meta_ios.join("keywords.txt"), "fast,mobile,release").expect("write keywords");
+
+        let (cat, report) = audit_l10n_from_paths(
+            Some(&dir),
+            &[],
+            Some(&dir.join("fastlane/metadata")),
+            None,
+            L10nAuditOptions {
+                source_locale: Some("en".to_string()),
+                required_locales: vec!["fr".to_string()],
+                ..L10nAuditOptions::default()
+            },
+        )
+        .expect("audit disk l10n");
+        assert!(report.passed, "expected clean audit: {:?}", report.errors);
+        assert_eq!(cat.locales["fr"]["count"].value, "Vous avez %d éléments");
+
+        let sarif = l10n_report_to_sarif(&report, None);
+        assert!(validate_sarif_2_1_0(&sarif).valid);
+
+        let exported = export_xliff_1_2(
+            &cat,
+            &XliffExportOptions {
+                source_language: Some("en".to_string()),
+                target_language: "fr".to_string(),
+                untranslated_only: false,
+                include_non_translatable: false,
+                tool_version: "0.2.0".to_string(),
+            },
+        )
+        .expect("export xliff");
+        assert!(validate_xliff_1_2(&exported.xml).valid);
+        assert_eq!(exported.trans_unit_count, 2);
+        let parsed = parse_xliff_1_2(&exported.xml).expect("reparse xliff");
+        assert_eq!(parsed.files.len(), 1);
+        assert_eq!(parsed.files[0].trans_units.len(), 2);
+        assert_eq!(
+            parsed.files[0].trans_units[1].note.as_deref(),
+            Some("Greeting")
+        );
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn l10n_printf_format_crash_detection_ios_and_android() {
+        // Valid reordered positional arguments must NOT error
+        let mut files = BTreeMap::new();
+        files.insert(
+            "en.lproj/Localizable.strings".to_string(),
+            b"\"summary\" = \"%1$@ has %2$d points (100%% ready)\";\n\"crash\" = \"User %@ aged %d\";\n".to_vec(),
+        );
+        files.insert(
+            "fr.lproj/Localizable.strings".to_string(),
+            b"\"summary\" = \"%2$d points pour %1$@ (100%% pr\\U00eat)\";\n\"crash\" = \"Utilisateur %d aged %@\";\n".to_vec(),
+        );
+        let cat = load_l10n_from_map(&files, "en").expect("load map");
+        let rep = audit_l10n_catalog(&cat, &L10nAuditOptions::default());
+        assert!(!rep.passed);
+        assert!(rep.errors.iter().any(
+            |e| e.code == "L10N_FORMAT_SPECIFIER_MISMATCH" && e.key.as_deref() == Some("crash")
+        ));
+        assert!(!rep
+            .errors
+            .iter()
+            .any(|e| e.key.as_deref() == Some("summary")));
+
+        // Android locale dir mapping check
+        assert_eq!(
+            locale_from_android_values_dir("values", "en").as_deref(),
+            Some("en")
+        );
+        assert_eq!(
+            locale_from_android_values_dir("values-fr-rCA", "en").as_deref(),
+            Some("fr-CA")
+        );
+        assert_eq!(
+            locale_from_android_values_dir("values-b+sr+Latn", "en").as_deref(),
+            Some("sr-Latn")
+        );
+        assert_eq!(locale_from_android_values_dir("values-night", "en"), None);
+    }
+
+    #[test]
+    fn deeplinks_aasa_and_assetlinks_disk_crosscheck_and_route_sim() {
+        let dir = unique_tmp_dir("deeplinks_disk");
+        let aasa_path = dir.join("apple-app-site-association");
+        let al_path = dir.join("assetlinks.json");
+        let prof_path = dir.join("AppStore.mobileprovision");
+        let ent_path = dir.join("App.entitlements");
+        let info_path = dir.join("Info.plist");
+        let man_path = dir.join("AndroidManifest.xml");
+
+        let aasa = r##"{
+          "applinks": {
+            "details": [
+              {
+                "appIDs": ["ABCDE12345.com.example.shop"],
+                "components": [
+                  { "/": "/account/logout", "exclude": true },
+                  { "/": "/products/*", "?": { "ref": "?*" } },
+                  { "/": "/deals/*", "#": "promo_*" }
+                ]
+              }
+            ]
+          }
+        }"##;
+        let fp = "14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5";
+        let assetlinks = format!(
+            r#"[{{
+              "relation": ["delegate_permission/common.handle_all_urls"],
+              "target": {{
+                "namespace": "android_app",
+                "package_name": "com.example.shop",
+                "sha256_cert_fingerprints": ["{fp}"]
+              }}
+            }}]"#
+        );
+
+        let cert = build_x509_cert_der(&TestX509Spec {
+            serial_bytes: vec![0x01],
+            subject_cn: "Apple Distribution: Shop Inc (ABCDE12345)".to_string(),
+            subject_ou: "ABCDE12345".to_string(),
+            subject_o: "Shop Inc".to_string(),
+            subject_c: "US".to_string(),
+            issuer_cn: "Apple WWDR".to_string(),
+            issuer_o: "Apple Inc.".to_string(),
+            not_before_asn1: "250101000000Z".to_string(),
+            not_after_asn1: "280101000000Z".to_string(),
+        });
+        let prov_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>UUID</key><string>22222222-3333-4444-5555-666666666666</string>
+  <key>Name</key><string>Shop AppStore</string>
+  <key>TeamIdentifier</key><array><string>ABCDE12345</string></array>
+  <key>ExpirationDate</key><date>2028-01-01T00:00:00Z</date>
+  <key>Entitlements</key><dict>
+    <key>application-identifier</key><string>ABCDE12345.com.example.shop</string>
+    <key>com.apple.developer.associated-domains</key><string>*</string>
+  </dict>
+</dict></plist>"#;
+        let cms = build_cms_signed_mobileprovision(prov_xml, &[cert]);
+
+        let ent_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>com.apple.developer.associated-domains</key>
+  <array><string>applinks:shop.example.test</string></array>
+</dict></plist>"#;
+
+        let info_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>com.example.shop</string>
+</dict></plist>"#;
+
+        let manifest_xml = r#"<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="com.example.shop">
+  <application>
+    <activity android:name=".MainActivity" android:exported="true">
+      <intent-filter android:autoVerify="true">
+        <action android:name="android.intent.action.VIEW"/>
+        <category android:name="android.intent.category.DEFAULT"/>
+        <category android:name="android.intent.category.BROWSABLE"/>
+        <data android:scheme="https" android:host="shop.example.test" android:pathPrefix="/products/"/>
+        <data android:pathPrefix="/deals/"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>"#;
+
+        fs::write(&aasa_path, aasa).expect("write aasa");
+        fs::write(&al_path, &assetlinks).expect("write assetlinks");
+        fs::write(&prof_path, &cms).expect("write profile");
+        fs::write(&ent_path, ent_xml).expect("write ent");
+        fs::write(&info_path, info_xml).expect("write info");
+        fs::write(&man_path, manifest_xml).expect("write manifest");
+
+        let report = verify_deeplinks_from_paths(&DeepLinkVerifyPaths {
+            aasa_path: Some(aasa_path),
+            assetlinks_path: Some(al_path),
+            profile_path: Some(prof_path),
+            entitlements_path: Some(ent_path),
+            info_plist_path: Some(info_path),
+            android_manifest_path: Some(man_path),
+            expected_domains: vec!["shop.example.test".to_string()],
+            expected_sha256_fingerprints: vec![fp.to_string()],
+            test_urls: vec![
+                "https://shop.example.test/products/42?ref=email".to_string(),
+                "https://shop.example.test/account/logout".to_string(),
+                "https://shop.example.test/deals/winter#promo_50".to_string(),
+            ],
+            ..DeepLinkVerifyPaths::default()
+        })
+        .expect("verify deeplinks");
+
+        assert!(report.passed, "unexpected errors: {:?}", report.errors);
+        assert_eq!(report.url_simulations.len(), 3);
+        assert!(
+            report.url_simulations[0]
+                .ios
+                .as_ref()
+                .expect("ios0")
+                .matched
+        );
+        assert!(
+            report.url_simulations[0]
+                .android
+                .as_ref()
+                .expect("and0")
+                .verified_app_link
+        );
+        assert!(
+            !report.url_simulations[1]
+                .ios
+                .as_ref()
+                .expect("ios1")
+                .matched
+        );
+        assert!(
+            report.url_simulations[2]
+                .ios
+                .as_ref()
+                .expect("ios2")
+                .matched
+        );
+
+        let sarif = deeplinks_report_to_sarif(&report, None);
+        assert!(validate_sarif_2_1_0(&sarif).valid);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn unified_audit_includes_l10n_and_deeplinks_sarif() {
+        let mut files = BTreeMap::new();
+        files.insert(
+            "en.lproj/Localizable.strings".to_string(),
+            b"\"welcome\" = \"Hello %@\";\n".to_vec(),
+        );
+        files.insert(
+            "fr.lproj/Localizable.strings".to_string(),
+            b"\"welcome\" = \"Bonjour %d\";\n".to_vec(),
+        );
+        let cat = load_l10n_from_map(&files, "en").expect("load l10n");
+
+        let bad_al = br#"[{"relation":["delegate_permission/common.handle_all_urls"],"target":{"namespace":"android_app","package_name":"com.example.app","sha256_cert_fingerprints":["AA:BB:CC"]}}]"#;
+        let rep = run_unified_audit_in_memory(
+            &UnifiedAuditInput {
+                l10n: Some((cat, L10nAuditOptions::default())),
+                deeplinks: Some(DeepLinkVerifyInput {
+                    assetlinks_bytes: Some((
+                        ".well-known/assetlinks.json".to_string(),
+                        bad_al.to_vec(),
+                    )),
+                    ..DeepLinkVerifyInput::default()
+                }),
+                ..UnifiedAuditInput::default()
+            },
+            None,
+        )
+        .expect("unified audit");
+
+        assert!(!rep.passed);
+        assert!(rep.domains_checked.contains(&"l10n".to_string()));
+        assert!(rep.domains_checked.contains(&"deeplinks".to_string()));
+        assert!(validate_sarif_2_1_0(&rep.sarif).valid);
+        assert!(rep
+            .findings
+            .iter()
+            .any(|f| f.rule_id == "L10N_FORMAT_SPECIFIER_MISMATCH"));
+        assert!(rep
+            .findings
+            .iter()
+            .any(|f| f.rule_id == "ASSETLINKS_INVALID_FINGERPRINT"));
+    }
+
+    #[test]
+    fn pass13_fastfile_action_aliases() {
+        assert_eq!(canonical_action_name("lint_l10n"), "validate_l10n");
+        assert_eq!(canonical_action_name("audit_l10n"), "validate_l10n");
+        assert_eq!(canonical_action_name("xliff_export"), "export_xliff");
+        assert_eq!(
+            canonical_action_name("verify_deeplinks"),
+            "validate_deeplinks"
+        );
+        assert_eq!(
+            canonical_action_name("validate_universal_links"),
+            "validate_deeplinks"
+        );
+        assert!(is_valid_apple_app_id("ABCDE12345.com.example.app"));
+        assert!(!is_valid_apple_app_id("SHORT.com.example.app"));
+        assert!(is_valid_android_package_name("com.example.my_app"));
+        assert!(!is_valid_android_package_name("singleword"));
+    }
+
+    proptest! {
+        #[test]
+        fn fuzz_l10n_parsers_never_panic_on_arbitrary_input(
+            raw_bytes in prop::collection::vec(any::<u8>(), 0..256),
+            raw_str in ".{0,256}",
+        ) {
+            let _ = parse_ios_strings_bytes(&raw_bytes, "en", "fuzz.strings");
+            let _ = parse_ios_stringsdict_bytes(&raw_bytes, "en", "fuzz.stringsdict");
+            let _ = parse_xcstrings(&raw_str, "fuzz.xcstrings");
+            let _ = parse_android_strings_xml(&raw_str, "en", "strings.xml");
+            let _ = extract_format_specifiers(&raw_str, L10nPlatform::Ios);
+            let _ = extract_format_specifiers(&raw_str, L10nPlatform::Android);
+            let _ = parse_xliff_1_2(&raw_str);
+            let _ = validate_xliff_1_2(&raw_str);
+        }
+
+        #[test]
+        fn fuzz_l10n_xliff_1_2_export_roundtrip_and_determinism(
+            entries in prop::collection::vec(
+                (
+                    "[a-z][a-z0-9_.]{1,16}",
+                    "[a-zA-Z0-9 %@&<>'\"!?,.-]{1,40}",
+                    "[a-zA-Z0-9 %@&<>'\"!?,.-]{1,40}",
+                ),
+                1..8,
+            ),
+        ) {
+            let mut cat = L10nCatalog {
+                source_language: Some("en".to_string()),
+                ..L10nCatalog::default()
+            };
+            let mut expected_pairs: BTreeMap<String, (String, String)> = BTreeMap::new();
+            for (k, en_val, fr_val) in entries {
+                if en_val.trim().is_empty() || fr_val.trim().is_empty() {
+                    continue;
+                }
+                expected_pairs.insert(k.clone(), (en_val.clone(), fr_val.clone()));
+                cat.locales.entry("en".to_string()).or_default().insert(
+                    k.clone(),
+                    L10nEntry {
+                        key: k.clone(),
+                        value: en_val,
+                        kind: L10nEntryKind::String,
+                        platform: L10nPlatform::Ios,
+                        source_file: "Localizable.xcstrings".to_string(),
+                        line: None,
+                        comment: Some("Note <&>".to_string()),
+                        translatable: true,
+                        formatted: true,
+                        state: L10nTranslationState::Translated,
+                    },
+                );
+                cat.locales.entry("fr".to_string()).or_default().insert(
+                    k.clone(),
+                    L10nEntry {
+                        key: k,
+                        value: fr_val,
+                        kind: L10nEntryKind::String,
+                        platform: L10nPlatform::Ios,
+                        source_file: "Localizable.xcstrings".to_string(),
+                        line: None,
+                        comment: None,
+                        translatable: true,
+                        formatted: true,
+                        state: L10nTranslationState::Translated,
+                    },
+                );
+            }
+            if expected_pairs.is_empty() {
+                return Ok(());
+            }
+
+            let opts = XliffExportOptions {
+                source_language: Some("en".to_string()),
+                target_language: "fr".to_string(),
+                untranslated_only: false,
+                include_non_translatable: false,
+                tool_version: "0.2.0".to_string(),
+            };
+            let exp1 = export_xliff_1_2(&cat, &opts).expect("export 1");
+            let exp2 = export_xliff_1_2(&cat, &opts).expect("export 2");
+            prop_assert_eq!(&exp1.xml, &exp2.xml);
+
+            let check = validate_xliff_1_2(&exp1.xml);
+            prop_assert!(check.valid, "invalid XLIFF: {:?}", check.errors);
+
+            let parsed = parse_xliff_1_2(&exp1.xml).expect("parse exported xliff");
+            prop_assert_eq!(parsed.files.len(), 1);
+            prop_assert_eq!(parsed.files[0].trans_units.len(), expected_pairs.len());
+            for tu in &parsed.files[0].trans_units {
+                let (exp_en, exp_fr) = &expected_pairs[&tu.id];
+                prop_assert_eq!(&tu.source, exp_en);
+                prop_assert_eq!(tu.target.as_deref(), Some(exp_fr.as_str()));
+                prop_assert_eq!(tu.note.as_deref(), Some("Note <&>"));
+            }
+        }
+
+        #[test]
+        fn fuzz_l10n_format_specifier_mismatch_detection_invariant(
+            prefix in "[A-Za-z ]{0,16}",
+            suffix in "[A-Za-z ]{0,16}",
+            mismatch in any::<bool>(),
+            android in any::<bool>(),
+        ) {
+            let mut files = BTreeMap::new();
+            if android {
+                let src = format!(
+                    "<resources><string name=\"msg\">{prefix}%1$s costs %2$.2f{suffix}</string></resources>"
+                );
+                let tgt = if mismatch {
+                    format!(
+                        "<resources><string name=\"msg\">{prefix}%1$d costs %2$.2f{suffix}</string></resources>"
+                    )
+                } else {
+                    format!(
+                        "<resources><string name=\"msg\">{prefix}%2$.2f for %1$s{suffix}</string></resources>"
+                    )
+                };
+                files.insert("res/values/strings.xml".to_string(), src.into_bytes());
+                files.insert("res/values-fr/strings.xml".to_string(), tgt.into_bytes());
+            } else {
+                let src = format!("\"msg\" = \"{prefix}%1$@ has %2$d{suffix}\";\n");
+                let tgt = if mismatch {
+                    format!("\"msg\" = \"{prefix}%1$d has %2$d{suffix}\";\n")
+                } else {
+                    format!("\"msg\" = \"{prefix}%2$d pour %1$@{suffix}\";\n")
+                };
+                files.insert("en.lproj/Localizable.strings".to_string(), src.into_bytes());
+                files.insert("fr.lproj/Localizable.strings".to_string(), tgt.into_bytes());
+            }
+
+            let cat = load_l10n_from_map(&files, "en").expect("load fuzz l10n");
+            let rep = audit_l10n_catalog(&cat, &L10nAuditOptions::default());
+            prop_assert_eq!(rep.passed, !mismatch);
+            if mismatch {
+                prop_assert!(rep.errors.iter().any(|e| e.code == "L10N_FORMAT_SPECIFIER_MISMATCH"));
+            }
+        }
+
+        #[test]
+        fn fuzz_deeplinks_parsers_and_url_sim_never_panic(
+            raw_bytes in prop::collection::vec(any::<u8>(), 0..256),
+            raw_str in ".{0,200}",
+            pat in ".{0,32}",
+            txt in ".{0,32}",
+        ) {
+            let _ = parse_aasa_bytes(&raw_bytes);
+            let _ = parse_assetlinks_bytes(&raw_bytes);
+            let _ = parse_android_manifest_deeplinks_xml(&raw_str, "AndroidManifest.xml");
+            let _ = parse_deeplink_url(&raw_str);
+            let _ = wildcard_match(&pat, &txt, true);
+            let _ = wildcard_match(&pat, &txt, false);
+            let _ = android_path_pattern_matches(&pat, &txt);
+            let _ = classify_android_sha256_fingerprint(&raw_str);
+            let _ = normalize_sha256_colon_hex(&raw_str);
+        }
+
+        #[test]
+        fn fuzz_deeplinks_aasa_size_cap_and_sha256_fingerprint_invariants(
+            digest in prop::collection::vec(any::<u8>(), 32..=32),
+            slug in "[a-z0-9_-]{1,12}",
+            oversize in any::<bool>(),
+        ) {
+            // 1. 32-byte SHA-256 fingerprint round-trip & validity
+            let upper_colon: String = digest
+                .iter()
+                .map(|b| format!("{b:02X}"))
+                .collect::<Vec<_>>()
+                .join(":");
+            let lower_plain: String = digest
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect::<Vec<_>>()
+                .join("");
+            prop_assert_eq!(
+                classify_android_sha256_fingerprint(&upper_colon),
+                Sha256FingerprintValidity::ValidUppercase
+            );
+            prop_assert_eq!(
+                normalize_sha256_colon_hex(&lower_plain),
+                Some(upper_colon.clone())
+            );
+            prop_assert_eq!(
+                normalize_sha256_colon_hex(&upper_colon),
+                Some(upper_colon.clone())
+            );
+
+            // 2. AASA exclude rule beats later catch-all; 128 KiB cap enforced
+            let pad = if oversize { " ".repeat(AASA_MAX_BYTES) } else { String::new() };
+            let aasa_json = format!(
+                r#"{{"applinks":{{"details":[{{"appIDs":["ABCDE12345.com.example.fuzz"],"components":[{{"/":"/blocked/{slug}","exclude":true}},{{"/":"/*"}}]}}]}}}}{pad}"#
+            );
+            let parsed = parse_aasa_str(&aasa_json).expect("valid synthetic AASA");
+            let issues = validate_aasa(&parsed, &AasaCrossCheckContext::default());
+            let has_too_large = issues.iter().any(|i| i.code == "AASA_FILE_TOO_LARGE");
+            prop_assert_eq!(has_too_large, oversize);
+
+            let blocked_url = parse_deeplink_url(&format!("https://example.test/blocked/{slug}")).expect("url");
+            let allowed_url = parse_deeplink_url(&format!("https://example.test/open/{slug}")).expect("url");
+            let r_blocked = simulate_aasa_route(&parsed, &blocked_url, &[]);
+            let r_allowed = simulate_aasa_route(&parsed, &allowed_url, &[]);
+            prop_assert!(!r_blocked.matched);
+            prop_assert!(r_blocked.excluded_by_rule.is_some());
+            prop_assert!(r_allowed.matched);
+        }
+    }
+}

@@ -1,0 +1,189 @@
+{
+  "kind": "e2e_pass13",
+  "l10n_check": {
+    "source_locale": "en",
+    "files": {
+      "Localizable.xcstrings": {
+        "sourceLanguage": "en",
+        "version": "1.0",
+        "strings": {
+          "greeting": {
+            "comment": "Home greeting",
+            "localizations": {
+              "en": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Welcome, %@!"
+                }
+              },
+              "fr": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Bienvenue, %@ !"
+                }
+              }
+            }
+          }
+        }
+      },
+      "res/values/strings.xml": "<resources><string name=\"buy\">Buy %1$d for %2$.2f</string></resources>",
+      "res/values-fr/strings.xml": "<resources><string name=\"buy\">Acheter %1$d pour %2$.2f</string></resources>"
+    },
+    "ios_metadata": {
+      "en-US/name.txt": "GlobalShop",
+      "en-US/keywords.txt": "shop,global"
+    },
+    "android_metadata": {
+      "en-US/title.txt": "GlobalShop",
+      "en-US/short_description.txt": "Shop worldwide"
+    },
+    "expected_passed": true,
+    "expected_error_count": 0,
+    "check_sarif": true
+  },
+  "xliff_check": {
+    "target_language": "fr",
+    "files": {
+      "Localizable.xcstrings": {
+        "sourceLanguage": "en",
+        "version": "1.0",
+        "strings": {
+          "greeting": {
+            "comment": "Home greeting",
+            "localizations": {
+              "en": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Welcome, %@!"
+                }
+              },
+              "fr": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Bienvenue, %@ !"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "expected_file_count": 1,
+    "expected_trans_unit_count": 1,
+    "expected_translated_count": 1
+  },
+  "deeplinks_check": {
+    "aasa": {
+      "applinks": {
+        "details": [
+          {
+            "appIDs": [
+              "ABCDE12345.com.example.global"
+            ],
+            "components": [
+              {
+                "/": "/shop/*"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "assetlinks": [
+      {
+        "relation": [
+          "delegate_permission/common.handle_all_urls"
+        ],
+        "target": {
+          "namespace": "android_app",
+          "package_name": "com.example.global",
+          "sha256_cert_fingerprints": [
+            "14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5"
+          ]
+        }
+      }
+    ],
+    "profile": {
+      "envelope": "cms_der",
+      "uuid": "550e8400-e29b-41d4-a716-446655440300",
+      "name": "match AppStore com.example.global",
+      "team_identifier": [
+        "ABCDE12345"
+      ],
+      "application_identifier_prefix": [
+        "ABCDE12345"
+      ],
+      "creation_date": "2025-06-01T00:00:00Z",
+      "expiration_date": "2028-06-01T00:00:00Z",
+      "developer_certificates": [
+        {
+          "subject_cn": "Apple Distribution: Example Corp (ABCDE12345)",
+          "subject_ou": "ABCDE12345",
+          "not_before_asn1": "250101000000Z",
+          "not_after_asn1": "280101000000Z",
+          "also_cms_signer": true
+        }
+      ],
+      "entitlements": {
+        "application-identifier": "ABCDE12345.com.example.global",
+        "com.apple.developer.team-identifier": "ABCDE12345",
+        "get-task-allow": false,
+        "beta-reports-active": true,
+        "com.apple.developer.associated-domains": "*"
+      }
+    },
+    "entitlements_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>com.apple.developer.associated-domains</key><array><string>applinks:global.example.test</string></array></dict></plist>",
+    "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.global</string></dict></plist>",
+    "android_manifest_xml": "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"com.example.global\">\n  <application>\n    <activity android:name=\".ShopActivity\">\n      <intent-filter android:autoVerify=\"true\">\n        <action android:name=\"android.intent.action.VIEW\"/>\n        <category android:name=\"android.intent.category.DEFAULT\"/>\n        <category android:name=\"android.intent.category.BROWSABLE\"/>\n        <data android:scheme=\"https\" android:host=\"global.example.test\" android:pathPrefix=\"/shop/\"/>\n      </intent-filter>\n    </activity>\n  </application>\n</manifest>",
+    "expected_domains": [
+      "global.example.test"
+    ],
+    "test_urls": [
+      "https://global.example.test/shop/item-9"
+    ],
+    "expected_passed": true,
+    "expected_url_matches": [
+      {
+        "url": "https://global.example.test/shop/item-9",
+        "ios_matched": true,
+        "android_matched": true,
+        "android_verified": true
+      }
+    ]
+  },
+  "audit_check": {
+    "l10n": {
+      "source_locale": "en",
+      "files": {
+        "en.lproj/Localizable.strings": "\"ok\" = \"OK\";\n",
+        "fr.lproj/Localizable.strings": "\"ok\" = \"OK\";\n"
+      }
+    },
+    "deeplinks": {
+      "aasa": {
+        "applinks": {
+          "details": [
+            {
+              "appIDs": [
+                "ABCDE12345.com.example.global"
+              ],
+              "components": [
+                {
+                  "/": "/shop/*"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "team_id": "ABCDE12345",
+      "bundle_id": "com.example.global"
+    },
+    "expected_passed": true,
+    "expected_error_count": 0,
+    "expected_domains": [
+      "deeplinks",
+      "l10n"
+    ]
+  }
+}

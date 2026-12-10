@@ -1,0 +1,77 @@
+{
+  "kind": "l10n_audit",
+  "files": {
+    "Localizable.xcstrings": {
+      "sourceLanguage": "en",
+      "version": "1.0",
+      "strings": {
+        "order_status": {
+          "localizations": {
+            "en": {
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%d order for %@"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%d orders for %@"
+                    }
+                  }
+                }
+              }
+            },
+            "fr": {
+              "variations": {
+                "plural": {
+                  "one": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "%d commande pour %d"
+                    }
+                  },
+                  "other": {
+                    "stringUnit": {
+                      "state": "needs_review",
+                      "value": "%d commandes pour %@"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "old_banner": {
+          "extractionState": "stale",
+          "localizations": {
+            "en": {
+              "stringUnit": {
+                "state": "translated",
+                "value": "Legacy banner"
+              }
+            },
+            "fr": {
+              "stringUnit": {
+                "state": "translated",
+                "value": ""
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "expected_passed": false,
+  "expected_error_codes": [
+    "L10N_FORMAT_SPECIFIER_MISMATCH",
+    "L10N_EMPTY_TRANSLATION"
+  ],
+  "expected_warning_codes": [
+    "L10N_NEEDS_REVIEW",
+    "L10N_STALE_KEY"
+  ]
+}

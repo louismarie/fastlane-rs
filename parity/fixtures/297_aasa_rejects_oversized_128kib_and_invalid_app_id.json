@@ -1,0 +1,35 @@
+{
+  "kind": "deeplinks_verify",
+  "aasa": {
+    "applinks": {
+      "apps": [
+        "ABCDE12345.com.example.legacy"
+      ],
+      "details": [
+        {
+          "appIDs": [
+            "BADTEAM.com.example.app"
+          ],
+          "paths": [
+            "/items/*"
+          ]
+        },
+        {
+          "components": [
+            {
+              "/": "/home"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "aasa_pad_to_bytes": 131073,
+  "expected_passed": false,
+  "expected_error_codes": [
+    "AASA_FILE_TOO_LARGE",
+    "AASA_LEGACY_APPS_NON_EMPTY",
+    "AASA_INVALID_APP_ID",
+    "AASA_MISSING_APP_IDS"
+  ]
+}

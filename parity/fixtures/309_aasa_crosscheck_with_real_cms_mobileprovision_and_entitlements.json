@@ -1,0 +1,69 @@
+{
+  "kind": "deeplinks_verify",
+  "aasa": {
+    "applinks": {
+      "details": [
+        {
+          "appIDs": [
+            "TEAM998877.com.example.bplist"
+          ],
+          "components": [
+            {
+              "/": "/share/*"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "profile": {
+    "envelope": "cms_der",
+    "uuid": "550e8400-e29b-41d4-a716-446655440300",
+    "name": "match AppStore com.example.bplist",
+    "team_identifier": [
+      "TEAM998877"
+    ],
+    "application_identifier_prefix": [
+      "TEAM998877"
+    ],
+    "creation_date": "2025-06-01T00:00:00Z",
+    "expiration_date": "2028-06-01T00:00:00Z",
+    "developer_certificates": [
+      {
+        "subject_cn": "Apple Distribution: Example Corp (TEAM998877)",
+        "subject_ou": "TEAM998877",
+        "not_before_asn1": "250101000000Z",
+        "not_after_asn1": "280101000000Z",
+        "also_cms_signer": true
+      }
+    ],
+    "entitlements": {
+      "application-identifier": "TEAM998877.com.example.bplist",
+      "com.apple.developer.team-identifier": "TEAM998877",
+      "get-task-allow": false,
+      "beta-reports-active": true,
+      "com.apple.developer.associated-domains": [
+        "applinks:share.example.test"
+      ]
+    }
+  },
+  "entitlements_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>com.apple.developer.associated-domains</key><array><string>applinks:share.example.test?mode=managed</string></array></dict></plist>",
+  "info_plist_bplist_bundle_id": "com.example.bplist",
+  "expected_domains": [
+    "share.example.test"
+  ],
+  "test_urls": [
+    "https://share.example.test/share/post-1"
+  ],
+  "expected_passed": true,
+  "expected_error_count": 0,
+  "expected_url_matches": [
+    {
+      "url": "https://share.example.test/share/post-1",
+      "ios_matched": true,
+      "ios_app_ids": [
+        "TEAM998877.com.example.bplist"
+      ]
+    }
+  ]
+}

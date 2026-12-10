@@ -1,0 +1,76 @@
+{
+  "kind": "xliff_export",
+  "target_language": "fr",
+  "files": {
+    "Localizable.xcstrings": {
+      "sourceLanguage": "en",
+      "version": "1.0",
+      "strings": {
+        "checkout_cta": {
+          "comment": "Primary purchase button",
+          "localizations": {
+            "en": {
+              "stringUnit": {
+                "state": "translated",
+                "value": "Pay %@"
+              }
+            },
+            "fr": {
+              "stringUnit": {
+                "state": "translated",
+                "value": "Payer %@"
+              }
+            }
+          }
+        },
+        "terms_label": {
+          "comment": "Legal footer",
+          "localizations": {
+            "en": {
+              "stringUnit": {
+                "state": "translated",
+                "value": "Terms & Conditions"
+              }
+            }
+          }
+        },
+        "internal_id": {
+          "shouldTranslate": false,
+          "localizations": {
+            "en": {
+              "stringUnit": {
+                "state": "translated",
+                "value": "SKU-99"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "expected_file_count": 1,
+  "expected_trans_unit_count": 2,
+  "expected_translated_count": 1,
+  "expected_needs_translation_count": 1,
+  "expected_xml_contains": [
+    "urn:oasis:names:tc:xliff:document:1.2",
+    "version=\"1.2\"",
+    "Terms &amp; Conditions"
+  ],
+  "expected_units": [
+    {
+      "id": "checkout_cta",
+      "source": "Pay %@",
+      "target": "Payer %@",
+      "target_state": "translated",
+      "note": "Primary purchase button"
+    },
+    {
+      "id": "terms_label",
+      "source": "Terms & Conditions",
+      "target": "",
+      "target_state": "needs-translation",
+      "note": "Legal footer"
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "kind": "l10n_audit",
+  "source_locale": "en",
+  "files": {
+    "app/src/main/res/values/strings.xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources xmlns:xliff=\"urn:oasis:names:tc:xliff:document:1.2\">\n  <string name=\"app_id\" translatable=\"false\">com.example.shop</string>\n  <string name=\"discount_literal\" formatted=\"false\">Save 50% today!</string>\n  <string name=\"welcome_user\">Hello, <xliff:g id=\"name\">%1$s</xliff:g>! Balance: <xliff:g id=\"amt\">%2$.2f</xliff:g></string>\n  <plurals name=\"items_left\">\n    <item quantity=\"one\">%1$d item left</item>\n    <item quantity=\"other\">%1$d items left</item>\n  </plurals>\n  <string-array name=\"sort_options\">\n    <item>Price</item>\n    <item>Newest</item>\n  </string-array>\n</resources>",
+    "app/src/main/res/values-fr-rCA/strings.xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources xmlns:xliff=\"urn:oasis:names:tc:xliff:document:1.2\">\n  <string name=\"discount_literal\" formatted=\"false\">Économisez 50% aujourd\\'hui !</string>\n  <string name=\"welcome_user\">Solde <xliff:g id=\"amt\">%2$.2f</xliff:g> pour <xliff:g id=\"name\">%1$s</xliff:g></string>\n  <plurals name=\"items_left\">\n    <item quantity=\"one\">%1$d article restant</item>\n    <item quantity=\"other\">%1$d articles restants</item>\n  </plurals>\n  <string-array name=\"sort_options\">\n    <item>Prix</item>\n    <item>Nouveautés</item>\n  </string-array>\n</resources>",
+    "app/src/main/res/values-zh-rCN/strings.xml": "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources>\n  <string name=\"discount_literal\" formatted=\"false\">今天立省 50%！</string>\n  <string name=\"welcome_user\">你好，%1$s！余额：%2$.2f</string>\n  <plurals name=\"items_left\">\n    <item quantity=\"other\">剩余 %1$d 件商品</item>\n  </plurals>\n  <string-array name=\"sort_options\">\n    <item>价格</item>\n    <item>最新</item>\n  </string-array>\n</resources>"
+  },
+  "expected_passed": true,
+  "expected_error_count": 0,
+  "expected_warning_count": 0,
+  "expected_locales": [
+    "en",
+    "fr-CA",
+    "zh-CN"
+  ]
+}

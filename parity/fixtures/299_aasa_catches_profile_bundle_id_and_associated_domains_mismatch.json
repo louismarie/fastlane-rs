@@ -1,0 +1,59 @@
+{
+  "kind": "deeplinks_verify",
+  "aasa": {
+    "applinks": {
+      "details": [
+        {
+          "appIDs": [
+            "ZZZZZ99999.com.example.other"
+          ],
+          "components": [
+            {
+              "/": "/items/*"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "profile": {
+    "envelope": "cms_der",
+    "uuid": "550e8400-e29b-41d4-a716-446655440300",
+    "name": "match AppStore com.example.shop",
+    "team_identifier": [
+      "ABCDE12345"
+    ],
+    "application_identifier_prefix": [
+      "ABCDE12345"
+    ],
+    "creation_date": "2025-06-01T00:00:00Z",
+    "expiration_date": "2028-06-01T00:00:00Z",
+    "developer_certificates": [
+      {
+        "subject_cn": "Apple Distribution: Example Corp (ABCDE12345)",
+        "subject_ou": "ABCDE12345",
+        "not_before_asn1": "250101000000Z",
+        "not_after_asn1": "280101000000Z",
+        "also_cms_signer": true
+      }
+    ],
+    "entitlements": {
+      "application-identifier": "ABCDE12345.com.example.shop",
+      "com.apple.developer.team-identifier": "ABCDE12345",
+      "get-task-allow": false,
+      "beta-reports-active": true
+    }
+  },
+  "entitlements_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>com.apple.developer.associated-domains</key><array><string>applinks:https://shop.example.test/bad</string></array></dict></plist>",
+  "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.shop</string></dict></plist>",
+  "expected_domains": [
+    "shop.example.test"
+  ],
+  "expected_passed": false,
+  "expected_error_codes": [
+    "AASA_APP_ID_MISMATCH",
+    "AASA_INVALID_ASSOCIATED_DOMAIN",
+    "AASA_ENTITLEMENT_NOT_IN_PROFILE",
+    "AASA_DOMAIN_MISSING_IN_ENTITLEMENTS"
+  ]
+}

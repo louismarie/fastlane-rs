@@ -1,0 +1,13 @@
+{
+  "kind": "l10n_audit",
+  "source_locale": "en",
+  "files": {
+    "en.lproj/Localizable.stringsdict": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>\n  <key>unread_messages</key>\n  <dict>\n    <key>NSStringLocalizedFormatKey</key><string>%#@messages@</string>\n    <key>messages</key>\n    <dict>\n      <key>NSStringFormatSpecTypeKey</key><string>NSStringPluralRuleType</string>\n      <key>NSStringFormatValueTypeKey</key><string>d</string>\n      <key>one</key><string>%d unread message</string>\n      <key>other</key><string>%d unread messages</string>\n    </dict>\n  </dict>\n</dict></plist>",
+    "fr.lproj/Localizable.stringsdict": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>\n  <key>unread_messages</key>\n  <dict>\n    <key>NSStringLocalizedFormatKey</key><string>%#@messages@ %#@ghost@</string>\n    <key>messages</key>\n    <dict>\n      <key>NSStringFormatSpecTypeKey</key><string>NSStringPluralRuleType</string>\n      <key>NSStringFormatValueTypeKey</key><string>d</string>\n      <key>one</key><string>%d message non lu</string>\n    </dict>\n  </dict>\n</dict></plist>"
+  },
+  "expected_passed": false,
+  "expected_error_codes": [
+    "L10N_STRINGSDICT_MISSING_VAR",
+    "L10N_PLURALS_MISSING_OTHER"
+  ]
+}

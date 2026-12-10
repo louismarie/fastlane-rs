@@ -1682,6 +1682,222 @@
       "category": "e2e-pass12",
       "description": "End-to-end Pass 12 negative release gate: simulator-slice .ipa & debuggable tampered .apk blocked, diff-builds flags size spike/CAMERA/ACCESS_FINE_LOCATION/dropped arm64-v8a, and SARIF 2.1.0 unifies all findings",
       "fixture": "fixtures/280_e2e_pass12_blocks_regressed_apk_ipa_and_emits_sarif_report.json"
+    },
+    {
+      "id": "281_l10n_ios_strings_utf8_utf16_and_comments",
+      "category": "l10n",
+      "description": "Parse UTF-8 & UTF-16LE/BE iOS .strings files with block/line comments, \\Uxxxx Unicode escapes, and clean multi-locale audit",
+      "fixture": "fixtures/281_l10n_ios_strings_utf8_utf16_and_comments.json"
+    },
+    {
+      "id": "282_l10n_ios_strings_duplicate_keys_and_missing_translations",
+      "category": "l10n",
+      "description": "Catch duplicate keys in the same .strings file, missing target keys, empty translations, missing required locale, and orphan keys",
+      "fixture": "fixtures/282_l10n_ios_strings_duplicate_keys_and_missing_translations.json"
+    },
+    {
+      "id": "283_l10n_ios_stringsdict_plural_rules_valid_and_missing_other",
+      "category": "l10n",
+      "description": "Parse iOS XML .stringsdict plural rules (NSStringLocalizedFormatKey + %#@var@), catching missing variable dict and missing mandatory 'other' plural fallback",
+      "fixture": "fixtures/283_l10n_ios_stringsdict_plural_rules_valid_and_missing_other.json"
+    },
+    {
+      "id": "284_l10n_xcstrings_catalog_clean_plurals_and_device_variations",
+      "category": "l10n",
+      "description": "Parse Xcode 15+ Localizable.xcstrings String Catalog JSON honoring shouldTranslate:false, plural variations, device variations, and multi-variable substitutions",
+      "fixture": "fixtures/284_l10n_xcstrings_catalog_clean_plurals_and_device_variations.json"
+    },
+    {
+      "id": "285_l10n_xcstrings_catches_format_mismatch_and_needs_review",
+      "category": "l10n",
+      "description": "Catch %@ vs %d format specifier crash inside .xcstrings plural variation, empty stringUnit, missing target key, needs_review, and stale extractionState",
+      "fixture": "fixtures/285_l10n_xcstrings_catches_format_mismatch_and_needs_review.json"
+    },
+    {
+      "id": "286_l10n_android_strings_xml_plurals_arrays_and_xliff_g",
+      "category": "l10n",
+      "description": "Parse Android res/values*/strings.xml (<string>, <plurals>, <string-array>, <xliff:g>, translatable=false, formatted=false) with values-fr-rCA & values-zh-rCN",
+      "fixture": "fixtures/286_l10n_android_strings_xml_plurals_arrays_and_xliff_g.json"
+    },
+    {
+      "id": "287_l10n_android_xml_catches_array_length_and_missing_plurals",
+      "category": "l10n",
+      "description": "Catch Android <string-array> item count mismatch across locales, missing <plurals> quantity=other fallback, and duplicate <string name=...> keys",
+      "fixture": "fixtures/287_l10n_android_xml_catches_array_length_and_missing_plurals.json"
+    },
+    {
+      "id": "288_l10n_printf_format_specifier_crash_bugs_ios_and_android",
+      "category": "l10n",
+      "description": "Catch runtime-crashing printf/format mismatches (%@ vs %d, %lld vs %d, %@ vs %s, %1$s vs %1$d, %2$.2f vs %2$d, extra %3$s, stray %) while passing valid reordered %2$@/%1$d and %%",
+      "fixture": "fixtures/288_l10n_printf_format_specifier_crash_bugs_ios_and_android.json"
+    },
+    {
+      "id": "289_l10n_store_metadata_char_limits_ios_and_android",
+      "category": "l10n",
+      "description": "Enforce App Store (30/30/100/170/4000) and Google Play (30/80/500/4000) metadata character limits alongside catalog key max-length rules",
+      "fixture": "fixtures/289_l10n_store_metadata_char_limits_ios_and_android.json"
+    },
+    {
+      "id": "290_l10n_sarif_2_1_0_output_schema_valid_and_deterministic",
+      "category": "l10n",
+      "description": "Emit schema-validated, byte-for-byte deterministic OASIS SARIF 2.1.0 diagnostics from localization audit findings",
+      "fixture": "fixtures/290_l10n_sarif_2_1_0_output_schema_valid_and_deterministic.json"
+    },
+    {
+      "id": "291_l10n_malformed_inputs_safe_errors_no_panic",
+      "category": "l10n",
+      "description": "Reject malformed .strings, .stringsdict, .xcstrings, Android strings.xml, and XLIFF inputs cleanly with typed L10nError and zero panics",
+      "fixture": "fixtures/291_l10n_malformed_inputs_safe_errors_no_panic.json"
+    },
+    {
+      "id": "292_xliff_1_2_export_from_xcstrings_and_roundtrip_parse",
+      "category": "l10n",
+      "description": "Export Xcode 15+ Localizable.xcstrings to deterministic OASIS XLIFF 1.2 XML with translator <note>, validate schema, and round-trip parse back",
+      "fixture": "fixtures/292_xliff_1_2_export_from_xcstrings_and_roundtrip_parse.json"
+    },
+    {
+      "id": "293_xliff_1_2_export_android_strings_xml_untranslated_only",
+      "category": "l10n",
+      "description": "Export Android res/values*/strings.xml untranslated keys with --untranslated-only and verify XML entity escaping for &, <, >, quotes",
+      "fixture": "fixtures/293_xliff_1_2_export_android_strings_xml_untranslated_only.json"
+    },
+    {
+      "id": "294_xliff_1_2_export_ios_strings_and_stringsdict_deterministic",
+      "category": "l10n",
+      "description": "Export combined iOS .strings and .stringsdict plural catalog into multi-<file> deterministic XLIFF 1.2 XML bundle",
+      "fixture": "fixtures/294_xliff_1_2_export_ios_strings_and_stringsdict_deterministic.json"
+    },
+    {
+      "id": "295_aasa_v1_valid_paths_and_profile_entitlements_crosscheck",
+      "category": "deeplinks",
+      "description": "Validate Apple AASA v1 (apps:[], appID, paths with NOT exclusions) cross-checked against CMS .mobileprovision, Info.plist, and applinks: entitlements",
+      "fixture": "fixtures/295_aasa_v1_valid_paths_and_profile_entitlements_crosscheck.json"
+    },
+    {
+      "id": "296_aasa_v2_valid_components_query_fragment_and_substitution_vars",
+      "category": "deeplinks",
+      "description": "Validate Apple AASA v2 (appIDs, components with /, ? map, #, exclude, caseSensitive, substitutionVariables, webcredentials, appclips)",
+      "fixture": "fixtures/296_aasa_v2_valid_components_query_fragment_and_substitution_vars.json"
+    },
+    {
+      "id": "297_aasa_rejects_oversized_128kib_and_invalid_app_id",
+      "category": "deeplinks",
+      "description": "Reject apple-app-site-association exceeding Apple CDN 128 KiB limit, malformed TeamID.BundleID, non-empty legacy apps array, and missing appIDs",
+      "fixture": "fixtures/297_aasa_rejects_oversized_128kib_and_invalid_app_id.json"
+    },
+    {
+      "id": "298_aasa_detects_shadowed_exclusion_rule_order_bug",
+      "category": "deeplinks",
+      "description": "Catch unreachable shadowed exclusion rules when catch-all '*' or '/*' precedes 'NOT /admin/*' (v1) or exclude:true (v2)",
+      "fixture": "fixtures/298_aasa_detects_shadowed_exclusion_rule_order_bug.json"
+    },
+    {
+      "id": "299_aasa_catches_profile_bundle_id_and_associated_domains_mismatch",
+      "category": "deeplinks",
+      "description": "Catch AASA App ID mismatch against Info.plist/profile, malformed applinks:https:// entitlement, missing domain in entitlements, and missing profile grant",
+      "fixture": "fixtures/299_aasa_catches_profile_bundle_id_and_associated_domains_mismatch.json"
+    },
+    {
+      "id": "300_aasa_route_simulation_v1_paths_wildcards_and_not_exclusions",
+      "category": "deeplinks",
+      "description": "Simulate --test-url routing against AASA v1 paths (*, ?, NOT /logout, non-HTTPS rejection, and subdomain wildcard applinks:*.example.test)",
+      "fixture": "fixtures/300_aasa_route_simulation_v1_paths_wildcards_and_not_exclusions.json"
+    },
+    {
+      "id": "301_aasa_route_simulation_v2_components_query_fragment_case",
+      "category": "deeplinks",
+      "description": "Simulate --test-url routing against AASA v2 components (/, ? param dict, # fragment, exclude:true, caseSensitive:false, and $(region) substitutionVariables)",
+      "fixture": "fixtures/301_aasa_route_simulation_v2_components_query_fragment_case.json"
+    },
+    {
+      "id": "302_assetlinks_valid_android_app_links_and_manifest_crosscheck",
+      "category": "deeplinks",
+      "description": "Validate Android .well-known/assetlinks.json (handle_all_urls, package_name, uppercase colon-hex 32-byte SHA-256) cross-checked against AndroidManifest.xml autoVerify=true",
+      "fixture": "fixtures/302_assetlinks_valid_android_app_links_and_manifest_crosscheck.json"
+    },
+    {
+      "id": "303_assetlinks_rejects_bad_sha256_sha1_and_missing_relation",
+      "category": "deeplinks",
+      "description": "Catch SHA-1 pasted instead of SHA-256, malformed colon-hex, lowercase hex warning, invalid package_name, missing handle_all_urls, and cert mismatch",
+      "fixture": "fixtures/303_assetlinks_rejects_bad_sha256_sha1_and_missing_relation.json"
+    },
+    {
+      "id": "304_assetlinks_catches_manifest_missing_autoverify_and_browsable",
+      "category": "deeplinks",
+      "description": "Cross-check AndroidManifest.xml: catch missing android:autoVerify=true, incomplete BROWSABLE/DEFAULT categories, package mismatch, and missing domain",
+      "fixture": "fixtures/304_assetlinks_catches_manifest_missing_autoverify_and_browsable.json"
+    },
+    {
+      "id": "305_assetlinks_route_simulation_path_prefix_pattern_and_wildcard_host",
+      "category": "deeplinks",
+      "description": "Simulate --test-url routing against AndroidManifest.xml (path, pathPrefix, pathPattern .*, pathSuffix, wildcard *.example.test, verified vs unverified)",
+      "fixture": "fixtures/305_assetlinks_route_simulation_path_prefix_pattern_and_wildcard_host.json"
+    },
+    {
+      "id": "306_deeplinks_dual_platform_aasa_and_assetlinks_unified_verify",
+      "category": "deeplinks",
+      "description": "Verify both Apple AASA v2 and Android assetlinks.json + manifests + --test-url matrix together in one pass",
+      "fixture": "fixtures/306_deeplinks_dual_platform_aasa_and_assetlinks_unified_verify.json"
+    },
+    {
+      "id": "307_deeplinks_sarif_2_1_0_output_schema_valid",
+      "category": "deeplinks",
+      "description": "Emit schema-valid OASIS SARIF 2.1.0 diagnostics from combined Apple AASA & Android assetlinks.json failures",
+      "fixture": "fixtures/307_deeplinks_sarif_2_1_0_output_schema_valid.json"
+    },
+    {
+      "id": "308_deeplinks_malformed_json_and_xml_safe_errors",
+      "category": "deeplinks",
+      "description": "Reject malformed AASA JSON, non-array assetlinks.json, broken AndroidManifest.xml, and invalid --test-url cleanly with typed DeepLinkError",
+      "fixture": "fixtures/308_deeplinks_malformed_json_and_xml_safe_errors.json"
+    },
+    {
+      "id": "309_aasa_crosscheck_with_real_cms_mobileprovision_and_entitlements",
+      "category": "deeplinks",
+      "description": "Cross-check Apple AASA v2 against real ASN.1 DER CMS .mobileprovision, binary bplist00 Info.plist, and explicit applinks: array entitlements",
+      "fixture": "fixtures/309_aasa_crosscheck_with_real_cms_mobileprovision_and_entitlements.json"
+    },
+    {
+      "id": "310_assetlinks_crosscheck_with_multi_flavor_and_activity_alias",
+      "category": "deeplinks",
+      "description": "Cross-check multi-package assetlinks.json (prod + staging certs) against AndroidManifest.xml <activity-alias> and custom-scheme mixing warning",
+      "fixture": "fixtures/310_assetlinks_crosscheck_with_multi_flavor_and_activity_alias.json"
+    },
+    {
+      "id": "311_audit_sarif_unified_includes_l10n_and_deeplinks_domains",
+      "category": "sarif-audit",
+      "description": "Unify l10n format-specifier crash, AASA App ID mismatch, and assetlinks bad SHA-256 into a single schema-validated OASIS SARIF 2.1.0 log",
+      "fixture": "fixtures/311_audit_sarif_unified_includes_l10n_and_deeplinks_domains.json"
+    },
+    {
+      "id": "312_pass13_fastfile_dsl_l10n_xliff_and_deeplinks_actions",
+      "category": "dsl",
+      "description": "Execute Fastfile l10n_and_links lane orchestrating lint_l10n, xliff_export, and verify_deeplinks with canonical alias resolution",
+      "fixture": "fixtures/312_pass13_fastfile_dsl_l10n_xliff_and_deeplinks_actions.json"
+    },
+    {
+      "id": "313_e2e_pass13_clean_global_release_l10n_xliff_and_deeplinks",
+      "category": "e2e-pass13",
+      "description": "End-to-end Pass 13 green release gate: .xcstrings + Android strings.xml + store metadata -> XLIFF 1.2 round-trip -> AASA v2 + assetlinks.json + --test-url -> clean OASIS SARIF 2.1.0",
+      "fixture": "fixtures/313_e2e_pass13_clean_global_release_l10n_xliff_and_deeplinks.json"
+    },
+    {
+      "id": "314_e2e_pass13_blocks_format_crash_and_broken_deeplinks_sarif",
+      "category": "e2e-pass13",
+      "description": "End-to-end Pass 13 negative release gate: blocks iOS %@/%d crash, missing FR key, 35-char store title, oversized AASA, bad SHA-256 assetlinks & missing autoVerify in unified SARIF 2.1.0",
+      "fixture": "fixtures/314_e2e_pass13_blocks_format_crash_and_broken_deeplinks_sarif.json"
+    },
+    {
+      "id": "315_l10n_xliff_roundtrip_multi_locale_french_japanese_arabic_plurals",
+      "category": "l10n",
+      "description": "Verify multi-script UTF-8 (Japanese, French, Arabic 6-form CLDR plurals zero/one/two/few/many/other, emoji) through .xcstrings audit and XLIFF 1.2 round-trip",
+      "fixture": "fixtures/315_l10n_xliff_roundtrip_multi_locale_french_japanese_arabic_plurals.json"
+    },
+    {
+      "id": "316_deeplinks_aasa_v2_and_android_manifest_complex_ecommerce_routes",
+      "category": "deeplinks",
+      "description": "Verify complex multi-route e-commerce deep-link matrix (8 test URLs across products, checkout query params, promo fragments, logout exclusion, and wildcard subdomain) on both iOS AASA v2 and Android App Links",
+      "fixture": "fixtures/316_deeplinks_aasa_v2_and_android_manifest_complex_ecommerce_routes.json"
     }
   ]
 }

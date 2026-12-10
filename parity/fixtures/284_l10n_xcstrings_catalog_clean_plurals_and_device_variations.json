@@ -1,0 +1,170 @@
+{
+  "kind": "l10n_audit",
+  "files": {
+    "Localizable.xcstrings": {
+      "sourceLanguage": "en",
+      "version": "1.0",
+      "strings": {
+        "brand_api_key": {
+          "shouldTranslate": false,
+          "localizations": {
+            "en": {
+              "stringUnit": {
+                "state": "translated",
+                "value": "FastShop"
+              }
+            }
+          }
+        },
+        "tap_action": {
+          "comment": "Action label adapted per Apple device",
+          "localizations": {
+            "en": {
+              "variations": {
+                "device": {
+                  "iphone": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Tap to open"
+                    }
+                  },
+                  "mac": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Click to open"
+                    }
+                  }
+                }
+              }
+            },
+            "fr": {
+              "variations": {
+                "device": {
+                  "iphone": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Touchez pour ouvrir"
+                    }
+                  },
+                  "mac": {
+                    "stringUnit": {
+                      "state": "translated",
+                      "value": "Cliquez pour ouvrir"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "files_in_folders": {
+          "localizations": {
+            "en": {
+              "stringUnit": {
+                "state": "translated",
+                "value": "%#@files@ in %#@folders@"
+              },
+              "substitutions": {
+                "files": {
+                  "argNum": 1,
+                  "formatSpecifier": "d",
+                  "variations": {
+                    "plural": {
+                      "one": {
+                        "stringUnit": {
+                          "state": "translated",
+                          "value": "%arg file"
+                        }
+                      },
+                      "other": {
+                        "stringUnit": {
+                          "state": "translated",
+                          "value": "%arg files"
+                        }
+                      }
+                    }
+                  }
+                },
+                "folders": {
+                  "argNum": 2,
+                  "formatSpecifier": "d",
+                  "variations": {
+                    "plural": {
+                      "one": {
+                        "stringUnit": {
+                          "state": "translated",
+                          "value": "%arg folder"
+                        }
+                      },
+                      "other": {
+                        "stringUnit": {
+                          "state": "translated",
+                          "value": "%arg folders"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "fr": {
+              "stringUnit": {
+                "state": "translated",
+                "value": "%#@files@ dans %#@folders@"
+              },
+              "substitutions": {
+                "files": {
+                  "argNum": 1,
+                  "formatSpecifier": "d",
+                  "variations": {
+                    "plural": {
+                      "one": {
+                        "stringUnit": {
+                          "state": "translated",
+                          "value": "%arg fichier"
+                        }
+                      },
+                      "other": {
+                        "stringUnit": {
+                          "state": "translated",
+                          "value": "%arg fichiers"
+                        }
+                      }
+                    }
+                  }
+                },
+                "folders": {
+                  "argNum": 2,
+                  "formatSpecifier": "d",
+                  "variations": {
+                    "plural": {
+                      "one": {
+                        "stringUnit": {
+                          "state": "translated",
+                          "value": "%arg dossier"
+                        }
+                      },
+                      "other": {
+                        "stringUnit": {
+                          "state": "translated",
+                          "value": "%arg dossiers"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "expected_passed": true,
+  "expected_error_count": 0,
+  "expected_warning_count": 0,
+  "expected_locales": [
+    "en",
+    "fr"
+  ]
+}

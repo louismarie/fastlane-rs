@@ -1,0 +1,41 @@
+{
+  "kind": "l10n_audit",
+  "expect_parse_errors": [
+    {
+      "format": "ios_strings",
+      "content": "\"unterminated = \"val\";"
+    },
+    {
+      "format": "ios_strings",
+      "content": "\"missing_semi\" = \"val\""
+    },
+    {
+      "format": "ios_strings",
+      "content": "/* unclosed comment"
+    },
+    {
+      "format": "ios_stringsdict",
+      "content": "not a plist at all"
+    },
+    {
+      "format": "xcstrings",
+      "content": "{ \"version\": \"1.0\" }"
+    },
+    {
+      "format": "xcstrings",
+      "content": "{ broken json"
+    },
+    {
+      "format": "android_xml",
+      "content": "<resources><string name=\"a\">unclosed</resources>"
+    },
+    {
+      "format": "android_xml",
+      "content": "<wrongroot/>"
+    },
+    {
+      "format": "xliff",
+      "content": "<notxliff/>"
+    }
+  ]
+}

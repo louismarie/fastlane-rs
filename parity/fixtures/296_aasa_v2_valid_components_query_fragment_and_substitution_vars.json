@@ -1,0 +1,56 @@
+{
+  "kind": "deeplinks_verify",
+  "aasa": {
+    "applinks": {
+      "substitutionVariables": {
+        "region": [
+          "us",
+          "eu",
+          "jp"
+        ]
+      },
+      "details": [
+        {
+          "appIDs": [
+            "ABCDE12345.com.example.shop",
+            "ABCDE12345.com.example.shop.beta"
+          ],
+          "components": [
+            {
+              "/": "/account/logout",
+              "exclude": true,
+              "comment": "Keep logout in Safari"
+            },
+            {
+              "/": "/$(region)/products/*",
+              "?": {
+                "sku": "?*"
+              }
+            },
+            {
+              "/": "/promo/*",
+              "#": "spring_*",
+              "caseSensitive": false
+            }
+          ]
+        }
+      ]
+    },
+    "webcredentials": {
+      "apps": [
+        "ABCDE12345.com.example.shop"
+      ]
+    },
+    "appclips": {
+      "apps": [
+        "ABCDE12345.com.example.shop.Clip"
+      ]
+    }
+  },
+  "team_id": "ABCDE12345",
+  "bundle_id": "com.example.shop",
+  "expected_passed": true,
+  "expected_error_count": 0,
+  "expected_warning_count": 0,
+  "expected_schema_version": "v2"
+}

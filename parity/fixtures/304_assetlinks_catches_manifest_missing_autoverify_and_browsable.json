@@ -1,0 +1,28 @@
+{
+  "kind": "deeplinks_verify",
+  "assetlinks": [
+    {
+      "relation": [
+        "delegate_permission/common.handle_all_urls"
+      ],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.example.other",
+        "sha256_cert_fingerprints": [
+          "14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5"
+        ]
+      }
+    }
+  ],
+  "android_manifest_xml": "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"com.example.shop\">\n  <application>\n    <activity android:name=\".UnverifiedActivity\">\n      <intent-filter>\n        <action android:name=\"android.intent.action.VIEW\"/>\n        <category android:name=\"android.intent.category.DEFAULT\"/>\n        <category android:name=\"android.intent.category.BROWSABLE\"/>\n        <data android:scheme=\"https\" android:host=\"shop.example.test\"/>\n      </intent-filter>\n    </activity>\n    <activity android:name=\".BrokenFilterActivity\">\n      <intent-filter android:autoVerify=\"true\">\n        <action android:name=\"android.intent.action.VIEW\"/>\n        <category android:name=\"android.intent.category.DEFAULT\"/>\n        <data android:scheme=\"https\" android:host=\"broken.example.test\"/>\n      </intent-filter>\n    </activity>\n  </application>\n</manifest>",
+  "expected_domains": [
+    "shop.example.test"
+  ],
+  "expected_passed": false,
+  "expected_error_codes": [
+    "ASSETLINKS_PACKAGE_MISMATCH",
+    "ASSETLINKS_MISSING_AUTO_VERIFY",
+    "ASSETLINKS_INCOMPLETE_INTENT_FILTER",
+    "ASSETLINKS_DOMAIN_MISSING_IN_MANIFEST"
+  ]
+}

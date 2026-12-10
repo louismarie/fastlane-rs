@@ -1,0 +1,55 @@
+{
+  "kind": "deeplinks_verify",
+  "assetlinks": [
+    {
+      "relation": [
+        "delegate_permission/common.handle_all_urls"
+      ],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.example.app",
+        "sha256_cert_fingerprints": [
+          "14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5",
+          "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99"
+        ]
+      }
+    },
+    {
+      "relation": [
+        "delegate_permission/common.handle_all_urls"
+      ],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.example.app.staging",
+        "sha256_cert_fingerprints": [
+          "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99"
+        ]
+      }
+    }
+  ],
+  "android_manifest_xml": "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"com.example.app\">\n  <application>\n    <activity-alias android:name=\".LinkAlias\" android:targetActivity=\".MainActivity\">\n      <intent-filter android:autoVerify=\"true\">\n        <action android:name=\"android.intent.action.VIEW\"/>\n        <category android:name=\"android.intent.category.DEFAULT\"/>\n        <category android:name=\"android.intent.category.BROWSABLE\"/>\n        <data android:scheme=\"https\" android:host=\"app.example.test\" android:pathPrefix=\"/v2/\"/>\n        <data android:scheme=\"myapp\"/>\n      </intent-filter>\n    </activity-alias>\n  </application>\n</manifest>",
+  "expected_domains": [
+    "app.example.test"
+  ],
+  "expected_sha256_fingerprints": [
+    "14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5",
+    "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99"
+  ],
+  "test_urls": [
+    "https://app.example.test/v2/profile"
+  ],
+  "expected_passed": true,
+  "expected_error_count": 0,
+  "expected_warning_count": 1,
+  "expected_warning_codes": [
+    "ASSETLINKS_MIXED_CUSTOM_SCHEME"
+  ],
+  "expected_url_matches": [
+    {
+      "url": "https://app.example.test/v2/profile",
+      "android_matched": true,
+      "android_verified": true,
+      "android_activity": ".LinkAlias"
+    }
+  ]
+}

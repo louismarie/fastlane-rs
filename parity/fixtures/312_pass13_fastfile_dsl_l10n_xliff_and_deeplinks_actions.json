@@ -1,0 +1,16 @@
+{
+  "kind": "lane_plan",
+  "platform": "ios",
+  "lane": "l10n_and_links",
+  "fastfile": "platform :ios do\n  lane :l10n_and_links do\n    lint_l10n(path: \"ios/Resources\", format: \"sarif\")\n    xliff_export(path: \"ios/Resources\", target_locale: \"fr\", output: \"build/fr.xliff\")\n    verify_deeplinks(aasa: \".well-known/apple-app-site-association\", test_url: \"https://shop.example.test/items/1\")\n  end\nend\n",
+  "expected_steps": [
+    "lint_l10n",
+    "xliff_export",
+    "verify_deeplinks"
+  ],
+  "expected_canonical_steps": [
+    "validate_l10n",
+    "export_xliff",
+    "validate_deeplinks"
+  ]
+}

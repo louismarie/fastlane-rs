@@ -109,6 +109,12 @@ pub enum FastlaneError {
     #[error("audit error: {message}")]
     AuditError { message: String },
 
+    #[error("localization error: {message}")]
+    L10nError { message: String },
+
+    #[error("deep-link error: {message}")]
+    DeepLinkError { message: String },
+
     #[error("i/o error: {0}")]
     IoError(#[from] std::io::Error),
 

@@ -1,0 +1,105 @@
+{
+  "kind": "e2e_pass13",
+  "l10n_check": {
+    "source_locale": "en",
+    "files": {
+      "en.lproj/Localizable.strings": "\"greet\" = \"Hi %@\";\n\"logout\" = \"Sign Out\";\n\"app_store_name\" = \"Shop\";\n",
+      "fr.lproj/Localizable.strings": "\"greet\" = \"Salut %d\";\n\"app_store_name\" = \"Nom Boutique Beaucoup Trop Long Ici\";\n"
+    },
+    "expected_passed": false,
+    "expected_error_codes": [
+      "L10N_FORMAT_SPECIFIER_MISMATCH",
+      "L10N_MISSING_KEY",
+      "L10N_METADATA_CHAR_LIMIT_EXCEEDED"
+    ]
+  },
+  "deeplinks_check": {
+    "aasa": {
+      "applinks": {
+        "details": [
+          {
+            "appIDs": [
+              "ABCDE12345.com.example.app"
+            ],
+            "paths": [
+              "/open/*"
+            ]
+          }
+        ]
+      }
+    },
+    "aasa_pad_to_bytes": 131073,
+    "assetlinks": [
+      {
+        "relation": [
+          "delegate_permission/common.handle_all_urls"
+        ],
+        "target": {
+          "namespace": "android_app",
+          "package_name": "com.example.app",
+          "sha256_cert_fingerprints": [
+            "14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42"
+          ]
+        }
+      }
+    ],
+    "android_manifest_xml": "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"com.example.app\">\n  <application>\n    <activity android:name=\".MainActivity\">\n      <intent-filter>\n        <action android:name=\"android.intent.action.VIEW\"/>\n        <category android:name=\"android.intent.category.DEFAULT\"/>\n        <category android:name=\"android.intent.category.BROWSABLE\"/>\n        <data android:scheme=\"https\" android:host=\"app.example.test\"/>\n      </intent-filter>\n    </activity>\n  </application>\n</manifest>",
+    "expected_passed": false,
+    "expected_error_codes": [
+      "AASA_FILE_TOO_LARGE",
+      "ASSETLINKS_INVALID_FINGERPRINT",
+      "ASSETLINKS_MISSING_AUTO_VERIFY"
+    ]
+  },
+  "audit_check": {
+    "l10n": {
+      "source_locale": "en",
+      "files": {
+        "en.lproj/Localizable.strings": "\"greet\" = \"Hi %@\";\n",
+        "fr.lproj/Localizable.strings": "\"greet\" = \"Salut %d\";\n"
+      }
+    },
+    "deeplinks": {
+      "aasa": {
+        "applinks": {
+          "details": [
+            {
+              "appIDs": [
+                "ABCDE12345.com.example.app"
+              ],
+              "paths": [
+                "/open/*"
+              ]
+            }
+          ]
+        }
+      },
+      "aasa_pad_to_bytes": 131073,
+      "assetlinks": [
+        {
+          "relation": [
+            "delegate_permission/common.handle_all_urls"
+          ],
+          "target": {
+            "namespace": "android_app",
+            "package_name": "com.example.app",
+            "sha256_cert_fingerprints": [
+              "14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42"
+            ]
+          }
+        }
+      ]
+    },
+    "expected_passed": false,
+    "expected_min_errors": 3,
+    "expected_domains": [
+      "deeplinks",
+      "l10n"
+    ],
+    "expected_rule_ids": [
+      "L10N_FORMAT_SPECIFIER_MISMATCH",
+      "AASA_FILE_TOO_LARGE",
+      "ASSETLINKS_INVALID_FINGERPRINT"
+    ]
+  }
+}

@@ -6,21 +6,22 @@ use fastlane_rs_core::{
     analyze_fastfile_migration, asc_cancel_review_submission,
     asc_create_and_attach_encryption_declaration, asc_create_phased_release,
     asc_delete_phased_release, asc_patch_age_rating_declaration, asc_submit_and_poll_review,
-    asc_update_phased_release, audit_dependencies, base64_decode, base64_encode,
-    build_cms_signed_mobileprovision, build_github_release_payload, build_gitlab_release_payload,
-    build_jar_manifest_and_sf, build_jpeg_bytes, build_macho_64, build_macho_fat,
-    build_macho_fat_from_slices, build_macho_thin, build_minimal_jpeg, build_minimal_png,
-    build_png_bytes, build_sarif_2_1_0, build_x509_cert_der, bump_gradle, bump_plist,
-    calculate_next_semver, compile_gradle_command, compile_gym_command, compile_scan_command,
-    crc32_ieee, decode_jwt, decode_zigzag32, decode_zigzag64, decrypt_match_file_auto,
-    decrypt_openssl_base64, decrypt_openssl_raw, detect_ci_provider, diff_builds_bytes,
-    encode_aapt_feature_manifest, encode_aapt_manifest, encode_android_axml_manifest,
-    encode_android_proto_manifest, encode_axml_manifest, encode_bplist,
-    encode_bundle_config_detailed, encode_bundle_config_pb, encode_zigzag32, encode_zigzag64,
-    encrypt_openssl_base64_with_salt, encrypt_openssl_raw_with_salt, es256_generate_keypair_pem,
-    es256_public_key_pem_from_private, evaluate_coverage_gate, evaluate_train_step,
-    execute_android_governed_release, execute_deliver_incremental_sync, execute_fastfile,
-    execute_ios_governed_release, execute_supply_incremental_sync, format_audit_annotations,
+    asc_update_phased_release, audit_dependencies, audit_l10n_catalog, base64_decode,
+    base64_encode, build_cms_signed_mobileprovision, build_github_release_payload,
+    build_gitlab_release_payload, build_jar_manifest_and_sf, build_jpeg_bytes, build_macho_64,
+    build_macho_fat, build_macho_fat_from_slices, build_macho_thin, build_minimal_jpeg,
+    build_minimal_png, build_png_bytes, build_sarif_2_1_0, build_x509_cert_der, bump_gradle,
+    bump_plist, calculate_next_semver, compile_gradle_command, compile_gym_command,
+    compile_scan_command, crc32_ieee, decode_jwt, decode_zigzag32, decode_zigzag64,
+    decrypt_match_file_auto, decrypt_openssl_base64, decrypt_openssl_raw,
+    deeplinks_report_to_sarif, detect_ci_provider, diff_builds_bytes, encode_aapt_feature_manifest,
+    encode_aapt_manifest, encode_android_axml_manifest, encode_android_proto_manifest,
+    encode_axml_manifest, encode_bplist, encode_bundle_config_detailed, encode_bundle_config_pb,
+    encode_zigzag32, encode_zigzag64, encrypt_openssl_base64_with_salt,
+    encrypt_openssl_raw_with_salt, es256_generate_keypair_pem, es256_public_key_pem_from_private,
+    evaluate_coverage_gate, evaluate_train_step, execute_android_governed_release,
+    execute_deliver_incremental_sync, execute_fastfile, execute_ios_governed_release,
+    execute_supply_incremental_sync, export_xliff_1_2, format_audit_annotations,
     format_call_graph_dot, format_changelog_from_commits, format_ci_annotations,
     format_coverage_annotations, format_coverage_gitlab_code_quality, format_coverage_markdown,
     format_doctor_annotations, format_doctor_gitlab_code_quality, format_gitlab_code_quality_json,
@@ -29,21 +30,24 @@ use fastlane_rs_core::{
     increment_pbxproj_build_number, increment_pbxproj_version_number, inspect_aab_protobuf_bytes,
     inspect_android_archive_bytes, inspect_apk_axml_bytes, inspect_apk_detailed_bytes,
     inspect_archive_privacy_manifests, inspect_ipa_bytes, inspect_ipa_detailed_bytes,
-    inspect_pbxproj, inspect_xcarchive_map, inspect_xcarchive_zip_bytes, is_ci_env, list_lanes,
-    load_fastlane_dotenv_from_map, manual_rollback_train, merge_coverage_reports,
-    parse_aapt_manifest, parse_android_metadata_map, parse_appfile, parse_axml_manifest,
-    parse_build_log, parse_bundle_config_detailed, parse_cobertura_xml, parse_coverage_auto,
-    parse_coverage_with_format, parse_deliverfile, parse_dotenv, parse_entitlements_bytes,
-    parse_export_options_plist_bytes, parse_fastfile, parse_fastfile_with_imports,
-    parse_gradle_config, parse_gradle_libs_versions_toml, parse_gradle_lockfile,
-    parse_gradle_version, parse_gymfile, parse_ios_metadata_map, parse_iso8601_utc_to_unix,
+    inspect_pbxproj, inspect_xcarchive_map, inspect_xcarchive_zip_bytes, is_ci_env,
+    l10n_report_to_sarif, list_lanes, load_fastlane_dotenv_from_map, load_l10n_from_map,
+    manual_rollback_train, merge_coverage_reports, parse_aapt_manifest, parse_aasa_bytes,
+    parse_android_manifest_deeplinks_xml, parse_android_metadata_map, parse_android_strings_xml,
+    parse_appfile, parse_assetlinks_bytes, parse_axml_manifest, parse_build_log,
+    parse_bundle_config_detailed, parse_cobertura_xml, parse_coverage_auto,
+    parse_coverage_with_format, parse_deeplink_url, parse_deliverfile, parse_dotenv,
+    parse_entitlements_bytes, parse_export_options_plist_bytes, parse_fastfile,
+    parse_fastfile_with_imports, parse_gradle_config, parse_gradle_libs_versions_toml,
+    parse_gradle_lockfile, parse_gradle_version, parse_gymfile, parse_ios_metadata_map,
+    parse_ios_strings_bytes, parse_ios_stringsdict_bytes, parse_iso8601_utc_to_unix,
     parse_junit_xml, parse_macho_bytes, parse_macho_uuid_str, parse_matchfile,
     parse_mobileprovision, parse_mobileprovision_cms, parse_package_resolved, parse_pluginfile,
     parse_podfile_lock, parse_proguard_mapping, parse_scanfile, parse_snapfile, parse_supplyfile,
-    parse_testers_csv, parse_x509_der, parse_x509_pem, parse_xml_plist_value, plan_deliver_diff,
-    plan_supply_diff, play_upload_internal_app_sharing, preflight_android_supply,
-    preflight_ios_deliver, publish_github_release, publish_gitlab_release,
-    render_deliver_html_preview, resume_halted_train, retrace_stack_trace,
+    parse_testers_csv, parse_x509_der, parse_x509_pem, parse_xcstrings, parse_xliff_1_2,
+    parse_xml_plist_value, plan_deliver_diff, plan_supply_diff, play_upload_internal_app_sharing,
+    preflight_android_supply, preflight_ios_deliver, publish_github_release,
+    publish_gitlab_release, render_deliver_html_preview, resume_halted_train, retrace_stack_trace,
     rs256_public_key_pem_from_private, run_doctor, run_unified_audit_in_memory,
     scaffold_fastlane_project, sha1, sha256, start_stateful_asc_mock,
     start_stateful_asc_mock_with_config, start_stateful_asc_release_mock,
@@ -58,26 +62,27 @@ use fastlane_rs_core::{
     validate_generated_workflow, validate_ios_metadata, validate_ipa_preflight_bytes,
     validate_play_inapp_products, validate_privacy_manifest_bytes, validate_sarif_2_1_0,
     validate_screenshots_map, validate_signing_matrix, validate_storekit_str,
-    validate_xcarchive_map_signing, verify_apk_manifest_bytes, verify_audit_trail,
-    verify_es256_jwt, verify_ipa_dsym_match_bytes, verify_rs256_jwt, verify_signing_identity,
-    wrap_plist_in_cms_envelope, x509_der_to_pem, AabBudgetOptions, AabFeatureModuleSpec,
-    AabManifestComponent, AabManifestSpec, AgeRatingDeclarationSpec, AndroidGovernedReleaseParams,
-    AndroidSigningMode, AnnotationSeverity, AppEncryptionDeclarationSpec, AppStoreConnectClient,
-    AppStoreConnectJwtConfig, AscMockConfig, AscMockSeedBuild, AscReleaseMockConfig,
-    AscReviewSubmissionParams, AuditSigningKey, AuditVerificationKey, AxmlManifestSpec,
-    AxmlStringPoolEncoding, BuildDiffAuditInput, BuildDiffOptions, BuildNumberUpdate, BuildTool,
-    BundleConfigDetails, BundleSplitDimension, BundleType, ChangelogOptions,
-    ChunkedTestFlightUploadParams, CiAnnotation, CiGenOptions, CiGenProvider, CiProvider,
-    CodeSigningUpdate, CoverageFormat, CoverageGateOptions, CycloneDxSbomOptions,
-    DeliverIncrementalSyncParams, DependencyAuditOptions, DistributionChannel, DoctorOptions,
-    DsymMatchStatus, EntitlementsVerifyOptions, ExecutionConfig, ExportOptions, FastlaneError,
+    validate_xcarchive_map_signing, validate_xliff_1_2, verify_apk_manifest_bytes,
+    verify_audit_trail, verify_deeplinks_in_memory, verify_es256_jwt, verify_ipa_dsym_match_bytes,
+    verify_rs256_jwt, verify_signing_identity, wrap_plist_in_cms_envelope, x509_der_to_pem,
+    AabBudgetOptions, AabFeatureModuleSpec, AabManifestComponent, AabManifestSpec,
+    AgeRatingDeclarationSpec, AndroidGovernedReleaseParams, AndroidSigningMode, AnnotationSeverity,
+    AppEncryptionDeclarationSpec, AppStoreConnectClient, AppStoreConnectJwtConfig, AscMockConfig,
+    AscMockSeedBuild, AscReleaseMockConfig, AscReviewSubmissionParams, AuditSigningKey,
+    AuditVerificationKey, AxmlManifestSpec, AxmlStringPoolEncoding, BuildDiffAuditInput,
+    BuildDiffOptions, BuildNumberUpdate, BuildTool, BundleConfigDetails, BundleSplitDimension,
+    BundleType, ChangelogOptions, ChunkedTestFlightUploadParams, CiAnnotation, CiGenOptions,
+    CiGenProvider, CiProvider, CodeSigningUpdate, CoverageFormat, CoverageGateOptions,
+    CycloneDxSbomOptions, DeepLinkVerifyInput, DeliverIncrementalSyncParams,
+    DependencyAuditOptions, DistributionChannel, DoctorOptions, DsymMatchStatus,
+    EntitlementsVerifyOptions, ExecutionConfig, ExportOptions, FastlaneError,
     FullTestFlightReleaseParams, GateOutcome, GitCommit, GitHubReleaseParams, GitLabAssetLink,
     GitLabReleaseParams, GooglePlayClient, GoogleServiceAccountJson, GplayGovernanceMockConfig,
     GplayMockConfig, GradleConfigUpdate, GroupedChangelogOptions, InitPlatform,
-    IosGovernedReleaseParams, IosSigningMode, IpaPreflightOptions, LocalScreenshotAsset,
-    MachoBuildVersionSpec, MachoFileType, MachoKind, MachoSliceSpec, MergeCommitFiltering,
-    MobileDependency, MockRouteResponse, OpenSslKdf, ParsedAndroidManifest, PbxFilter,
-    PhasedReleaseState, PlayArtifactKind, PlayBinaryReleaseParams,
+    IosGovernedReleaseParams, IosSigningMode, IpaPreflightOptions, L10nAuditOptions, L10nCatalog,
+    LocalScreenshotAsset, MachoBuildVersionSpec, MachoFileType, MachoKind, MachoSliceSpec,
+    MergeCommitFiltering, MobileDependency, MockRouteResponse, OpenSslKdf, ParsedAndroidManifest,
+    PbxFilter, PhasedReleaseState, PlayArtifactKind, PlayBinaryReleaseParams,
     PlayBinaryReleaseWithMappingParams, PlayCountryTargetingSpec, PlayFeatureCondition,
     PlayInAppProduct, PlayInternalSharingUploadParams, PlayModuleDeliveryMode,
     PlayPromoteTrackParams, PlayRolloutAction, PlayRolloutControlParams,
@@ -90,12 +95,13 @@ use fastlane_rs_core::{
     SplitDimensionKind, StageTelemetry, StepPhase, StoreDiffOptions, StoreKitValidationOptions,
     StoreSyncMockConfig, SupplyIncrementalSyncParams, TestFlightBulkSyncParams, TestX509Spec,
     TransientFault, UnifiedAuditFinding, UnifiedAuditInput, Value, VersionBumpKind,
-    VersionCodeUpdate, VersionUpdate, WireType, XcarchiveOptions, ZipLimits, ZipWriter,
-    CPU_TYPE_ARM64, CPU_TYPE_X86_64, DEFAULT_MIN_PLAY_TARGET_SDK, DEFAULT_PLAY_MAX_BASE_BYTES,
-    DEFAULT_PLAY_MAX_INSTALL_TIME_BYTES, MACHO_CPU_TYPE_ARM, MACHO_CPU_TYPE_ARM64,
-    MACHO_CPU_TYPE_X86, MACHO_CPU_TYPE_X86_64, MH_PIE, MH_TWOLEVEL, OID_PKCS7_DATA,
-    OID_PKCS7_SIGNED_DATA, RES_STRING_POOL_TYPE, RES_XML_END_ELEMENT_TYPE,
+    VersionCodeUpdate, VersionUpdate, WireType, XcarchiveOptions, XliffExportOptions, ZipLimits,
+    ZipWriter, CPU_TYPE_ARM64, CPU_TYPE_X86_64, DEFAULT_MIN_PLAY_TARGET_SDK,
+    DEFAULT_PLAY_MAX_BASE_BYTES, DEFAULT_PLAY_MAX_INSTALL_TIME_BYTES, MACHO_CPU_TYPE_ARM,
+    MACHO_CPU_TYPE_ARM64, MACHO_CPU_TYPE_X86, MACHO_CPU_TYPE_X86_64, MH_PIE, MH_TWOLEVEL,
+    OID_PKCS7_DATA, OID_PKCS7_SIGNED_DATA, RES_STRING_POOL_TYPE, RES_XML_END_ELEMENT_TYPE,
     RES_XML_START_ELEMENT_TYPE, RES_XML_TYPE, SARIF_2_1_0_SCHEMA, SARIF_2_1_0_VERSION,
+    XLIFF_1_2_NAMESPACE,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -5730,6 +5736,10 @@ fn eval_fixture(
         "proguard_retrace" => eval_proguard_retrace(&fixture),
         "sarif_audit" => eval_sarif_audit(&fixture),
         "e2e_pass12" => eval_e2e_pass12(&fixture),
+        "l10n_audit" => eval_l10n_audit(&fixture),
+        "xliff_export" => eval_xliff_export(&fixture),
+        "deeplinks_verify" => eval_deeplinks_verify(&fixture),
+        "e2e_pass13" => eval_e2e_pass13(&fixture),
         other => Err(format!("unknown fixture kind: {other}").into()),
     }
 }
@@ -11826,6 +11836,15 @@ fn eval_sarif_audit(
         });
     }
 
+    if let Some(l10n_spec) = fixture.get("l10n") {
+        let (cat, opts) = build_l10n_catalog_and_opts_from_json(l10n_spec)?;
+        input.l10n = Some((cat, opts));
+    }
+
+    if let Some(dl_spec) = fixture.get("deeplinks") {
+        input.deeplinks = Some(build_deeplink_input_from_json(dl_spec)?);
+    }
+
     let report = run_unified_audit_in_memory(&input, None)?;
     let sarif_val = validate_sarif_2_1_0(&report.sarif);
     let mut ok = sarif_val.valid
@@ -11907,6 +11926,789 @@ fn eval_e2e_pass12(
         let (r_ok, r_det) = eval_proguard_retrace(rt_spec)?;
         ok &= r_ok;
         stages.push(format!("retrace({r_det})"));
+    }
+    if let Some(au_spec) = fixture.get("audit_check") {
+        let (s_ok, s_det) = eval_sarif_audit(au_spec)?;
+        ok &= s_ok;
+        stages.push(format!("sarif({s_det})"));
+    }
+    Ok((ok, stages.join(" -> ")))
+}
+
+// ===========================================================================
+// Pass 13 Parity Evaluators
+// (Mobile L10n Auditor & XLIFF 1.2 Exporter, AASA & assetlinks.json Verifier)
+// ===========================================================================
+
+fn build_l10n_catalog_and_opts_from_json(
+    spec: &serde_json::Value,
+) -> Result<(L10nCatalog, L10nAuditOptions), Box<dyn std::error::Error>> {
+    let default_locale = spec
+        .get("source_locale")
+        .and_then(|v| v.as_str())
+        .unwrap_or("en");
+    let mut file_map: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+    if let Some(files_obj) = spec.get("files").and_then(|v| v.as_object()) {
+        for (path, val) in files_obj {
+            let bytes = if let Some(s) = val.as_str() {
+                s.as_bytes().to_vec()
+            } else if let Some(obj) = val.as_object() {
+                if let Some(text) = obj.get("utf16le").and_then(|v| v.as_str()) {
+                    let mut buf = vec![0xFFu8, 0xFEu8];
+                    for u in text.encode_utf16() {
+                        buf.extend_from_slice(&u.to_le_bytes());
+                    }
+                    buf
+                } else if let Some(text) = obj.get("utf16be").and_then(|v| v.as_str()) {
+                    let mut buf = vec![0xFEu8, 0xFFu8];
+                    for u in text.encode_utf16() {
+                        buf.extend_from_slice(&u.to_be_bytes());
+                    }
+                    buf
+                } else {
+                    serde_json::to_vec(val)?
+                }
+            } else {
+                serde_json::to_vec(val)?
+            };
+            file_map.insert(path.clone(), bytes);
+        }
+    }
+
+    let catalog = load_l10n_from_map(&file_map, default_locale)?;
+    let mut opts = L10nAuditOptions {
+        source_locale: spec
+            .get("source_locale")
+            .and_then(|v| v.as_str())
+            .map(String::from),
+        required_locales: spec
+            .get("required_locales")
+            .and_then(|v| v.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default(),
+        fail_on_warnings: spec
+            .get("fail_on_warnings")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
+        ..L10nAuditOptions::default()
+    };
+
+    if let Some(rules) = spec.get("max_length_rules").and_then(|v| v.as_object()) {
+        for (k, v) in rules {
+            if let Some(n) = v.as_u64() {
+                opts.max_length_rules.insert(k.clone(), n as usize);
+            }
+        }
+    }
+    if let Some(ios_meta_map) = spec.get("ios_metadata").and_then(|v| v.as_object()) {
+        let mut m = BTreeMap::new();
+        for (k, v) in ios_meta_map {
+            if let Some(s) = v.as_str() {
+                m.insert(k.clone(), s.to_string());
+            }
+        }
+        opts.ios_metadata = Some(parse_ios_metadata_map(&m));
+    }
+    if let Some(and_meta_map) = spec.get("android_metadata").and_then(|v| v.as_object()) {
+        let mut m = BTreeMap::new();
+        for (k, v) in and_meta_map {
+            if let Some(s) = v.as_str() {
+                m.insert(k.clone(), s.to_string());
+            }
+        }
+        opts.android_metadata = Some(parse_android_metadata_map(&m));
+    }
+
+    Ok((catalog, opts))
+}
+
+fn eval_l10n_audit(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    // Malformed parse-error suite mode
+    if let Some(cases) = fixture
+        .get("expect_parse_errors")
+        .and_then(|v| v.as_array())
+    {
+        let mut ok = true;
+        let mut rejected = 0usize;
+        let mut errs = Vec::new();
+        for (i, c) in cases.iter().enumerate() {
+            let kind = c["format"].as_str().unwrap_or("");
+            let content = c["content"].as_str().unwrap_or("");
+            let res: Result<(), FastlaneError> = match kind {
+                "ios_strings" => {
+                    parse_ios_strings_bytes(content.as_bytes(), "en", "bad.strings").map(|_| ())
+                }
+                "ios_stringsdict" => {
+                    parse_ios_stringsdict_bytes(content.as_bytes(), "en", "bad.stringsdict")
+                        .map(|_| ())
+                }
+                "xcstrings" => parse_xcstrings(content, "bad.xcstrings").map(|_| ()),
+                "android_xml" => {
+                    parse_android_strings_xml(content, "en", "strings.xml").map(|_| ())
+                }
+                "xliff" => parse_xliff_1_2(content).map(|_| ()),
+                other => return Err(format!("unknown malformed l10n format: {other}").into()),
+            };
+            match res {
+                Err(FastlaneError::L10nError { .. }) => rejected += 1,
+                Err(other) => {
+                    ok = false;
+                    errs.push(format!("case[{i}] wrong error variant: {other:?}"));
+                }
+                Ok(()) => {
+                    ok = false;
+                    errs.push(format!("case[{i}] ({kind}) unexpectedly succeeded"));
+                }
+            }
+        }
+        let detail = if errs.is_empty() {
+            format!(
+                "rejected={rejected}/{} typed L10nError cleanly",
+                cases.len()
+            )
+        } else {
+            errs.join("; ")
+        };
+        return Ok((ok, detail));
+    }
+
+    let (catalog, opts) = build_l10n_catalog_and_opts_from_json(fixture)?;
+    let report = audit_l10n_catalog(&catalog, &opts);
+
+    let mut ok = true;
+    let mut notes = vec![format!(
+        "passed={} src={} locales={:?} errs={} warns={}",
+        report.passed,
+        report.source_locale,
+        report.locales_checked,
+        report.error_count,
+        report.warning_count
+    )];
+
+    if let Some(exp_passed) = fixture.get("expected_passed").and_then(|v| v.as_bool()) {
+        if report.passed != exp_passed {
+            ok = false;
+            notes.push(format!(
+                "passed={} != {exp_passed} errors={:?}",
+                report.passed, report.errors
+            ));
+        }
+    }
+    if let Some(exp_ec) = fixture.get("expected_error_count").and_then(|v| v.as_u64()) {
+        if report.error_count != exp_ec as usize {
+            ok = false;
+            notes.push(format!(
+                "error_count={} != {exp_ec} ({:?})",
+                report.error_count, report.errors
+            ));
+        }
+    }
+    if let Some(min_ec) = fixture.get("expected_min_errors").and_then(|v| v.as_u64()) {
+        if report.error_count < min_ec as usize {
+            ok = false;
+            notes.push(format!("error_count={} < {min_ec}", report.error_count));
+        }
+    }
+    if let Some(exp_wc) = fixture
+        .get("expected_warning_count")
+        .and_then(|v| v.as_u64())
+    {
+        if report.warning_count != exp_wc as usize {
+            ok = false;
+            notes.push(format!(
+                "warning_count={} != {exp_wc} ({:?})",
+                report.warning_count, report.warnings
+            ));
+        }
+    }
+    if let Some(min_wc) = fixture
+        .get("expected_min_warnings")
+        .and_then(|v| v.as_u64())
+    {
+        if report.warning_count < min_wc as usize {
+            ok = false;
+            notes.push(format!("warning_count={} < {min_wc}", report.warning_count));
+        }
+    }
+    if let Some(exp_codes) = fixture
+        .get("expected_error_codes")
+        .and_then(|v| v.as_array())
+    {
+        let actual: Vec<&str> = report.errors.iter().map(|e| e.code.as_str()).collect();
+        for code in exp_codes.iter().filter_map(|v| v.as_str()) {
+            if !actual.contains(&code) {
+                ok = false;
+                notes.push(format!("missing error code '{code}' in {actual:?}"));
+            }
+        }
+    }
+    if let Some(exp_wcodes) = fixture
+        .get("expected_warning_codes")
+        .and_then(|v| v.as_array())
+    {
+        let actual: Vec<&str> = report.warnings.iter().map(|e| e.code.as_str()).collect();
+        for code in exp_wcodes.iter().filter_map(|v| v.as_str()) {
+            if !actual.contains(&code) {
+                ok = false;
+                notes.push(format!("missing warning code '{code}' in {actual:?}"));
+            }
+        }
+    }
+    if let Some(exp_locs) = fixture.get("expected_locales").and_then(|v| v.as_array()) {
+        let exp: Vec<String> = exp_locs
+            .iter()
+            .filter_map(|v| v.as_str().map(String::from))
+            .collect();
+        if report.locales_checked != exp {
+            ok = false;
+            notes.push(format!("locales={:?} != {exp:?}", report.locales_checked));
+        }
+    }
+    if let Some(exp_vals) = fixture
+        .get("expected_entry_values")
+        .and_then(|v| v.as_object())
+    {
+        for (loc, kv_val) in exp_vals {
+            if let Some(kv_obj) = kv_val.as_object() {
+                for (k, v) in kv_obj {
+                    let expected = v.as_str().unwrap_or("");
+                    let actual = catalog
+                        .locales
+                        .get(loc)
+                        .and_then(|m| m.get(k))
+                        .map(|e| e.value.as_str());
+                    if actual != Some(expected) {
+                        ok = false;
+                        notes.push(format!(
+                            "entry {loc}:{k} actual={actual:?} != expected={expected:?}"
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    if fixture
+        .get("check_sarif")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+    {
+        let sarif_a = l10n_report_to_sarif(&report, None);
+        let sarif_b = l10n_report_to_sarif(&report, None);
+        let s_val = validate_sarif_2_1_0(&sarif_a);
+        let j_a = serde_json::to_string(&sarif_a)?;
+        let j_b = serde_json::to_string(&sarif_b)?;
+        let det_ok = j_a == j_b;
+        ok &= s_val.valid && det_ok;
+        notes.push(format!(
+            "sarif_valid={} deterministic={det_ok}",
+            s_val.valid
+        ));
+        if let Some(exp_rules) = fixture
+            .get("expected_sarif_rules")
+            .and_then(|v| v.as_array())
+        {
+            let actual: Vec<&str> = sarif_a
+                .runs
+                .first()
+                .map(|r| r.results.iter().map(|res| res.rule_id.as_str()).collect())
+                .unwrap_or_default();
+            for rid in exp_rules.iter().filter_map(|v| v.as_str()) {
+                if !actual.contains(&rid) {
+                    ok = false;
+                    notes.push(format!("missing SARIF rule '{rid}' in {actual:?}"));
+                }
+            }
+        }
+    }
+
+    Ok((ok, notes.join("; ")))
+}
+
+fn eval_xliff_export(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let (catalog, _opts) = build_l10n_catalog_and_opts_from_json(fixture)?;
+    let target_language = fixture["target_language"]
+        .as_str()
+        .unwrap_or("fr")
+        .to_string();
+    let opts = XliffExportOptions {
+        source_language: fixture
+            .get("source_locale")
+            .and_then(|v| v.as_str())
+            .map(String::from),
+        target_language,
+        untranslated_only: fixture
+            .get("untranslated_only")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
+        include_non_translatable: fixture
+            .get("include_non_translatable")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
+        tool_version: "0.2.0".to_string(),
+    };
+
+    let exp_a = export_xliff_1_2(&catalog, &opts)?;
+    let exp_b = export_xliff_1_2(&catalog, &opts)?;
+    let det_ok = exp_a.xml == exp_b.xml;
+    let val_rep = validate_xliff_1_2(&exp_a.xml);
+    let parsed = parse_xliff_1_2(&exp_a.xml)?;
+
+    let mut ok = det_ok
+        && val_rep.valid
+        && parsed.version == "1.2"
+        && parsed.xmlns.as_deref() == Some(XLIFF_1_2_NAMESPACE);
+    let mut notes = vec![format!(
+        "xliff_valid={} det={det_ok} files={} units={} translated={} needs_translation={}",
+        val_rep.valid,
+        exp_a.file_count,
+        exp_a.trans_unit_count,
+        exp_a.translated_count,
+        exp_a.needs_translation_count
+    )];
+
+    if let Some(fc) = fixture.get("expected_file_count").and_then(|v| v.as_u64()) {
+        ok &= exp_a.file_count == fc as usize;
+    }
+    if let Some(uc) = fixture
+        .get("expected_trans_unit_count")
+        .and_then(|v| v.as_u64())
+    {
+        if exp_a.trans_unit_count != uc as usize {
+            ok = false;
+            notes.push(format!(
+                "trans_unit_count={} != {uc}",
+                exp_a.trans_unit_count
+            ));
+        }
+    }
+    if let Some(tc) = fixture
+        .get("expected_translated_count")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= exp_a.translated_count == tc as usize;
+    }
+    if let Some(nc) = fixture
+        .get("expected_needs_translation_count")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= exp_a.needs_translation_count == nc as usize;
+    }
+    if let Some(exp_contains) = fixture
+        .get("expected_xml_contains")
+        .and_then(|v| v.as_array())
+    {
+        for needle in exp_contains.iter().filter_map(|v| v.as_str()) {
+            if !exp_a.xml.contains(needle) {
+                ok = false;
+                notes.push(format!("XLIFF XML missing substring '{needle}'"));
+            }
+        }
+    }
+    if let Some(exp_units) = fixture.get("expected_units").and_then(|v| v.as_array()) {
+        let all_units: Vec<_> = parsed
+            .files
+            .iter()
+            .flat_map(|f| f.trans_units.iter())
+            .collect();
+        for eu in exp_units {
+            let id = eu["id"].as_str().unwrap_or("");
+            let Some(found) = all_units.iter().find(|u| u.id == id) else {
+                ok = false;
+                notes.push(format!("missing parsed XLIFF trans-unit '{id}'"));
+                continue;
+            };
+            if let Some(src) = eu.get("source").and_then(|v| v.as_str()) {
+                if found.source != src {
+                    ok = false;
+                    notes.push(format!("unit '{id}' source {:?} != {src:?}", found.source));
+                }
+            }
+            if let Some(tgt) = eu.get("target").and_then(|v| v.as_str()) {
+                if found.target.as_deref() != Some(tgt) {
+                    ok = false;
+                    notes.push(format!("unit '{id}' target {:?} != {tgt:?}", found.target));
+                }
+            }
+            if let Some(st) = eu.get("target_state").and_then(|v| v.as_str()) {
+                if found.target_state.as_deref() != Some(st) {
+                    ok = false;
+                    notes.push(format!(
+                        "unit '{id}' state {:?} != {st:?}",
+                        found.target_state
+                    ));
+                }
+            }
+            if let Some(nt) = eu.get("note").and_then(|v| v.as_str()) {
+                if found.note.as_deref() != Some(nt) {
+                    ok = false;
+                    notes.push(format!("unit '{id}' note {:?} != {nt:?}", found.note));
+                }
+            }
+        }
+    }
+
+    Ok((ok, notes.join("; ")))
+}
+
+fn build_deeplink_input_from_json(
+    spec: &serde_json::Value,
+) -> Result<DeepLinkVerifyInput, Box<dyn std::error::Error>> {
+    let mut input = DeepLinkVerifyInput {
+        team_id: spec
+            .get("team_id")
+            .and_then(|v| v.as_str())
+            .map(String::from),
+        bundle_id: spec
+            .get("bundle_id")
+            .and_then(|v| v.as_str())
+            .map(String::from),
+        package_name: spec
+            .get("package_name")
+            .and_then(|v| v.as_str())
+            .map(String::from),
+        expected_domains: spec
+            .get("expected_domains")
+            .and_then(|v| v.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default(),
+        expected_sha256_fingerprints: spec
+            .get("expected_sha256_fingerprints")
+            .and_then(|v| v.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default(),
+        test_urls: spec
+            .get("test_urls")
+            .and_then(|v| v.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default(),
+        fail_on_warnings: spec
+            .get("fail_on_warnings")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
+        ..DeepLinkVerifyInput::default()
+    };
+
+    if let Some(aasa_val) = spec.get("aasa") {
+        let mut bytes = if let Some(s) = aasa_val.as_str() {
+            s.as_bytes().to_vec()
+        } else {
+            serde_json::to_vec(aasa_val)?
+        };
+        if let Some(pad_to) = spec.get("aasa_pad_to_bytes").and_then(|v| v.as_u64()) {
+            let target = pad_to as usize;
+            if bytes.len() < target {
+                bytes.resize(target, b' ');
+            }
+        }
+        let path = spec
+            .get("aasa_path")
+            .and_then(|v| v.as_str())
+            .unwrap_or(".well-known/apple-app-site-association")
+            .to_string();
+        input.aasa_bytes = Some((path, bytes));
+    }
+
+    if let Some(al_val) = spec.get("assetlinks") {
+        let bytes = if let Some(s) = al_val.as_str() {
+            s.as_bytes().to_vec()
+        } else {
+            serde_json::to_vec(al_val)?
+        };
+        let path = spec
+            .get("assetlinks_path")
+            .and_then(|v| v.as_str())
+            .unwrap_or(".well-known/assetlinks.json")
+            .to_string();
+        input.assetlinks_bytes = Some((path, bytes));
+    }
+
+    if let Some(prof_spec) = spec.get("profile") {
+        let syn = build_synthetic_cms_mobileprovision(prof_spec)?;
+        input.mobileprovision_bytes = Some(syn.bytes);
+    }
+
+    if let Some(ent_xml) = spec.get("entitlements_xml").and_then(|v| v.as_str()) {
+        input.entitlements_bytes = Some(ent_xml.as_bytes().to_vec());
+    }
+
+    if let Some(info_xml) = spec.get("info_plist_xml").and_then(|v| v.as_str()) {
+        input.info_plist_bytes = Some(info_xml.as_bytes().to_vec());
+    } else if let Some(bplist_bid) = spec
+        .get("info_plist_bplist_bundle_id")
+        .and_then(|v| v.as_str())
+    {
+        let mut d = BTreeMap::new();
+        d.insert(
+            "CFBundleIdentifier".to_string(),
+            PlistValue::String(bplist_bid.to_string()),
+        );
+        input.info_plist_bytes = Some(encode_bplist(&PlistValue::Dict(d))?);
+    }
+
+    if let Some(man_xml) = spec.get("android_manifest_xml").and_then(|v| v.as_str()) {
+        input.android_manifest_xml = Some(("AndroidManifest.xml".to_string(), man_xml.to_string()));
+    }
+
+    Ok(input)
+}
+
+fn eval_deeplinks_verify(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    // Malformed parse-error suite mode
+    if let Some(cases) = fixture
+        .get("expect_parse_errors")
+        .and_then(|v| v.as_array())
+    {
+        let mut ok = true;
+        let mut rejected = 0usize;
+        let mut errs = Vec::new();
+        for (i, c) in cases.iter().enumerate() {
+            let kind = c["format"].as_str().unwrap_or("");
+            let content = c["content"].as_str().unwrap_or("");
+            let res: Result<(), FastlaneError> = match kind {
+                "aasa" => parse_aasa_bytes(content.as_bytes()).map(|_| ()),
+                "assetlinks" => parse_assetlinks_bytes(content.as_bytes()).map(|_| ()),
+                "android_manifest" => {
+                    parse_android_manifest_deeplinks_xml(content, "AndroidManifest.xml").map(|_| ())
+                }
+                "test_url" => parse_deeplink_url(content).map(|_| ()),
+                other => return Err(format!("unknown malformed deeplink format: {other}").into()),
+            };
+            match res {
+                Err(FastlaneError::DeepLinkError { .. }) => rejected += 1,
+                Err(other) => {
+                    ok = false;
+                    errs.push(format!("case[{i}] wrong error variant: {other:?}"));
+                }
+                Ok(()) => {
+                    ok = false;
+                    errs.push(format!("case[{i}] ({kind}) unexpectedly succeeded"));
+                }
+            }
+        }
+        let detail = if errs.is_empty() {
+            format!(
+                "rejected={rejected}/{} typed DeepLinkError cleanly",
+                cases.len()
+            )
+        } else {
+            errs.join("; ")
+        };
+        return Ok((ok, detail));
+    }
+
+    let input = build_deeplink_input_from_json(fixture)?;
+    let report = verify_deeplinks_in_memory(&input)?;
+
+    let mut ok = true;
+    let mut notes = vec![format!(
+        "passed={} errs={} warns={} urls={}",
+        report.passed,
+        report.error_count,
+        report.warning_count,
+        report.url_simulations.len()
+    )];
+
+    if let Some(exp_passed) = fixture.get("expected_passed").and_then(|v| v.as_bool()) {
+        if report.passed != exp_passed {
+            ok = false;
+            notes.push(format!(
+                "passed={} != {exp_passed} errors={:?} warnings={:?}",
+                report.passed, report.errors, report.warnings
+            ));
+        }
+    }
+    if let Some(exp_ec) = fixture.get("expected_error_count").and_then(|v| v.as_u64()) {
+        if report.error_count != exp_ec as usize {
+            ok = false;
+            notes.push(format!(
+                "error_count={} != {exp_ec} ({:?})",
+                report.error_count, report.errors
+            ));
+        }
+    }
+    if let Some(min_ec) = fixture.get("expected_min_errors").and_then(|v| v.as_u64()) {
+        if report.error_count < min_ec as usize {
+            ok = false;
+            notes.push(format!("error_count={} < {min_ec}", report.error_count));
+        }
+    }
+    if let Some(exp_wc) = fixture
+        .get("expected_warning_count")
+        .and_then(|v| v.as_u64())
+    {
+        if report.warning_count != exp_wc as usize {
+            ok = false;
+            notes.push(format!(
+                "warning_count={} != {exp_wc} ({:?})",
+                report.warning_count, report.warnings
+            ));
+        }
+    }
+    if let Some(exp_codes) = fixture
+        .get("expected_error_codes")
+        .and_then(|v| v.as_array())
+    {
+        let actual: Vec<&str> = report.errors.iter().map(|e| e.code.as_str()).collect();
+        for code in exp_codes.iter().filter_map(|v| v.as_str()) {
+            if !actual.contains(&code) {
+                ok = false;
+                notes.push(format!("missing error code '{code}' in {actual:?}"));
+            }
+        }
+    }
+    if let Some(exp_wcodes) = fixture
+        .get("expected_warning_codes")
+        .and_then(|v| v.as_array())
+    {
+        let actual: Vec<&str> = report.warnings.iter().map(|e| e.code.as_str()).collect();
+        for code in exp_wcodes.iter().filter_map(|v| v.as_str()) {
+            if !actual.contains(&code) {
+                ok = false;
+                notes.push(format!("missing warning code '{code}' in {actual:?}"));
+            }
+        }
+    }
+    if let Some(exp_sv) = fixture
+        .get("expected_schema_version")
+        .and_then(|v| v.as_str())
+    {
+        let actual = report
+            .aasa
+            .as_ref()
+            .map(|a| a.schema_version_detected.as_str());
+        if actual != Some(exp_sv) {
+            ok = false;
+            notes.push(format!("schema_version={actual:?} != {exp_sv:?}"));
+        }
+    }
+    if let Some(exp_urls) = fixture
+        .get("expected_url_matches")
+        .and_then(|v| v.as_array())
+    {
+        for eu in exp_urls {
+            let url = eu["url"].as_str().unwrap_or("");
+            let Some(sim) = report.url_simulations.iter().find(|s| s.url == url) else {
+                ok = false;
+                notes.push(format!("missing URL simulation for '{url}'"));
+                continue;
+            };
+            if let Some(ios_m) = eu.get("ios_matched").and_then(|v| v.as_bool()) {
+                let act = sim.ios.as_ref().map(|r| r.matched);
+                if act != Some(ios_m) {
+                    ok = false;
+                    notes.push(format!(
+                        "url '{url}' ios_matched={act:?} != {ios_m} ({:?})",
+                        sim.ios
+                    ));
+                }
+            }
+            if let Some(ios_ex) = eu.get("ios_excluded").and_then(|v| v.as_bool()) {
+                let act = sim.ios.as_ref().map(|r| r.excluded_by_rule.is_some());
+                if act != Some(ios_ex) {
+                    ok = false;
+                    notes.push(format!("url '{url}' ios_excluded={act:?} != {ios_ex}"));
+                }
+            }
+            if let Some(exp_ids) = eu.get("ios_app_ids").and_then(|v| v.as_array()) {
+                let exp: Vec<String> = exp_ids
+                    .iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect();
+                let act = sim.ios.as_ref().map(|r| r.matched_app_ids.clone());
+                if act.as_ref() != Some(&exp) {
+                    ok = false;
+                    notes.push(format!("url '{url}' ios_app_ids={act:?} != {exp:?}"));
+                }
+            }
+            if let Some(and_m) = eu.get("android_matched").and_then(|v| v.as_bool()) {
+                let act = sim.android.as_ref().map(|r| r.matched);
+                if act != Some(and_m) {
+                    ok = false;
+                    notes.push(format!(
+                        "url '{url}' android_matched={act:?} != {and_m} ({:?})",
+                        sim.android
+                    ));
+                }
+            }
+            if let Some(and_v) = eu.get("android_verified").and_then(|v| v.as_bool()) {
+                let act = sim.android.as_ref().map(|r| r.verified_app_link);
+                if act != Some(and_v) {
+                    ok = false;
+                    notes.push(format!(
+                        "url '{url}' android_verified={act:?} != {and_v} ({:?})",
+                        sim.android
+                    ));
+                }
+            }
+            if let Some(and_act) = eu.get("android_activity").and_then(|v| v.as_str()) {
+                let act = sim
+                    .android
+                    .as_ref()
+                    .and_then(|r| r.matched_activity.as_deref());
+                if act != Some(and_act) {
+                    ok = false;
+                    notes.push(format!(
+                        "url '{url}' android_activity={act:?} != {and_act:?}"
+                    ));
+                }
+            }
+        }
+    }
+    if fixture
+        .get("check_sarif")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+    {
+        let sarif = deeplinks_report_to_sarif(&report, None);
+        let sv = validate_sarif_2_1_0(&sarif);
+        ok &= sv.valid;
+        notes.push(format!("sarif_valid={}", sv.valid));
+    }
+
+    Ok((ok, notes.join("; ")))
+}
+
+fn eval_e2e_pass13(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let mut ok = true;
+    let mut stages = Vec::new();
+    if let Some(l10n_spec) = fixture.get("l10n_check") {
+        let (l_ok, l_det) = eval_l10n_audit(l10n_spec)?;
+        ok &= l_ok;
+        stages.push(format!("l10n({l_det})"));
+    }
+    if let Some(xliff_spec) = fixture.get("xliff_check") {
+        let (x_ok, x_det) = eval_xliff_export(xliff_spec)?;
+        ok &= x_ok;
+        stages.push(format!("xliff({x_det})"));
+    }
+    if let Some(dl_spec) = fixture.get("deeplinks_check") {
+        let (d_ok, d_det) = eval_deeplinks_verify(dl_spec)?;
+        ok &= d_ok;
+        stages.push(format!("deeplinks({d_det})"));
     }
     if let Some(au_spec) = fixture.get("audit_check") {
         let (s_ok, s_det) = eval_sarif_audit(au_spec)?;

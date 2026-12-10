@@ -1,0 +1,63 @@
+{
+  "kind": "deeplinks_verify",
+  "aasa": {
+    "applinks": {
+      "substitutionVariables": {
+        "region": [
+          "us",
+          "fr"
+        ]
+      },
+      "details": [
+        {
+          "appIDs": [
+            "ABCDE12345.com.example.shop"
+          ],
+          "components": [
+            {
+              "/": "/$(region)/checkout",
+              "#": "no_app",
+              "exclude": true
+            },
+            {
+              "/": "/$(region)/checkout",
+              "?": {
+                "cart": "?*"
+              }
+            },
+            {
+              "/": "/Promo/*",
+              "caseSensitive": false
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "test_urls": [
+    "https://shop.example.test/fr/checkout?cart=987&src=mail",
+    "https://shop.example.test/fr/checkout?cart=987#no_app",
+    "https://shop.example.test/de/checkout?cart=987",
+    "https://shop.example.test/promo/SUMMER26"
+  ],
+  "expected_passed": true,
+  "expected_url_matches": [
+    {
+      "url": "https://shop.example.test/fr/checkout?cart=987&src=mail",
+      "ios_matched": true
+    },
+    {
+      "url": "https://shop.example.test/fr/checkout?cart=987#no_app",
+      "ios_matched": false,
+      "ios_excluded": true
+    },
+    {
+      "url": "https://shop.example.test/de/checkout?cart=987",
+      "ios_matched": false
+    },
+    {
+      "url": "https://shop.example.test/promo/SUMMER26",
+      "ios_matched": true
+    }
+  ]
+}

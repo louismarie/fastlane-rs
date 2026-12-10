@@ -1,0 +1,62 @@
+{
+  "kind": "deeplinks_verify",
+  "aasa": {
+    "applinks": {
+      "details": [
+        {
+          "appIDs": [
+            "ABCDE12345.com.example.dual"
+          ],
+          "components": [
+            {
+              "/": "/help",
+              "exclude": true
+            },
+            {
+              "/": "/open/*"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "assetlinks": [
+    {
+      "relation": [
+        "delegate_permission/common.handle_all_urls"
+      ],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.example.dual",
+        "sha256_cert_fingerprints": [
+          "14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5"
+        ]
+      }
+    }
+  ],
+  "team_id": "ABCDE12345",
+  "bundle_id": "com.example.dual",
+  "android_manifest_xml": "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"com.example.dual\">\n  <application>\n    <activity android:name=\".OpenActivity\">\n      <intent-filter android:autoVerify=\"true\">\n        <action android:name=\"android.intent.action.VIEW\"/>\n        <category android:name=\"android.intent.category.DEFAULT\"/>\n        <category android:name=\"android.intent.category.BROWSABLE\"/>\n        <data android:scheme=\"https\" android:host=\"dual.example.test\" android:pathPrefix=\"/open/\"/>\n      </intent-filter>\n    </activity>\n  </application>\n</manifest>",
+  "expected_domains": [
+    "dual.example.test"
+  ],
+  "test_urls": [
+    "https://dual.example.test/open/order-7",
+    "https://dual.example.test/help"
+  ],
+  "expected_passed": true,
+  "expected_url_matches": [
+    {
+      "url": "https://dual.example.test/open/order-7",
+      "ios_matched": true,
+      "android_matched": true,
+      "android_verified": true
+    },
+    {
+      "url": "https://dual.example.test/help",
+      "ios_matched": false,
+      "ios_excluded": true,
+      "android_matched": false
+    }
+  ]
+}

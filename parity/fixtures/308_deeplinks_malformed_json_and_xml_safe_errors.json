@@ -1,0 +1,37 @@
+{
+  "kind": "deeplinks_verify",
+  "expect_parse_errors": [
+    {
+      "format": "aasa",
+      "content": "{ broken json"
+    },
+    {
+      "format": "aasa",
+      "content": "[]"
+    },
+    {
+      "format": "assetlinks",
+      "content": "{}"
+    },
+    {
+      "format": "assetlinks",
+      "content": "[{\"target\":{}}]"
+    },
+    {
+      "format": "android_manifest",
+      "content": "<application/>"
+    },
+    {
+      "format": "android_manifest",
+      "content": "<manifest><unclosed>"
+    },
+    {
+      "format": "test_url",
+      "content": "not-a-url-without-scheme"
+    },
+    {
+      "format": "test_url",
+      "content": "https://"
+    }
+  ]
+}

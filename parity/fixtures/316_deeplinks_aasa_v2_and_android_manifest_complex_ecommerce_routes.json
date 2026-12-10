@@ -1,0 +1,154 @@
+{
+  "kind": "deeplinks_verify",
+  "aasa": {
+    "applinks": {
+      "details": [
+        {
+          "appIDs": [
+            "SHOP123456.com.example.commerce"
+          ],
+          "components": [
+            {
+              "/": "/account/logout",
+              "exclude": true
+            },
+            {
+              "/": "/account/delete*",
+              "exclude": true
+            },
+            {
+              "/": "/products/*"
+            },
+            {
+              "/": "/checkout",
+              "?": {
+                "session": "?*"
+              }
+            },
+            {
+              "/": "/campaign/*",
+              "#": "promo_*"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "assetlinks": [
+    {
+      "relation": [
+        "delegate_permission/common.handle_all_urls"
+      ],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.example.commerce",
+        "sha256_cert_fingerprints": [
+          "14:6D:E9:83:C5:73:06:50:D8:EE:B9:95:2F:34:FC:64:16:A0:83:42:E6:1D:BE:A8:8A:04:96:B2:3F:CF:44:E5"
+        ]
+      }
+    }
+  ],
+  "profile": {
+    "envelope": "cms_der",
+    "uuid": "550e8400-e29b-41d4-a716-446655440300",
+    "name": "match AppStore com.example.commerce",
+    "team_identifier": [
+      "SHOP123456"
+    ],
+    "application_identifier_prefix": [
+      "SHOP123456"
+    ],
+    "creation_date": "2025-06-01T00:00:00Z",
+    "expiration_date": "2028-06-01T00:00:00Z",
+    "developer_certificates": [
+      {
+        "subject_cn": "Apple Distribution: Example Corp (SHOP123456)",
+        "subject_ou": "SHOP123456",
+        "not_before_asn1": "250101000000Z",
+        "not_after_asn1": "280101000000Z",
+        "also_cms_signer": true
+      }
+    ],
+    "entitlements": {
+      "application-identifier": "SHOP123456.com.example.commerce",
+      "com.apple.developer.team-identifier": "SHOP123456",
+      "get-task-allow": false,
+      "beta-reports-active": true,
+      "com.apple.developer.associated-domains": "*"
+    }
+  },
+  "entitlements_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>com.apple.developer.associated-domains</key><array><string>applinks:*.shop.example.test</string><string>applinks:shop.example.test</string></array></dict></plist>",
+  "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.commerce</string></dict></plist>",
+  "android_manifest_xml": "<manifest xmlns:android=\"http://schemas.android.com/apk/res/android\" package=\"com.example.commerce\">\n  <application>\n    <activity android:name=\".ProductActivity\">\n      <intent-filter android:autoVerify=\"true\">\n        <action android:name=\"android.intent.action.VIEW\"/>\n        <category android:name=\"android.intent.category.DEFAULT\"/>\n        <category android:name=\"android.intent.category.BROWSABLE\"/>\n        <data android:scheme=\"https\" android:host=\"shop.example.test\" android:pathPrefix=\"/products/\"/>\n        <data android:host=\"*.shop.example.test\"/>\n      </intent-filter>\n    </activity>\n    <activity android:name=\".CheckoutActivity\">\n      <intent-filter android:autoVerify=\"true\">\n        <action android:name=\"android.intent.action.VIEW\"/>\n        <category android:name=\"android.intent.category.DEFAULT\"/>\n        <category android:name=\"android.intent.category.BROWSABLE\"/>\n        <data android:scheme=\"https\" android:host=\"shop.example.test\" android:path=\"/checkout\"/>\n        <data android:pathPrefix=\"/campaign/\"/>\n      </intent-filter>\n    </activity>\n  </application>\n</manifest>",
+  "expected_domains": [
+    "shop.example.test",
+    "eu.shop.example.test"
+  ],
+  "test_urls": [
+    "https://shop.example.test/products/jacket-99",
+    "https://eu.shop.example.test/products/boots-12",
+    "https://shop.example.test/checkout?session=abc123",
+    "https://shop.example.test/checkout",
+    "https://shop.example.test/campaign/autumn#promo_vip",
+    "https://shop.example.test/campaign/autumn#other",
+    "https://shop.example.test/account/logout",
+    "https://shop.example.test/account/delete-confirm"
+  ],
+  "expected_passed": true,
+  "expected_error_count": 0,
+  "expected_url_matches": [
+    {
+      "url": "https://shop.example.test/products/jacket-99",
+      "ios_matched": true,
+      "android_matched": true,
+      "android_verified": true,
+      "android_activity": ".ProductActivity"
+    },
+    {
+      "url": "https://eu.shop.example.test/products/boots-12",
+      "ios_matched": true,
+      "android_matched": true,
+      "android_verified": true,
+      "android_activity": ".ProductActivity"
+    },
+    {
+      "url": "https://shop.example.test/checkout?session=abc123",
+      "ios_matched": true,
+      "android_matched": true,
+      "android_verified": true,
+      "android_activity": ".CheckoutActivity"
+    },
+    {
+      "url": "https://shop.example.test/checkout",
+      "ios_matched": false,
+      "android_matched": true,
+      "android_verified": true,
+      "android_activity": ".CheckoutActivity"
+    },
+    {
+      "url": "https://shop.example.test/campaign/autumn#promo_vip",
+      "ios_matched": true,
+      "android_matched": true,
+      "android_verified": true,
+      "android_activity": ".CheckoutActivity"
+    },
+    {
+      "url": "https://shop.example.test/campaign/autumn#other",
+      "ios_matched": false,
+      "android_matched": true,
+      "android_verified": true
+    },
+    {
+      "url": "https://shop.example.test/account/logout",
+      "ios_matched": false,
+      "ios_excluded": true,
+      "android_matched": false
+    },
+    {
+      "url": "https://shop.example.test/account/delete-confirm",
+      "ios_matched": false,
+      "ios_excluded": true,
+      "android_matched": false
+    }
+  ]
+}

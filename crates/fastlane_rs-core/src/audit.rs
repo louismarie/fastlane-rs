@@ -15,8 +15,16 @@ use crate::artifacts::{
     inspect_ipa_detailed_bytes, inspect_ipa_detailed_file, ArtifactIssueSeverity, BuildDiffOptions,
 };
 use crate::crypto::{hex_encode, sha256};
+use crate::deeplinks::{
+    deeplinks_report_to_unified_findings, verify_deeplinks_from_paths, verify_deeplinks_in_memory,
+    DeepLinkVerifyInput, DeepLinkVerifyPaths,
+};
 use crate::doctor::DEFAULT_MIN_PLAY_TARGET_SDK;
 use crate::error::FastlaneError;
+use crate::l10n::{
+    audit_l10n_catalog, audit_l10n_from_paths, l10n_report_to_unified_findings, L10nAuditOptions,
+    L10nCatalog,
+};
 use crate::pb::{
     validate_aab_feature_delivery_bytes, validate_aab_feature_delivery_file, AabBudgetOptions,
     AabPreflightSeverity,
@@ -268,6 +276,10 @@ pub struct UnifiedAuditOptions {
     pub diff_old_build: Option<PathBuf>,
     pub diff_new_build: Option<PathBuf>,
     pub diff_options: BuildDiffOptions,
+    pub l10n_dir: Option<PathBuf>,
+    pub l10n_files: Vec<PathBuf>,
+    pub l10n_options: L10nAuditOptions,
+    pub deeplinks: Option<DeepLinkVerifyPaths>,
     pub min_target_sdk: u32,
     pub zip_limits: ZipLimits,
     pub fail_on_warnings: bool,
@@ -296,6 +308,10 @@ impl Default for UnifiedAuditOptions {
             diff_old_build: None,
             diff_new_build: None,
             diff_options: BuildDiffOptions::default(),
+            l10n_dir: None,
+            l10n_files: Vec::new(),
+            l10n_options: L10nAuditOptions::default(),
+            deeplinks: None,
             min_target_sdk: DEFAULT_MIN_PLAY_TARGET_SDK,
             zip_limits: ZipLimits::default(),
             fail_on_warnings: false,
@@ -327,6 +343,8 @@ pub struct UnifiedAuditInput {
     pub apk: Option<(String, Vec<u8>)>,
     pub aab: Option<(String, Vec<u8>, AabBudgetOptions)>,
     pub build_diff: Option<BuildDiffAuditInput>,
+    pub l10n: Option<(L10nCatalog, L10nAuditOptions)>,
+    pub deeplinks: Option<DeepLinkVerifyInput>,
     pub min_target_sdk: u32,
     pub zip_limits: ZipLimits,
     pub fail_on_warnings: bool,
@@ -346,6 +364,8 @@ impl Default for UnifiedAuditInput {
             apk: None,
             aab: None,
             build_diff: None,
+            l10n: None,
+            deeplinks: None,
             min_target_sdk: DEFAULT_MIN_PLAY_TARGET_SDK,
             zip_limits: ZipLimits::default(),
             fail_on_warnings: false,
@@ -690,6 +710,67 @@ pub fn run_unified_audit_from_files(
         }
     }
 
+    // 10. Mobile Localization (`l10n`)
+    if opts.l10n_dir.is_some() || !opts.l10n_files.is_empty() {
+        domains.insert("l10n".to_string());
+        match audit_l10n_from_paths(
+            opts.l10n_dir.as_deref(),
+            &opts.l10n_files,
+            None,
+            None,
+            opts.l10n_options.clone(),
+        ) {
+            Ok((_cat, rep)) => {
+                findings.extend(l10n_report_to_unified_findings(&rep));
+            }
+            Err(err) => {
+                let uri = opts
+                    .l10n_dir
+                    .as_deref()
+                    .map(|p| relative_uri(root, p))
+                    .unwrap_or_else(|| "l10n".to_string());
+                findings.push(UnifiedAuditFinding {
+                    domain: "l10n".to_string(),
+                    rule_id: "L10N_LOAD_ERROR".to_string(),
+                    level: SarifLevel::Error,
+                    uri,
+                    line: None,
+                    itms_code: None,
+                    message: err.to_string(),
+                });
+            }
+        }
+    }
+
+    // 11. Universal Links (AASA) & Android App Links (`assetlinks.json`)
+    if let Some(ref dl_paths) = opts.deeplinks {
+        if dl_paths.aasa_path.is_some() || dl_paths.assetlinks_path.is_some() {
+            domains.insert("deeplinks".to_string());
+            match verify_deeplinks_from_paths(dl_paths) {
+                Ok(rep) => {
+                    findings.extend(deeplinks_report_to_unified_findings(&rep));
+                }
+                Err(err) => {
+                    let uri = dl_paths
+                        .aasa_path
+                        .as_deref()
+                        .or(dl_paths.assetlinks_path.as_deref())
+                        .map(|p| relative_uri(root, p))
+                        .unwrap_or_else(|| "deeplinks".to_string());
+                    findings.push(UnifiedAuditFinding {
+                        domain: "deeplinks".to_string(),
+                        rule_id: "DEEPLINK_PARSE_ERROR".to_string(),
+                        level: SarifLevel::Error,
+                        uri,
+                        line: None,
+                        itms_code: None,
+                        message: err.to_string(),
+                    });
+                }
+            }
+        }
+    }
+
     Ok(finalize_unified_audit(
         domains.into_iter().collect(),
         findings,
@@ -992,6 +1073,45 @@ pub fn run_unified_audit_in_memory(
                 findings.push(UnifiedAuditFinding {
                     domain: "build_diff".to_string(),
                     rule_id: "DIFF_BUILDS_ERROR".to_string(),
+                    level: SarifLevel::Error,
+                    uri,
+                    line: None,
+                    itms_code: None,
+                    message: err.to_string(),
+                });
+            }
+        }
+    }
+
+    // 10. Mobile Localization (`l10n`)
+    if let Some((ref catalog, ref l10n_opts)) = input.l10n {
+        domains.insert("l10n".to_string());
+        let rep = audit_l10n_catalog(catalog, l10n_opts);
+        findings.extend(l10n_report_to_unified_findings(&rep));
+    }
+
+    // 11. Universal Links (AASA) & Android App Links (`assetlinks.json`)
+    if let Some(ref dl_in) = input.deeplinks {
+        domains.insert("deeplinks".to_string());
+        match verify_deeplinks_in_memory(dl_in) {
+            Ok(rep) => {
+                findings.extend(deeplinks_report_to_unified_findings(&rep));
+            }
+            Err(err) => {
+                let uri = dl_in
+                    .aasa_bytes
+                    .as_ref()
+                    .map(|(p, _)| normalize_artifact_uri(p))
+                    .or_else(|| {
+                        dl_in
+                            .assetlinks_bytes
+                            .as_ref()
+                            .map(|(p, _)| normalize_artifact_uri(p))
+                    })
+                    .unwrap_or_else(|| "deeplinks".to_string());
+                findings.push(UnifiedAuditFinding {
+                    domain: "deeplinks".to_string(),
+                    rule_id: "DEEPLINK_PARSE_ERROR".to_string(),
                     level: SarifLevel::Error,
                     uri,
                     line: None,

@@ -1,0 +1,14 @@
+{
+  "kind": "l10n_audit",
+  "source_locale": "en",
+  "files": {
+    "res/values/strings.xml": "<resources>\n  <string name=\"dup_key\">First</string>\n  <string name=\"dup_key\">Second</string>\n  <plurals name=\"days\">\n    <item quantity=\"one\">%d day</item>\n    <item quantity=\"other\">%d days</item>\n  </plurals>\n  <string-array name=\"tabs\">\n    <item>Home</item>\n    <item>Search</item>\n    <item>Profile</item>\n  </string-array>\n</resources>",
+    "res/values-de/strings.xml": "<resources>\n  <string name=\"dup_key\">Erste</string>\n  <plurals name=\"days\">\n    <item quantity=\"one\">%d Tag</item>\n  </plurals>\n  <string-array name=\"tabs\">\n    <item>Start</item>\n    <item>Suche</item>\n  </string-array>\n</resources>"
+  },
+  "expected_passed": false,
+  "expected_error_codes": [
+    "L10N_DUPLICATE_KEY",
+    "L10N_PLURALS_MISSING_OTHER",
+    "L10N_STRING_ARRAY_LENGTH_MISMATCH"
+  ]
+}

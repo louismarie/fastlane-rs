@@ -1,0 +1,15 @@
+{
+  "kind": "xliff_export",
+  "source_locale": "en",
+  "target_language": "es",
+  "files": {
+    "en.lproj/Localizable.strings": "/* Title */\n\"home\" = \"Home\";\n",
+    "es.lproj/Localizable.strings": "\"home\" = \"Inicio\";\n",
+    "en.lproj/Localizable.stringsdict": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>\n  <key>apples</key>\n  <dict>\n    <key>NSStringLocalizedFormatKey</key><string>%#@n@</string>\n    <key>n</key>\n    <dict>\n      <key>NSStringFormatSpecTypeKey</key><string>NSStringPluralRuleType</string>\n      <key>NSStringFormatValueTypeKey</key><string>d</string>\n      <key>one</key><string>%d apple</string>\n      <key>other</key><string>%d apples</string>\n    </dict>\n  </dict>\n</dict></plist>",
+    "es.lproj/Localizable.stringsdict": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict>\n  <key>apples</key>\n  <dict>\n    <key>NSStringLocalizedFormatKey</key><string>%#@n@</string>\n    <key>n</key>\n    <dict>\n      <key>NSStringFormatSpecTypeKey</key><string>NSStringPluralRuleType</string>\n      <key>NSStringFormatValueTypeKey</key><string>d</string>\n      <key>one</key><string>%d manzana</string>\n      <key>other</key><string>%d manzanas</string>\n    </dict>\n  </dict>\n</dict></plist>"
+  },
+  "expected_file_count": 2,
+  "expected_trans_unit_count": 4,
+  "expected_translated_count": 4,
+  "expected_needs_translation_count": 0
+}

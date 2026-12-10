@@ -1,0 +1,22 @@
+{
+  "kind": "l10n_audit",
+  "source_locale": "en",
+  "required_locales": [
+    "fr",
+    "ja"
+  ],
+  "files": {
+    "en.lproj/Localizable.strings": "\"ok\" = \"OK\";\n\"ok\" = \"Okay\";\n\"cancel\" = \"Cancel\";\n\"save\" = \"Save\";\n",
+    "fr.lproj/Localizable.strings": "\"ok\" = \"OK\";\n\"cancel\" = \"\";\n\"legacy_unused\" = \"Ancien\";\n"
+  },
+  "expected_passed": false,
+  "expected_error_codes": [
+    "L10N_DUPLICATE_KEY",
+    "L10N_EMPTY_TRANSLATION",
+    "L10N_MISSING_KEY",
+    "L10N_MISSING_LOCALE"
+  ],
+  "expected_warning_codes": [
+    "L10N_ORPHAN_KEY"
+  ]
+}

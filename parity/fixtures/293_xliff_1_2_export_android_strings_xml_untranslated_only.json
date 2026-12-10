@@ -1,0 +1,22 @@
+{
+  "kind": "xliff_export",
+  "source_locale": "en",
+  "target_language": "de",
+  "untranslated_only": true,
+  "files": {
+    "res/values/strings.xml": "<resources>\n  <string name=\"done\">Done</string>\n  <string name=\"compare\">A &lt; B &amp; C &gt; \"D\"</string>\n  <string name=\"skip_me\" translatable=\"false\">https://api.example.test</string>\n</resources>",
+    "res/values-de/strings.xml": "<resources>\n  <string name=\"done\">Fertig</string>\n</resources>"
+  },
+  "expected_file_count": 1,
+  "expected_trans_unit_count": 1,
+  "expected_translated_count": 0,
+  "expected_needs_translation_count": 1,
+  "expected_units": [
+    {
+      "id": "compare",
+      "source": "A < B & C > \"D\"",
+      "target": "",
+      "target_state": "needs-translation"
+    }
+  ]
+}

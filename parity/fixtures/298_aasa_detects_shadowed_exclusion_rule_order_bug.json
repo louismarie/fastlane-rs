@@ -1,0 +1,37 @@
+{
+  "kind": "deeplinks_verify",
+  "aasa": {
+    "applinks": {
+      "details": [
+        {
+          "appID": "ABCDE12345.com.example.v1",
+          "paths": [
+            "*",
+            "NOT /admin/*"
+          ]
+        },
+        {
+          "appIDs": [
+            "ABCDE12345.com.example.v2"
+          ],
+          "components": [
+            {
+              "/": "/*"
+            },
+            {
+              "/": "/logout",
+              "exclude": true
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "fail_on_warnings": true,
+  "expected_passed": false,
+  "expected_error_count": 0,
+  "expected_warning_count": 2,
+  "expected_warning_codes": [
+    "AASA_SHADOWED_RULE"
+  ]
+}

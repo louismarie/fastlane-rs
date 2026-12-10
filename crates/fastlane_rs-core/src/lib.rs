@@ -16,6 +16,7 @@ pub mod ci_gen;
 pub mod ci_helpers;
 pub mod coverage;
 pub mod crypto;
+pub mod deeplinks;
 pub mod deliver_preflight;
 pub mod doctor;
 pub mod dotenv;
@@ -25,6 +26,7 @@ pub mod export_options;
 pub mod gradle;
 pub mod http;
 pub mod ios_preflight;
+pub mod l10n;
 pub mod lexer;
 pub mod macho;
 pub mod match_vault;
@@ -173,6 +175,23 @@ pub use crypto::{
     es256_verify_pem, hex_decode, hex_encode, hmac_sha256, md5_digest, rs256_generate_keypair_pem,
     rs256_public_key_pem_from_private, rs256_sign_pem, rs256_verify_pem, sha1, sha256,
 };
+pub use deeplinks::{
+    android_host_matches_pattern, android_path_pattern_matches, apple_host_matches_domain,
+    classify_android_sha256_fingerprint, deeplinks_report_to_sarif,
+    deeplinks_report_to_unified_findings, is_valid_android_package_name, is_valid_apple_app_id,
+    normalize_sha256_colon_hex, parse_aasa_bytes, parse_aasa_file, parse_aasa_str,
+    parse_android_manifest_deeplinks_xml, parse_assetlinks_bytes, parse_assetlinks_file,
+    parse_assetlinks_str, parse_associated_domain_entry, parse_deeplink_url, simulate_aasa_route,
+    simulate_android_route, validate_aasa, validate_assetlinks, verify_deeplinks_from_paths,
+    verify_deeplinks_in_memory, wildcard_match, AasaComponentRule, AasaCrossCheckContext,
+    AasaDetailEntry, AasaQueryMatcher, AndroidAppLinkFilter, AndroidIntentData,
+    AndroidRouteMatchResult, AssetLinkStatement, AssetLinksCrossCheckContext, DeepLinkIssue,
+    DeepLinkSeverity, DeepLinkUrlSimulation, DeepLinkVerificationReport, DeepLinkVerifyInput,
+    DeepLinkVerifyPaths, IosRouteMatchResult, ParsedAasa, ParsedAndroidDeepLinkManifest,
+    ParsedAssetLinks, ParsedAssociatedDomain, ParsedDeepLinkUrl, Sha256FingerprintValidity,
+    AASA_MAX_BYTES, ANDROID_ACTION_VIEW, ANDROID_CATEGORY_BROWSABLE, ANDROID_CATEGORY_DEFAULT,
+    ANDROID_GET_LOGIN_CREDS_RELATION, ANDROID_HANDLE_ALL_URLS_RELATION, ASSETLINKS_MAX_BYTES,
+};
 pub use deliver_preflight::{
     build_minimal_jpeg, build_minimal_png, classify_ios_screenshot_slot, escape_html,
     inspect_image_header, load_screenshots_dir, preflight_android_dir, preflight_android_supply,
@@ -218,6 +237,20 @@ pub use ios_preflight::{
     AppIconValidationReport, EntitlementIssue, EntitlementsValidationReport,
     EntitlementsVerifyOptions, ExportComplianceStatus, IosPreflightSeverity, IpaPreflightIssue,
     IpaPreflightOptions, IpaPreflightReport, UsageDescriptionRequirement,
+};
+pub use l10n::{
+    audit_l10n_catalog, audit_l10n_from_paths, builtin_store_metadata_limit, decode_strings_bytes,
+    export_xliff_1_2, extract_format_specifiers, format_signature, l10n_report_to_sarif,
+    l10n_report_to_unified_findings, load_l10n_from_map, load_l10n_from_paths,
+    locale_from_android_values_dir, locale_from_ios_lproj_dir, parse_android_strings_xml,
+    parse_ios_strings, parse_ios_strings_bytes, parse_ios_stringsdict_bytes,
+    parse_ios_stringsdict_str, parse_xcstrings, parse_xliff_1_2, validate_xliff_1_2, FormatArgType,
+    FormatScanResult, FormatSpecifier, L10nAuditOptions, L10nAuditReport, L10nCatalog,
+    L10nDuplicateKey, L10nEntry, L10nEntryKind, L10nFile, L10nFileFormat, L10nIssue,
+    L10nParseDiagnostic, L10nPlatform, L10nSeverity, L10nTranslationState, LocaleL10nSummary,
+    XliffDocument, XliffExportOptions, XliffExportResult, XliffFile, XliffTransUnit,
+    XliffValidationReport, MAX_L10N_FILE_BYTES, MAX_L10N_XML_DEPTH, VALID_PLURAL_CATEGORIES,
+    VALID_XCSTRINGS_DEVICES, XLIFF_1_2_NAMESPACE,
 };
 pub use macho::{
     build_macho_64, build_macho_fat_from_slices, format_macho_packed_version, format_macho_uuid,

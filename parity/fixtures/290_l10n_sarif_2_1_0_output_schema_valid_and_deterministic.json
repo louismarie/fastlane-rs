@@ -1,0 +1,16 @@
+{
+  "kind": "l10n_audit",
+  "source_locale": "en",
+  "files": {
+    "en.lproj/Localizable.strings": "\"greeting\" = \"Hi %@\";\n\"missing_me\" = \"Settings\";\n\"app_store_name\" = \"MyApp\";\n",
+    "es.lproj/Localizable.strings": "\"greeting\" = \"Hola %d\";\n\"app_store_name\" = \"Una Aplicacion Con Nombre Demasiado Largo\";\n"
+  },
+  "expected_passed": false,
+  "expected_error_count": 3,
+  "check_sarif": true,
+  "expected_sarif_rules": [
+    "L10N_FORMAT_SPECIFIER_MISMATCH",
+    "L10N_MISSING_KEY",
+    "L10N_METADATA_CHAR_LIMIT_EXCEEDED"
+  ]
+}

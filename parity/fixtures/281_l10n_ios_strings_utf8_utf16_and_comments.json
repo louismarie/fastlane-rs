@@ -1,0 +1,31 @@
+{
+  "kind": "l10n_audit",
+  "source_locale": "en",
+  "required_locales": [
+    "en",
+    "fr",
+    "de"
+  ],
+  "files": {
+    "en.lproj/Localizable.strings": "/* Welcome screen title */\n\"welcome_title\" = \"Hello, %@!\";\n// Cart summary\n\"cart_count\" = \"You have %d items (100%% ready)\";\napp_brand = \"FastShop\";\n",
+    "fr.lproj/Localizable.strings": {
+      "utf16le": "/* Titre d'accueil */\n\"welcome_title\" = \"Bonjour, %@ !\";\n\"cart_count\" = \"Vous avez %d \\U00e9l\\U00e9ments (100%% pr\\U00eat)\";\napp_brand = \"FastShop\";\n"
+    },
+    "de.lproj/Localizable.strings": {
+      "utf16be": "/* Willkommen */\n\"welcome_title\" = \"Hallo, %@!\";\n\"cart_count\" = \"Sie haben %d Artikel (100%% bereit)\";\napp_brand = \"FastShop\";\n"
+    }
+  },
+  "expected_passed": true,
+  "expected_error_count": 0,
+  "expected_warning_count": 0,
+  "expected_locales": [
+    "de",
+    "en",
+    "fr"
+  ],
+  "expected_entry_values": {
+    "fr": {
+      "cart_count": "Vous avez %d éléments (100%% prêt)"
+    }
+  }
+}

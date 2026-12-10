@@ -1,0 +1,157 @@
+{
+  "kind": "e2e_pass13",
+  "l10n_check": {
+    "files": {
+      "Localizable.xcstrings": {
+        "sourceLanguage": "en",
+        "version": "1.0",
+        "strings": {
+          "notifications": {
+            "comment": "Push badge count",
+            "localizations": {
+              "en": {
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%d alert 🔔"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%d alerts 🔔"
+                      }
+                    }
+                  }
+                }
+              },
+              "ja": {
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%d件の通知 🔔"
+                      }
+                    }
+                  }
+                }
+              },
+              "ar": {
+                "variations": {
+                  "plural": {
+                    "zero": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "لا توجد تنبيهات (%d)"
+                      }
+                    },
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "تنبيه واحد (%d)"
+                      }
+                    },
+                    "two": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "تنبيهان (%d)"
+                      }
+                    },
+                    "few": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%d تنبيهات"
+                      }
+                    },
+                    "many": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%d تنبيهاً"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%d تنبيه"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "expected_passed": true,
+    "expected_error_count": 0,
+    "expected_warning_count": 0,
+    "expected_locales": [
+      "ar",
+      "en",
+      "ja"
+    ]
+  },
+  "xliff_check": {
+    "target_language": "ja",
+    "files": {
+      "Localizable.xcstrings": {
+        "sourceLanguage": "en",
+        "version": "1.0",
+        "strings": {
+          "notifications": {
+            "comment": "Push badge count",
+            "localizations": {
+              "en": {
+                "variations": {
+                  "plural": {
+                    "one": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%d alert 🔔"
+                      }
+                    },
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%d alerts 🔔"
+                      }
+                    }
+                  }
+                }
+              },
+              "ja": {
+                "variations": {
+                  "plural": {
+                    "other": {
+                      "stringUnit": {
+                        "state": "translated",
+                        "value": "%d件の通知 🔔"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "expected_file_count": 1,
+    "expected_trans_unit_count": 2,
+    "expected_translated_count": 1,
+    "expected_needs_translation_count": 1,
+    "expected_units": [
+      {
+        "id": "notifications#plural.other",
+        "source": "%d alerts 🔔",
+        "target": "%d件の通知 🔔",
+        "target_state": "translated",
+        "note": "Push badge count"
+      }
+    ]
+  }
+}

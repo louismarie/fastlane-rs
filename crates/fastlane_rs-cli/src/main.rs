@@ -4,11 +4,12 @@ use clap::{Args, Parser, Subcommand};
 use fastlane_rs_core::{
     analyze_fastfile_call_graph, analyze_fastfile_migration, asc_cancel_review_submission,
     asc_delete_phased_release, asc_update_phased_release, audit_dependencies,
-    build_github_release_payload, build_gitlab_release_payload, bump_gradle, bump_plist,
-    calculate_next_semver, decrypt_match_file_auto, detect_ci_provider, diff_builds_files,
-    encrypt_openssl_base64, encrypt_openssl_raw, evaluate_coverage_gate, evaluate_release_gate,
-    evaluate_train_step, execute_android_governed_release, execute_fastfile,
-    execute_ios_governed_release, format_audit_annotations, format_audit_gitlab_code_quality,
+    audit_l10n_from_paths, build_github_release_payload, build_gitlab_release_payload, bump_gradle,
+    bump_plist, calculate_next_semver, decrypt_match_file_auto, deeplinks_report_to_sarif,
+    detect_ci_provider, diff_builds_files, encrypt_openssl_base64, encrypt_openssl_raw,
+    evaluate_coverage_gate, evaluate_release_gate, evaluate_train_step,
+    execute_android_governed_release, execute_fastfile, execute_ios_governed_release,
+    export_xliff_1_2, format_audit_annotations, format_audit_gitlab_code_quality,
     format_call_graph_dot, format_coverage_annotations, format_coverage_gitlab_code_quality,
     format_coverage_markdown, format_doctor_annotations, format_doctor_gitlab_code_quality,
     format_migration_report, format_pct_x100, generate_ci_workflow_from_file,
@@ -16,40 +17,41 @@ use fastlane_rs_core::{
     increment_pbxproj_version_number, inspect_aab_protobuf_file, inspect_apk_axml_bytes,
     inspect_apk_detailed_file, inspect_archive_file, inspect_archive_privacy_manifests,
     inspect_ipa_detailed_file, inspect_pbxproj, inspect_xcarchive_dir, inspect_xcarchive_zip_bytes,
-    inspect_xcframework_dir_privacy_manifests, list_lanes, load_android_metadata,
-    load_fastfile_with_imports, load_fastlane_dotenv, load_ios_metadata, load_mobile_dependencies,
-    merge_coverage_reports, parse_appfile, parse_axml_manifest, parse_build_log,
-    parse_coverage_auto, parse_coverage_pct_x100, parse_coverage_with_format, parse_deliverfile,
-    parse_export_options_plist_file, parse_fastfile, parse_git_log_records, parse_gymfile,
-    parse_matchfile, parse_mobileprovision, parse_pluginfile, parse_proguard_mapping_file,
-    parse_scanfile, parse_snapfile, parse_supplyfile, parse_testers_csv, parse_x509_auto,
-    plan_deliver_diff, plan_supply_diff, preflight_android_dir, preflight_ios_dir,
-    render_deliver_html_preview, retrace_stack_trace, run_doctor, run_unified_audit_from_files,
-    scaffold_fastlane_project, sync_testflight_testers_csv, update_pbxproj_app_identifier,
-    update_pbxproj_code_signing, validate_aab_feature_delivery_file, validate_aab_release,
-    validate_age_rating_declaration, validate_android_metadata, validate_appiconset_dir,
-    validate_axml_manifest_release, validate_cyclonedx_1_5_sbom,
+    inspect_xcframework_dir_privacy_manifests, l10n_report_to_sarif, list_lanes,
+    load_android_metadata, load_fastfile_with_imports, load_fastlane_dotenv, load_ios_metadata,
+    load_l10n_from_paths, load_mobile_dependencies, merge_coverage_reports, parse_appfile,
+    parse_axml_manifest, parse_build_log, parse_coverage_auto, parse_coverage_pct_x100,
+    parse_coverage_with_format, parse_deliverfile, parse_export_options_plist_file, parse_fastfile,
+    parse_git_log_records, parse_gymfile, parse_matchfile, parse_mobileprovision, parse_pluginfile,
+    parse_proguard_mapping_file, parse_scanfile, parse_snapfile, parse_supplyfile,
+    parse_testers_csv, parse_x509_auto, plan_deliver_diff, plan_supply_diff, preflight_android_dir,
+    preflight_ios_dir, render_deliver_html_preview, retrace_stack_trace, run_doctor,
+    run_unified_audit_from_files, scaffold_fastlane_project, sync_testflight_testers_csv,
+    update_pbxproj_app_identifier, update_pbxproj_code_signing, validate_aab_feature_delivery_file,
+    validate_aab_release, validate_age_rating_declaration, validate_android_metadata,
+    validate_appiconset_dir, validate_axml_manifest_release, validate_cyclonedx_1_5_sbom,
     validate_entitlements_against_profile, validate_generated_workflow, validate_ios_metadata,
     validate_ipa_preflight_file, validate_play_country_matrix, validate_privacy_manifest_file,
     validate_sarif_2_1_0, validate_screenshots_dir, validate_signing_paths, validate_storekit_file,
-    verify_apk_manifest_file, verify_audit_trail, verify_ipa_dsym_match_files,
-    verify_signing_identity, write_scaffold_to_dir, AabBudgetOptions, AgeRatingDeclarationSpec,
-    AndroidGovernedReleaseParams, AppEncryptionDeclarationSpec, AppStoreConnectClient,
-    AppStoreConnectJwtConfig, AuditSigningKey, AuditVerificationKey, BuildDiffOptions,
-    BuildNumberUpdate, BuildTool, CiGenOptions, CiGenProvider, CiProvider, CodeSigningUpdate,
-    CoverageFormat, CoverageGateOptions, CycloneDxSbomOptions, DependencyAuditOptions,
-    DistributionChannel, DoctorOptions, EntitlementsVerifyOptions, ExecutionConfig,
-    GitHubReleaseParams, GitLabReleaseParams, GoogleServiceAccountJson, GroupedChangelogOptions,
-    InitPlatform, IosGovernedReleaseParams, IpaPreflightOptions, MobileArchiveReport, OpenSslKdf,
-    PbxFilter, PhasedReleaseState, PlayArtifactKind, PlayCountryTargetingSpec,
+    validate_xliff_1_2, verify_apk_manifest_file, verify_audit_trail, verify_deeplinks_from_paths,
+    verify_ipa_dsym_match_files, verify_signing_identity, write_scaffold_to_dir, AabBudgetOptions,
+    AgeRatingDeclarationSpec, AndroidGovernedReleaseParams, AppEncryptionDeclarationSpec,
+    AppStoreConnectClient, AppStoreConnectJwtConfig, AuditSigningKey, AuditVerificationKey,
+    BuildDiffOptions, BuildNumberUpdate, BuildTool, CiGenOptions, CiGenProvider, CiProvider,
+    CodeSigningUpdate, CoverageFormat, CoverageGateOptions, CycloneDxSbomOptions,
+    DeepLinkVerifyPaths, DependencyAuditOptions, DistributionChannel, DoctorOptions,
+    EntitlementsVerifyOptions, ExecutionConfig, GitHubReleaseParams, GitLabReleaseParams,
+    GoogleServiceAccountJson, GroupedChangelogOptions, InitPlatform, IosGovernedReleaseParams,
+    IpaPreflightOptions, L10nAuditOptions, MobileArchiveReport, OpenSslKdf, PbxFilter,
+    PhasedReleaseState, PlayArtifactKind, PlayCountryTargetingSpec,
     PlayInternalSharingUploadParams, PlayTrackCountryAvailability, ProvisioningProfileType,
     ReleaseGateMetrics, ReleaseGatePolicy, ReleaseTrain, ReleaseTrainPolicy, RemoteLocaleState,
     RemoteScreenshotAsset, RetryPolicy, ScreenshotPlatform, ScreenshotValidationOptions,
     SecretRedactor, SemVerCalculationOptions, SigningMatrixTarget, SigningVerifyOptions,
     StageTelemetry, StoreDiffOptions, StoreKitValidationOptions, TestFlightBulkSyncParams,
     TrainDecision, UnifiedAuditOptions, Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate,
-    XcarchiveOptions, ZipLimits, DEFAULT_EXPIRY_WARNING_DAYS, DEFAULT_MIN_PLAY_TARGET_SDK,
-    DEFAULT_PLAY_MAX_BASE_BYTES, DEFAULT_PLAY_MAX_INSTALL_TIME_BYTES,
+    XcarchiveOptions, XliffExportOptions, ZipLimits, DEFAULT_EXPIRY_WARNING_DAYS,
+    DEFAULT_MIN_PLAY_TARGET_SDK, DEFAULT_PLAY_MAX_BASE_BYTES, DEFAULT_PLAY_MAX_INSTALL_TIME_BYTES,
 };
 use std::collections::BTreeMap;
 use std::fs;
@@ -753,8 +755,14 @@ enum Command {
     DiffBuilds(Box<DiffBuildsCmdArgs>),
     /// Pure-Rust ProGuard / R8 `mapping.txt` parser and deterministic Android crash stack-trace retracer (including inline frame chains)
     Retrace(Box<RetraceCmdArgs>),
-    /// Unified OASIS SARIF 2.1.0 mobile store-rejection & security auditor across signing, privacy manifest, dependencies, StoreKit, screenshots & binary `.ipa`/`.apk`/`.aab` artifacts
+    /// Unified OASIS SARIF 2.1.0 mobile store-rejection & security auditor across signing, privacy manifest, dependencies, StoreKit, screenshots, localization, deep-links & binary `.ipa`/`.apk`/`.aab` artifacts
     Audit(Box<AuditCmdArgs>),
+    /// Audit iOS `.xcstrings`/`.strings`/`.stringsdict` and Android `res/values*/strings.xml` for missing keys, runtime-crashing printf format specifier mismatches, duplicate keys, empty translations & store metadata char limits (with SARIF 2.1.0 output)
+    ValidateL10n(Box<ValidateL10nCmdArgs>),
+    /// Export iOS `.xcstrings`/`.strings`/`.stringsdict` or Android `strings.xml` localizations as deterministic OASIS XLIFF 1.2 XML bundles for translators
+    ExportXliff(Box<ExportXliffCmdArgs>),
+    /// Validate Apple Universal Links (`apple-app-site-association` v1/v2) & Android App Links (`assetlinks.json`), cross-checked against `.mobileprovision`/`Info.plist`/`.entitlements` and `AndroidManifest.xml`, with `--test-url` route simulation
+    ValidateDeeplinks(Box<ValidateDeeplinksCmdArgs>),
 }
 
 #[derive(Debug, Args)]
@@ -1302,6 +1310,15 @@ struct AuditCmdArgs {
     /// Maximum allowed build size delta in MiB when `--old-build` & `--new-build` are supplied
     #[arg(long = "max-size-delta-mb")]
     max_size_delta_mb: Option<f64>,
+    /// Optional localization directory/file (`.xcstrings`, `.strings`, `.stringsdict`, `strings.xml`)
+    #[arg(long)]
+    l10n: Option<PathBuf>,
+    /// Optional Apple `apple-app-site-association` file to validate in unified audit
+    #[arg(long)]
+    aasa: Option<PathBuf>,
+    /// Optional Android `assetlinks.json` file to validate in unified audit
+    #[arg(long)]
+    assetlinks: Option<PathBuf>,
     /// Minimum required Google Play `targetSdkVersion` (default 34)
     #[arg(long, default_value_t = DEFAULT_MIN_PLAY_TARGET_SDK)]
     min_target_sdk: u32,
@@ -1309,6 +1326,120 @@ struct AuditCmdArgs {
     #[arg(long, default_value_t = 256)]
     max_mb: usize,
     /// Treat warnings as audit failure (non-zero exit code)
+    #[arg(long)]
+    fail_on_warnings: bool,
+}
+
+#[derive(Debug, Args)]
+struct ValidateL10nCmdArgs {
+    /// Directory or file containing `.xcstrings`, `.strings`, `.stringsdict`, or `res/values*/strings.xml`
+    #[arg(long)]
+    path: Option<PathBuf>,
+    /// Explicit localization file path(s) to audit (repeatable)
+    #[arg(long = "file")]
+    files: Vec<PathBuf>,
+    /// Override source/base locale (default: `.xcstrings` `sourceLanguage` or `en`)
+    #[arg(long)]
+    source_locale: Option<String>,
+    /// Comma-separated required target locales (e.g. `fr,de,ja`)
+    #[arg(long)]
+    required_locales: Option<String>,
+    /// Optional iOS `fastlane/metadata` directory for App Store char-limit validation (`30`/`100`/`170`/`4000`)
+    #[arg(long)]
+    ios_metadata: Option<PathBuf>,
+    /// Optional Android `fastlane/metadata/android` directory for Play char-limit validation (`30`/`80`/`500`/`4000`)
+    #[arg(long)]
+    android_metadata: Option<PathBuf>,
+    /// Repeatable custom per-key max Unicode character limits (`KEY=MAX_CHARS`)
+    #[arg(long = "max-len")]
+    max_lens: Vec<String>,
+    /// Output format (`text`, `json`, or `sarif`; default `text`)
+    #[arg(long, default_value = "text")]
+    format: String,
+    /// Shorthand for `--format json`
+    #[arg(long)]
+    json: bool,
+    /// Optional output file path for SARIF/JSON/text diagnostics
+    #[arg(long, short)]
+    output: Option<PathBuf>,
+    /// Treat warnings as failure
+    #[arg(long)]
+    fail_on_warnings: bool,
+}
+
+#[derive(Debug, Args)]
+struct ExportXliffCmdArgs {
+    /// Directory or file containing `.xcstrings`, `.strings`, `.stringsdict`, or `res/values*/strings.xml`
+    #[arg(long)]
+    path: Option<PathBuf>,
+    /// Explicit localization file path(s) to include (repeatable)
+    #[arg(long = "file")]
+    files: Vec<PathBuf>,
+    /// Source language (defaults to catalog `sourceLanguage` or `en`)
+    #[arg(long)]
+    source_locale: Option<String>,
+    /// Target language for exported XLIFF 1.2 `<file target-language="...">`
+    #[arg(long)]
+    target_locale: String,
+    /// Export only missing or untranslated keys for translators
+    #[arg(long)]
+    untranslated_only: bool,
+    /// Optional output `.xliff` file path (prints XML to stdout when omitted)
+    #[arg(long, short)]
+    output: Option<PathBuf>,
+    /// Print structured JSON export summary instead of raw XML
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
+struct ValidateDeeplinksCmdArgs {
+    /// Path to Apple `apple-app-site-association` (AASA) JSON file
+    #[arg(long)]
+    aasa: Option<PathBuf>,
+    /// Path to Android `.well-known/assetlinks.json` file
+    #[arg(long)]
+    assetlinks: Option<PathBuf>,
+    /// Optional iOS `.mobileprovision` CMS profile for TeamID & `applinks:` entitlement cross-check
+    #[arg(long)]
+    profile: Option<PathBuf>,
+    /// Optional iOS `.entitlements` plist for `com.apple.developer.associated-domains` cross-check
+    #[arg(long)]
+    entitlements: Option<PathBuf>,
+    /// Optional iOS `Info.plist` for `CFBundleIdentifier` cross-check
+    #[arg(long)]
+    info_plist: Option<PathBuf>,
+    /// Optional Android `AndroidManifest.xml` for `android:autoVerify="true"` intent-filter cross-check
+    #[arg(long)]
+    android_manifest: Option<PathBuf>,
+    /// Expected Apple Developer Team ID (10 chars)
+    #[arg(long)]
+    team_id: Option<String>,
+    /// Expected iOS `CFBundleIdentifier`
+    #[arg(long)]
+    bundle_id: Option<String>,
+    /// Expected Android `package_name` / `applicationId`
+    #[arg(long)]
+    package_name: Option<String>,
+    /// Expected deep-link domain host(s) to cross-check (repeatable, e.g. `--domain example.test`)
+    #[arg(long = "domain")]
+    domains: Vec<String>,
+    /// Expected Android signing certificate SHA-256 fingerprint(s) (repeatable)
+    #[arg(long = "cert-sha256")]
+    cert_sha256: Vec<String>,
+    /// Simulate deep-link route matching for URL(s) (repeatable, e.g. `--test-url https://example.test/items/42`)
+    #[arg(long = "test-url")]
+    test_urls: Vec<String>,
+    /// Output format (`text`, `json`, or `sarif`; default `text`)
+    #[arg(long, default_value = "text")]
+    format: String,
+    /// Shorthand for `--format json`
+    #[arg(long)]
+    json: bool,
+    /// Optional file path to write rendered output
+    #[arg(long, short)]
+    output: Option<PathBuf>,
+    /// Treat warnings as failure
     #[arg(long)]
     fail_on_warnings: bool,
 }
@@ -4346,6 +4477,22 @@ fn run(cli: Cli) -> Result<(), String> {
                 diff_old_build: args.old_build.clone(),
                 diff_new_build: args.new_build.clone(),
                 diff_options,
+                l10n_dir: args.l10n.clone(),
+                l10n_files: Vec::new(),
+                l10n_options: L10nAuditOptions::default(),
+                deeplinks: if args.aasa.is_some() || args.assetlinks.is_some() {
+                    Some(DeepLinkVerifyPaths {
+                        aasa_path: args.aasa.clone(),
+                        assetlinks_path: args.assetlinks.clone(),
+                        profile_path: args.profile.clone(),
+                        team_id: args.team_id.clone(),
+                        bundle_id: args.bundle_id.clone(),
+                        fail_on_warnings: args.fail_on_warnings,
+                        ..DeepLinkVerifyPaths::default()
+                    })
+                } else {
+                    None
+                },
                 min_target_sdk: args.min_target_sdk,
                 zip_limits: limits,
                 fail_on_warnings: args.fail_on_warnings,
@@ -4398,6 +4545,250 @@ fn run(cli: Cli) -> Result<(), String> {
             if !report.passed {
                 return Err(format!(
                     "unified mobile audit failed with {} error(s) and {} warning(s)",
+                    report.error_count, report.warning_count
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::ValidateL10n(args)) => {
+            let mut l10n_opts = L10nAuditOptions {
+                source_locale: args.source_locale.clone(),
+                fail_on_warnings: args.fail_on_warnings,
+                ..L10nAuditOptions::default()
+            };
+            if let Some(ref req) = args.required_locales {
+                l10n_opts.required_locales = req
+                    .split(',')
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect();
+            }
+            for rule in &args.max_lens {
+                let (k, v) = rule.split_once('=').ok_or_else(|| {
+                    format!("invalid --max-len '{rule}' (expected KEY=MAX_CHARS)")
+                })?;
+                let limit = v
+                    .trim()
+                    .parse::<usize>()
+                    .map_err(|_| format!("invalid --max-len integer '{v}' for key '{k}'"))?;
+                l10n_opts
+                    .max_length_rules
+                    .insert(k.trim().to_string(), limit);
+            }
+
+            let root_dir = if args.path.is_none() && args.files.is_empty() {
+                Some(PathBuf::from("."))
+            } else {
+                args.path.clone()
+            };
+
+            let (_catalog, report) = audit_l10n_from_paths(
+                root_dir.as_deref(),
+                &args.files,
+                args.ios_metadata.as_deref(),
+                args.android_metadata.as_deref(),
+                l10n_opts,
+            )
+            .map_err(|e| e.to_string())?;
+
+            let fmt = if args.json {
+                "json".to_string()
+            } else {
+                args.format.trim().to_ascii_lowercase()
+            };
+            let redactor = SecretRedactor::from_process_env();
+            let rendered = match fmt.as_str() {
+                "sarif" => {
+                    let sarif = l10n_report_to_sarif(&report, Some(&redactor));
+                    let check = validate_sarif_2_1_0(&sarif);
+                    if !check.valid {
+                        return Err(format!(
+                            "internal SARIF 2.1.0 validation failed: {}",
+                            check.errors.join("; ")
+                        ));
+                    }
+                    serde_json::to_string_pretty(&sarif).map_err(|e| e.to_string())?
+                }
+                "json" => serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?,
+                "text" => {
+                    let mut lines = vec![format!(
+                        "Localization Audit: {} | source={} | locales=[{}] | errors={} warnings={} notes={}",
+                        if report.passed { "PASS" } else { "FAIL" },
+                        report.source_locale,
+                        report.locales_checked.join(", "),
+                        report.error_count,
+                        report.warning_count,
+                        report.note_count
+                    )];
+                    for iss in report
+                        .errors
+                        .iter()
+                        .chain(report.warnings.iter())
+                        .chain(report.notes.iter())
+                    {
+                        lines.push(format!(
+                            "  [{:?}] {} {}: {}",
+                            iss.severity, iss.code, iss.source_file, iss.message
+                        ));
+                    }
+                    lines.join("\n")
+                }
+                other => {
+                    return Err(format!(
+                        "unsupported --format '{other}' (expected text, json, or sarif)"
+                    ));
+                }
+            };
+            if let Some(ref out_path) = args.output {
+                fs::write(out_path, &rendered)
+                    .map_err(|e| format!("failed writing {}: {e}", out_path.display()))?;
+            } else {
+                println!("{rendered}");
+            }
+            if !report.passed {
+                return Err(format!(
+                    "localization audit failed with {} error(s) and {} warning(s)",
+                    report.error_count, report.warning_count
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::ExportXliff(args)) => {
+            let root_dir = if args.path.is_none() && args.files.is_empty() {
+                Some(PathBuf::from("."))
+            } else {
+                args.path.clone()
+            };
+            let default_loc = args.source_locale.as_deref().unwrap_or("en");
+            let catalog = load_l10n_from_paths(root_dir.as_deref(), &args.files, default_loc)
+                .map_err(|e| e.to_string())?;
+            let xliff_opts = XliffExportOptions {
+                source_language: args.source_locale.clone(),
+                target_language: args.target_locale.clone(),
+                untranslated_only: args.untranslated_only,
+                include_non_translatable: false,
+                tool_version: env!("CARGO_PKG_VERSION").to_string(),
+            };
+            let exported = export_xliff_1_2(&catalog, &xliff_opts).map_err(|e| e.to_string())?;
+            let check = validate_xliff_1_2(&exported.xml);
+            if !check.valid {
+                return Err(format!(
+                    "internal XLIFF 1.2 validation failed: {}",
+                    check.errors.join("; ")
+                ));
+            }
+            if let Some(ref out_path) = args.output {
+                fs::write(out_path, &exported.xml)
+                    .map_err(|e| format!("failed writing {}: {e}", out_path.display()))?;
+            }
+            if args.json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&exported).map_err(|e| e.to_string())?
+                );
+            } else if args.output.is_none() {
+                print!("{}", exported.xml);
+            } else if let Some(ref out_path) = args.output {
+                println!(
+                    "Exported XLIFF 1.2 ({} -> {}): {} files, {} trans-units ({} translated, {} needs-translation) -> {}",
+                    exported.source_language,
+                    exported.target_language,
+                    exported.file_count,
+                    exported.trans_unit_count,
+                    exported.translated_count,
+                    exported.needs_translation_count,
+                    out_path.display()
+                );
+            }
+            Ok(())
+        }
+        Some(Command::ValidateDeeplinks(args)) => {
+            let paths = DeepLinkVerifyPaths {
+                aasa_path: args.aasa.clone(),
+                assetlinks_path: args.assetlinks.clone(),
+                profile_path: args.profile.clone(),
+                entitlements_path: args.entitlements.clone(),
+                info_plist_path: args.info_plist.clone(),
+                android_manifest_path: args.android_manifest.clone(),
+                team_id: args.team_id.clone(),
+                bundle_id: args.bundle_id.clone(),
+                package_name: args.package_name.clone(),
+                expected_domains: args.domains.clone(),
+                expected_sha256_fingerprints: args.cert_sha256.clone(),
+                test_urls: args.test_urls.clone(),
+                fail_on_warnings: args.fail_on_warnings,
+            };
+            let report = verify_deeplinks_from_paths(&paths).map_err(|e| e.to_string())?;
+            let fmt = if args.json {
+                "json".to_string()
+            } else {
+                args.format.trim().to_ascii_lowercase()
+            };
+            let redactor = SecretRedactor::from_process_env();
+            let rendered = match fmt.as_str() {
+                "sarif" => {
+                    let sarif = deeplinks_report_to_sarif(&report, Some(&redactor));
+                    let check = validate_sarif_2_1_0(&sarif);
+                    if !check.valid {
+                        return Err(format!(
+                            "internal SARIF 2.1.0 validation failed: {}",
+                            check.errors.join("; ")
+                        ));
+                    }
+                    serde_json::to_string_pretty(&sarif).map_err(|e| e.to_string())?
+                }
+                "json" => serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?,
+                "text" => {
+                    let mut lines = vec![format!(
+                        "Deep-Link Verification: {} | errors={} warnings={} notes={} | urls_tested={}",
+                        if report.passed { "PASS" } else { "FAIL" },
+                        report.error_count,
+                        report.warning_count,
+                        report.note_count,
+                        report.url_simulations.len()
+                    )];
+                    for iss in report
+                        .errors
+                        .iter()
+                        .chain(report.warnings.iter())
+                        .chain(report.notes.iter())
+                    {
+                        lines.push(format!(
+                            "  [{:?}] {} ({}) {}: {}",
+                            iss.severity, iss.code, iss.platform, iss.source_file, iss.message
+                        ));
+                    }
+                    for sim in &report.url_simulations {
+                        if let Some(ref ios) = sim.ios {
+                            lines.push(format!(
+                                "  [iOS] {} -> matched={} ({})",
+                                sim.url, ios.matched, ios.reason
+                            ));
+                        }
+                        if let Some(ref andr) = sim.android {
+                            lines.push(format!(
+                                "  [Android] {} -> matched={} verified={} ({})",
+                                sim.url, andr.matched, andr.verified_app_link, andr.reason
+                            ));
+                        }
+                    }
+                    lines.join("\n")
+                }
+                other => {
+                    return Err(format!(
+                        "unsupported --format '{other}' (expected text, json, or sarif)"
+                    ));
+                }
+            };
+            if let Some(ref out_path) = args.output {
+                fs::write(out_path, &rendered)
+                    .map_err(|e| format!("failed writing {}: {e}", out_path.display()))?;
+            } else {
+                println!("{rendered}");
+            }
+            if !report.passed {
+                return Err(format!(
+                    "deep-link verification failed with {} error(s) and {} warning(s)",
                     report.error_count, report.warning_count
                 ));
             }
@@ -5405,6 +5796,82 @@ mod tests {
                     && a.ipa.is_some()
                     && a.apk.is_some()
                     && a.max_size_delta_mb == Some(3.0)
+        ));
+    }
+
+    #[test]
+    fn cli_parses_pass13_subcommands() {
+        let l10n = Cli::try_parse_from([
+            "fastlane-rs",
+            "validate-l10n",
+            "--path",
+            "ios/Resources",
+            "--source-locale",
+            "en",
+            "--required-locales",
+            "fr,de,ja",
+            "--max-len",
+            "app_title=30",
+            "--format",
+            "sarif",
+            "--output",
+            "l10n.sarif",
+        ])
+        .expect("parse validate-l10n");
+        assert!(matches!(
+            l10n.command,
+            Some(Command::ValidateL10n(ref a))
+                if a.format == "sarif"
+                    && a.source_locale.as_deref() == Some("en")
+                    && a.max_lens == vec!["app_title=30".to_string()]
+        ));
+
+        let xliff = Cli::try_parse_from([
+            "fastlane-rs",
+            "export-xliff",
+            "--file",
+            "Localizable.xcstrings",
+            "--target-locale",
+            "fr",
+            "--untranslated-only",
+            "--output",
+            "fr.xliff",
+        ])
+        .expect("parse export-xliff");
+        assert!(matches!(
+            xliff.command,
+            Some(Command::ExportXliff(ref a))
+                if a.target_locale == "fr" && a.untranslated_only && a.output.is_some()
+        ));
+
+        let dl = Cli::try_parse_from([
+            "fastlane-rs",
+            "validate-deeplinks",
+            "--aasa",
+            ".well-known/apple-app-site-association",
+            "--assetlinks",
+            ".well-known/assetlinks.json",
+            "--profile",
+            "AppStore.mobileprovision",
+            "--android-manifest",
+            "app/src/main/AndroidManifest.xml",
+            "--domain",
+            "shop.example.test",
+            "--test-url",
+            "https://shop.example.test/products/42",
+            "--test-url",
+            "https://shop.example.test/account/logout",
+            "--format",
+            "sarif",
+        ])
+        .expect("parse validate-deeplinks");
+        assert!(matches!(
+            dl.command,
+            Some(Command::ValidateDeeplinks(ref a))
+                if a.aasa.is_some()
+                    && a.assetlinks.is_some()
+                    && a.test_urls.len() == 2
+                    && a.format == "sarif"
         ));
     }
 }
