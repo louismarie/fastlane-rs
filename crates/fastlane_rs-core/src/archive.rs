@@ -1,6 +1,11 @@
+use crate::axml::{
+    encode_axml_manifest, parse_axml_manifest, AxmlManifestSpec, AxmlStringPoolEncoding,
+    RES_XML_TYPE,
+};
 use crate::bplist::{parse_plist_bytes, PlistFormat};
 use crate::crypto::{hex_encode, sha256};
 use crate::error::FastlaneError;
+use crate::ios_preflight::{inspect_zip_app_extensions, AppExtensionInspection};
 use crate::match_vault::{parse_mobileprovision, PlistValue, ProvisioningProfileType};
 use crate::privacy_manifest::{inspect_zip_privacy_manifests, EmbeddedPrivacyManifest};
 use crate::zip::{SafeZipArchive, ZipLimits};
@@ -26,12 +31,6 @@ pub const MACHO_CPU_TYPE_X86: u32 = 7;
 pub const MACHO_CPU_TYPE_X86_64: u32 = 0x0100_0007;
 pub const MACHO_CPU_TYPE_ARM: u32 = 12;
 pub const MACHO_CPU_TYPE_ARM64: u32 = 0x0100_000c;
-
-// Android Binary XML (AXML) chunk types
-const RES_STRING_POOL_TYPE: u16 = 0x0001;
-const RES_XML_TYPE: u16 = 0x0003;
-const RES_XML_START_ELEMENT_TYPE: u16 = 0x0102;
-const AXML_UTF8_FLAG: u32 = 1 << 8;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(tag = "archive_type", rename_all = "snake_case")]
@@ -70,6 +69,8 @@ pub struct IpaInspection {
     pub provisioning_profile: Option<IpaProvisioningSummary>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub privacy_manifests: Vec<EmbeddedPrivacyManifest>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub app_extensions: Vec<AppExtensionInspection>,
     pub entry_count: usize,
     pub total_uncompressed_bytes: usize,
     pub sha256: String,
@@ -113,6 +114,14 @@ pub struct AndroidArchiveInspection {
     pub version_name: Option<String>,
     pub min_sdk_version: Option<i64>,
     pub target_sdk_version: Option<i64>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub permissions: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub debuggable: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allow_backup: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub uses_cleartext_traffic: Option<bool>,
     pub bundle_config: Option<BundleConfigSummary>,
     pub signing: AndroidSigningInfo,
     pub native_abis: Vec<String>,
@@ -314,6 +323,7 @@ fn inspect_ipa_from_zip(
     let privacy_manifests = inspect_zip_privacy_manifests(zip, false)
         .map(|r| r.manifests)
         .unwrap_or_default();
+    let app_extensions = inspect_zip_app_extensions(zip, &app_prefix).unwrap_or_default();
 
     Ok(IpaInspection {
         app_bundle_name,
@@ -330,6 +340,7 @@ fn inspect_ipa_from_zip(
         architectures,
         provisioning_profile,
         privacy_manifests,
+        app_extensions,
         entry_count: zip.entries().len(),
         total_uncompressed_bytes: zip.total_declared_uncompressed(),
         sha256: hex_encode(&sha256(raw_bytes)),
@@ -481,6 +492,10 @@ pub struct ParsedAndroidManifest {
     pub version_name: Option<String>,
     pub min_sdk_version: Option<i64>,
     pub target_sdk_version: Option<i64>,
+    pub permissions: Vec<String>,
+    pub debuggable: Option<bool>,
+    pub allow_backup: Option<bool>,
+    pub uses_cleartext_traffic: Option<bool>,
 }
 
 fn inspect_android_from_zip(
@@ -587,6 +602,10 @@ fn inspect_android_from_zip(
         version_name: manifest.version_name,
         min_sdk_version: manifest.min_sdk_version,
         target_sdk_version: manifest.target_sdk_version,
+        permissions: manifest.permissions,
+        debuggable: manifest.debuggable,
+        allow_backup: manifest.allow_backup,
+        uses_cleartext_traffic: manifest.uses_cleartext_traffic,
         bundle_config,
         signing,
         native_abis: native_abis.into_iter().collect(),
@@ -845,169 +864,18 @@ pub fn parse_bundle_config_pb(bytes: &[u8]) -> Result<BundleConfigSummary, Fastl
 
 /// Parse an Android Binary XML (`AXML`, `0x0003`) `AndroidManifest.xml` from an `.apk`.
 pub fn parse_android_axml_manifest(bytes: &[u8]) -> Result<ParsedAndroidManifest, FastlaneError> {
-    if bytes.len() < 8 {
-        return Err(FastlaneError::ArchiveError {
-            message: "AXML manifest too short".to_string(),
-        });
-    }
-    let root_type = read_le_u16(bytes, 0)?;
-    let root_header_size = read_le_u16(bytes, 2)? as usize;
-    let total_size = read_le_u32(bytes, 4)? as usize;
-    if root_type != RES_XML_TYPE || root_header_size < 8 || total_size > bytes.len() {
-        return Err(FastlaneError::ArchiveError {
-            message: "invalid AXML manifest header".to_string(),
-        });
-    }
-
-    let mut strings: Vec<String> = Vec::new();
-    let mut out = ParsedAndroidManifest::default();
-    let mut pos = root_header_size;
-
-    while pos + 8 <= total_size {
-        let chunk_type = read_le_u16(bytes, pos)?;
-        let header_size = read_le_u16(bytes, pos + 2)? as usize;
-        let chunk_size = read_le_u32(bytes, pos + 4)? as usize;
-        if chunk_size < 8 || header_size < 8 || pos.saturating_add(chunk_size) > total_size {
-            return Err(FastlaneError::ArchiveError {
-                message: format!("corrupt AXML chunk at offset {pos}"),
-            });
-        }
-
-        if chunk_type == RES_STRING_POOL_TYPE {
-            strings =
-                parse_axml_string_pool(bytes.get(pos..pos + chunk_size).ok_or_else(|| {
-                    FastlaneError::ArchiveError {
-                        message: "AXML string pool out of bounds".to_string(),
-                    }
-                })?)?;
-        } else if chunk_type == RES_XML_START_ELEMENT_TYPE && chunk_size >= 36 {
-            let body = pos + header_size;
-            if body + 20 <= pos + chunk_size {
-                let name_idx = read_le_u32(bytes, body + 4)? as usize;
-                let attr_start = read_le_u16(bytes, body + 8)? as usize;
-                let attr_size = read_le_u16(bytes, body + 10)? as usize;
-                let attr_count = read_le_u16(bytes, body + 12)? as usize;
-                let elem_name = strings.get(name_idx).map(String::as_str).unwrap_or("");
-
-                if (elem_name == "manifest" || elem_name == "uses-sdk") && attr_size >= 20 {
-                    let attrs_base = body.saturating_add(attr_start);
-                    for i in 0..attr_count {
-                        let a_off = attrs_base.saturating_add(i.saturating_mul(attr_size));
-                        if a_off.saturating_add(20) > pos + chunk_size {
-                            break;
-                        }
-                        let attr_name_idx = read_le_u32(bytes, a_off + 4)? as usize;
-                        let raw_val_idx = read_le_u32(bytes, a_off + 8)?;
-                        let typed_data_type = *bytes.get(a_off + 15).unwrap_or(&0);
-                        let typed_data = read_le_u32(bytes, a_off + 16)?;
-
-                        let attr_name =
-                            strings.get(attr_name_idx).map(String::as_str).unwrap_or("");
-                        let str_val = if raw_val_idx != u32::MAX {
-                            strings.get(raw_val_idx as usize).cloned()
-                        } else if typed_data_type == 0x03 {
-                            strings.get(typed_data as usize).cloned()
-                        } else {
-                            None
-                        };
-                        let int_val = if typed_data_type == 0x10 || typed_data_type == 0x11 {
-                            Some(typed_data as i32 as i64)
-                        } else {
-                            str_val.as_deref().and_then(|s| s.parse::<i64>().ok())
-                        };
-                        apply_manifest_attribute(
-                            elem_name,
-                            attr_name,
-                            str_val.as_deref(),
-                            int_val,
-                            &mut out,
-                        );
-                    }
-                }
-            }
-        }
-
-        pos = pos.saturating_add(chunk_size);
-    }
-
-    Ok(out)
-}
-
-fn parse_axml_string_pool(chunk: &[u8]) -> Result<Vec<String>, FastlaneError> {
-    if chunk.len() < 28 {
-        return Err(FastlaneError::ArchiveError {
-            message: "AXML string pool header too short".to_string(),
-        });
-    }
-    let string_count = read_le_u32(chunk, 8)? as usize;
-    let flags = read_le_u32(chunk, 16)?;
-    let strings_start = read_le_u32(chunk, 20)? as usize;
-    let is_utf8 = (flags & AXML_UTF8_FLAG) != 0;
-
-    if string_count > 65_536 || strings_start > chunk.len() {
-        return Err(FastlaneError::ArchiveError {
-            message: "AXML string pool metadata out of bounds".to_string(),
-        });
-    }
-
-    let mut out = Vec::with_capacity(string_count);
-    for i in 0..string_count {
-        let off_pos = 28usize.checked_add(i.saturating_mul(4)).ok_or_else(|| {
-            FastlaneError::ArchiveError {
-                message: "AXML string offset table overflow".to_string(),
-            }
-        })?;
-        let rel_off = read_le_u32(chunk, off_pos)? as usize;
-        let str_pos =
-            strings_start
-                .checked_add(rel_off)
-                .ok_or_else(|| FastlaneError::ArchiveError {
-                    message: "AXML string data offset overflow".to_string(),
-                })?;
-
-        if is_utf8 {
-            let mut p = str_pos;
-            let _char_len = read_axml_utf8_len(chunk, &mut p)?;
-            let byte_len = read_axml_utf8_len(chunk, &mut p)?;
-            let raw = chunk.get(p..p.saturating_add(byte_len)).ok_or_else(|| {
-                FastlaneError::ArchiveError {
-                    message: "AXML UTF-8 string out of bounds".to_string(),
-                }
-            })?;
-            out.push(String::from_utf8_lossy(raw).to_string());
-        } else {
-            let char_len = read_le_u16(chunk, str_pos)? as usize;
-            let start = str_pos + 2;
-            let byte_len = char_len.saturating_mul(2);
-            let raw = chunk
-                .get(start..start.saturating_add(byte_len))
-                .ok_or_else(|| FastlaneError::ArchiveError {
-                    message: "AXML UTF-16 string out of bounds".to_string(),
-                })?;
-            let mut units = Vec::with_capacity(char_len);
-            for &[lo, hi] in raw.as_chunks::<2>().0 {
-                units.push(u16::from_le_bytes([lo, hi]));
-            }
-            out.push(String::from_utf16_lossy(&units));
-        }
-    }
-    Ok(out)
-}
-
-fn read_axml_utf8_len(chunk: &[u8], pos: &mut usize) -> Result<usize, FastlaneError> {
-    let b0 = *chunk.get(*pos).ok_or_else(|| FastlaneError::ArchiveError {
-        message: "AXML UTF-8 length EOF".to_string(),
-    })? as usize;
-    *pos += 1;
-    if (b0 & 0x80) != 0 {
-        let b1 = *chunk.get(*pos).ok_or_else(|| FastlaneError::ArchiveError {
-            message: "AXML UTF-8 2-byte length EOF".to_string(),
-        })? as usize;
-        *pos += 1;
-        Ok(((b0 & 0x7f) << 8) | b1)
-    } else {
-        Ok(b0)
-    }
+    let info = parse_axml_manifest(bytes)?;
+    Ok(ParsedAndroidManifest {
+        package_name: info.package_name,
+        version_code: info.version_code,
+        version_name: info.version_name,
+        min_sdk_version: info.min_sdk_version,
+        target_sdk_version: info.target_sdk_version,
+        permissions: info.permissions,
+        debuggable: info.debuggable,
+        allow_backup: info.allow_backup,
+        uses_cleartext_traffic: info.uses_cleartext_traffic,
+    })
 }
 
 fn parse_android_plain_xml_manifest(xml: &str) -> Result<ParsedAndroidManifest, FastlaneError> {
@@ -1165,132 +1033,20 @@ pub fn encode_bundle_config_pb(version: &str, uncompressed_globs: &[&str]) -> Ve
 
 /// Encode an Android Binary XML (`AXML`, `0x0003`) `AndroidManifest.xml` (for `.apk` fixtures & tests).
 pub fn encode_android_axml_manifest(manifest: &ParsedAndroidManifest) -> Vec<u8> {
-    let mut pool: Vec<String> = Vec::new();
-    let mut intern = |s: &str| -> u32 {
-        if let Some(pos) = pool.iter().position(|x| x == s) {
-            return pos as u32;
-        }
-        let idx = pool.len() as u32;
-        pool.push(s.to_string());
-        idx
+    let spec = AxmlManifestSpec {
+        package_name: manifest.package_name.clone(),
+        version_code: manifest.version_code,
+        version_name: manifest.version_name.clone(),
+        min_sdk_version: manifest.min_sdk_version,
+        target_sdk_version: manifest.target_sdk_version,
+        compile_sdk_version: None,
+        permissions: manifest.permissions.clone(),
+        debuggable: manifest.debuggable,
+        allow_backup: manifest.allow_backup,
+        uses_cleartext_traffic: manifest.uses_cleartext_traffic,
+        application_name: None,
     };
-
-    let idx_manifest = intern("manifest");
-    let idx_uses_sdk = intern("uses-sdk");
-    let idx_package = intern("package");
-    let idx_version_code = intern("versionCode");
-    let idx_version_name = intern("versionName");
-    let idx_min_sdk = intern("minSdkVersion");
-    let idx_target_sdk = intern("targetSdkVersion");
-
-    let mut manifest_attrs: Vec<(u32, u32, u8, u32)> = Vec::new();
-    if let Some(ref pkg) = manifest.package_name {
-        let val_idx = intern(pkg);
-        manifest_attrs.push((idx_package, val_idx, 0x03, val_idx));
-    }
-    if let Some(vc) = manifest.version_code {
-        manifest_attrs.push((idx_version_code, u32::MAX, 0x10, vc as u32));
-    }
-    if let Some(ref vn) = manifest.version_name {
-        let val_idx = intern(vn);
-        manifest_attrs.push((idx_version_name, val_idx, 0x03, val_idx));
-    }
-
-    let mut sdk_attrs: Vec<(u32, u32, u8, u32)> = Vec::new();
-    if let Some(min_sdk) = manifest.min_sdk_version {
-        sdk_attrs.push((idx_min_sdk, u32::MAX, 0x10, min_sdk as u32));
-    }
-    if let Some(target_sdk) = manifest.target_sdk_version {
-        sdk_attrs.push((idx_target_sdk, u32::MAX, 0x10, target_sdk as u32));
-    }
-
-    // Build UTF-8 string pool chunk
-    let mut str_data = Vec::new();
-    let mut offsets = Vec::with_capacity(pool.len());
-    for s in &pool {
-        offsets.push(str_data.len() as u32);
-        let char_count = s.chars().count();
-        let byte_len = s.len();
-        write_axml_utf8_len(char_count, &mut str_data);
-        write_axml_utf8_len(byte_len, &mut str_data);
-        str_data.extend_from_slice(s.as_bytes());
-        str_data.push(0); // NUL terminator
-    }
-    while !str_data.len().is_multiple_of(4) {
-        str_data.push(0);
-    }
-
-    let strings_start = 28 + offsets.len() * 4;
-    let pool_chunk_size = strings_start + str_data.len();
-    let mut pool_chunk = Vec::with_capacity(pool_chunk_size);
-    pool_chunk.extend_from_slice(&RES_STRING_POOL_TYPE.to_le_bytes());
-    pool_chunk.extend_from_slice(&28u16.to_le_bytes());
-    pool_chunk.extend_from_slice(&(pool_chunk_size as u32).to_le_bytes());
-    pool_chunk.extend_from_slice(&(pool.len() as u32).to_le_bytes());
-    pool_chunk.extend_from_slice(&0u32.to_le_bytes()); // style_count
-    pool_chunk.extend_from_slice(&AXML_UTF8_FLAG.to_le_bytes());
-    pool_chunk.extend_from_slice(&(strings_start as u32).to_le_bytes());
-    pool_chunk.extend_from_slice(&0u32.to_le_bytes()); // styles_start
-    for off in offsets {
-        pool_chunk.extend_from_slice(&off.to_le_bytes());
-    }
-    pool_chunk.extend_from_slice(&str_data);
-
-    let elem_manifest = encode_axml_start_element(idx_manifest, &manifest_attrs);
-    let elem_uses_sdk = if !sdk_attrs.is_empty() {
-        encode_axml_start_element(idx_uses_sdk, &sdk_attrs)
-    } else {
-        Vec::new()
-    };
-
-    let total_size = 8 + pool_chunk.len() + elem_manifest.len() + elem_uses_sdk.len();
-    let mut out = Vec::with_capacity(total_size);
-    out.extend_from_slice(&RES_XML_TYPE.to_le_bytes());
-    out.extend_from_slice(&8u16.to_le_bytes());
-    out.extend_from_slice(&(total_size as u32).to_le_bytes());
-    out.extend_from_slice(&pool_chunk);
-    out.extend_from_slice(&elem_manifest);
-    out.extend_from_slice(&elem_uses_sdk);
-    out
-}
-
-fn encode_axml_start_element(name_idx: u32, attrs: &[(u32, u32, u8, u32)]) -> Vec<u8> {
-    let chunk_size = 16 + 20 + attrs.len() * 20;
-    let mut out = Vec::with_capacity(chunk_size);
-    // ResXMLTree_node header (16 bytes)
-    out.extend_from_slice(&RES_XML_START_ELEMENT_TYPE.to_le_bytes());
-    out.extend_from_slice(&16u16.to_le_bytes());
-    out.extend_from_slice(&(chunk_size as u32).to_le_bytes());
-    out.extend_from_slice(&1u32.to_le_bytes()); // line number
-    out.extend_from_slice(&u32::MAX.to_le_bytes()); // comment
-                                                    // ResXMLTree_attrExt (20 bytes)
-    out.extend_from_slice(&u32::MAX.to_le_bytes()); // ns
-    out.extend_from_slice(&name_idx.to_le_bytes());
-    out.extend_from_slice(&20u16.to_le_bytes()); // attr_start
-    out.extend_from_slice(&20u16.to_le_bytes()); // attr_size
-    out.extend_from_slice(&(attrs.len() as u16).to_le_bytes());
-    out.extend_from_slice(&0u16.to_le_bytes()); // id_index
-    out.extend_from_slice(&0u16.to_le_bytes()); // class_index
-    out.extend_from_slice(&0u16.to_le_bytes()); // style_index
-    for &(attr_name, raw_val, data_type, data) in attrs {
-        out.extend_from_slice(&u32::MAX.to_le_bytes()); // ns
-        out.extend_from_slice(&attr_name.to_le_bytes());
-        out.extend_from_slice(&raw_val.to_le_bytes());
-        out.extend_from_slice(&8u16.to_le_bytes()); // Res_value size
-        out.push(0); // res0
-        out.push(data_type);
-        out.extend_from_slice(&data.to_le_bytes());
-    }
-    out
-}
-
-fn write_axml_utf8_len(len: usize, out: &mut Vec<u8>) {
-    if len <= 0x7f {
-        out.push(len as u8);
-    } else {
-        out.push(((len >> 8) as u8) | 0x80);
-        out.push((len & 0xff) as u8);
-    }
+    encode_axml_manifest(&spec, AxmlStringPoolEncoding::Utf8)
 }
 
 // ---------------------------------------------------------------------------

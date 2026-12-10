@@ -1,0 +1,29 @@
+{
+  "kind": "android_axml_inspect",
+  "corrupt_cases": [
+    {
+      "mode": "truncated_header",
+      "expected_error_contains": "too short"
+    },
+    {
+      "mode": "bad_chunk_size",
+      "expected_error_contains": "corrupt AXML chunk"
+    },
+    {
+      "mode": "excessive_depth",
+      "expected_error_contains": "depth exceeded"
+    },
+    {
+      "mode": "mismatched_end_tag",
+      "expected_error_contains": "mismatched AXML END_ELEMENT"
+    },
+    {
+      "mode": "unclosed_element",
+      "expected_error_contains": "unclosed elements"
+    },
+    {
+      "mode": "out_of_bounds_string_offset",
+      "expected_error_contains": "out of bounds"
+    }
+  ]
+}

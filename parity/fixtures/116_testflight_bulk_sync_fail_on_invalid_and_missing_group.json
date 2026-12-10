@@ -1,0 +1,8 @@
+{
+  "kind": "testflight_testers_sync_http",
+  "bundle_id": "com.example.rocket",
+  "fail_on_invalid_rows": true,
+  "csv": "first_name,last_name,email\nAlice,Smith,alice@example.com\nBroken,Row,not_an_email\n",
+  "expected_error_contains": "invalid row(s)",
+  "expected_max_http_requests": 0
+}

@@ -614,6 +614,126 @@
       "category": "doctor-preflight",
       "description": "Verify fastlane-rs doctor catches AppIcon alpha channel (ITMS-90717) and .entitlements mismatch (ITMS-90046) alongside signing checks",
       "fixture": "fixtures/102_doctor_preflight_appicon_and_entitlements_integration.json"
+    },
+    {
+      "id": "103_axml_utf8_release_ready_apk",
+      "category": "android-axml",
+      "description": "Parse compiled UTF-8 binary AXML AndroidManifest.xml inside .apk (RES_XML_RESOURCE_MAP_TYPE, permissions, SDKs, debuggable=false)",
+      "fixture": "fixtures/103_axml_utf8_release_ready_apk.json"
+    },
+    {
+      "id": "104_axml_utf16le_string_pool_unicode_manifest",
+      "category": "android-axml",
+      "description": "Parse compiled UTF-16LE string pool binary AXML AndroidManifest.xml with Unicode versionName, permissions & SDKs",
+      "fixture": "fixtures/104_axml_utf16le_string_pool_unicode_manifest.json"
+    },
+    {
+      "id": "105_axml_rejects_debuggable_true_release_blocker",
+      "category": "android-axml",
+      "description": "Reject compiled binary AXML .apk with android:debuggable=\"true\" as a Play Store release blocker",
+      "fixture": "fixtures/105_axml_rejects_debuggable_true_release_blocker.json"
+    },
+    {
+      "id": "106_axml_low_target_sdk_and_cleartext_warnings",
+      "category": "android-axml",
+      "description": "Flag compiled binary AXML targetSdkVersion below Play policy and android:usesCleartextTraffic=\"true\" warnings",
+      "fixture": "fixtures/106_axml_low_target_sdk_and_cleartext_warnings.json"
+    },
+    {
+      "id": "107_axml_malformed_and_deep_chunks_rejected",
+      "category": "android-axml",
+      "description": "Reject malformed/adversarial binary AXML chunks (truncated header, bad chunk size, depth > 64, mismatched/unclosed tags, OOB string offset)",
+      "fixture": "fixtures/107_axml_malformed_and_deep_chunks_rejected.json"
+    },
+    {
+      "id": "108_ipa_appex_valid_widget_and_notification_extension",
+      "category": "ios-preflight",
+      "description": "Validate .ipa with bplist00 parent & PlugIns/*.appex extensions (Widget + NotificationService), NS*UsageDescription & ITSAppUsesNonExemptEncryption=false",
+      "fixture": "fixtures/108_ipa_appex_valid_widget_and_notification_extension.json"
+    },
+    {
+      "id": "109_ipa_appex_itms_90473_and_90362_version_mismatch",
+      "category": "ios-preflight",
+      "description": "Catch ITMS-90473 (CFBundleShortVersionString) and ITMS-90362 (CFBundleVersion) mismatch between parent .app and PlugIns/*.appex",
+      "fixture": "fixtures/109_ipa_appex_itms_90473_and_90362_version_mismatch.json"
+    },
+    {
+      "id": "110_ipa_appex_itms_90347_bundle_id_prefix_mismatch",
+      "category": "ios-preflight",
+      "description": "Catch ITMS-90347 when PlugIns/*.appex CFBundleIdentifier is not prefixed with parent <bundle_id>.",
+      "fixture": "fixtures/110_ipa_appex_itms_90347_bundle_id_prefix_mismatch.json"
+    },
+    {
+      "id": "111_ipa_itms_90683_missing_usage_descriptions",
+      "category": "ios-preflight",
+      "description": "Catch ITMS-90683 missing/empty NS*UsageDescription keys triggered by Camera/Photos/Location/Bluetooth frameworks, background modes & HealthKit entitlement",
+      "fixture": "fixtures/111_ipa_itms_90683_missing_usage_descriptions.json"
+    },
+    {
+      "id": "112_ipa_export_compliance_its_app_uses_non_exempt_encryption",
+      "category": "ios-preflight",
+      "description": "Verify ITSAppUsesNonExemptEncryption & ITSEncryptionExportComplianceCode compliance matrix (missing, strict, non-exempt, invalid type)",
+      "fixture": "fixtures/112_ipa_export_compliance_its_app_uses_non_exempt_encryption.json"
+    },
+    {
+      "id": "113_testflight_csv_rfc4180_quoting_dedup_and_groups",
+      "category": "testflight-testers",
+      "description": "Parse RFC 4180 TestFlight beta tester CSV (BOM, CRLF, quoted commas & escaped quotes), validate emails & deduplicate with group merging",
+      "fixture": "fixtures/113_testflight_csv_rfc4180_quoting_dedup_and_groups.json"
+    },
+    {
+      "id": "114_testflight_csv_malformed_unterminated_quote_rejected",
+      "category": "testflight-testers",
+      "description": "Reject malformed TestFlight tester CSV inputs (unterminated RFC 4180 quote, stray quote in unquoted field)",
+      "fixture": "fixtures/114_testflight_csv_malformed_unterminated_quote_rejected.json"
+    },
+    {
+      "id": "115_testflight_bulk_sync_live_http_409_and_429_recovery",
+      "category": "stateful-http-upload",
+      "description": "Live stateful HTTP TestFlight bulk CSV tester sync via POST /v1/betaTesters with paginated betaGroups, 409 Conflict group attach & 429/503 retries",
+      "fixture": "fixtures/115_testflight_bulk_sync_live_http_409_and_429_recovery.json"
+    },
+    {
+      "id": "116_testflight_bulk_sync_fail_on_invalid_and_missing_group",
+      "category": "stateful-http-upload",
+      "description": "Abort TestFlight bulk CSV tester sync before any HTTP requests when fail_on_invalid_rows is enabled",
+      "fixture": "fixtures/116_testflight_bulk_sync_fail_on_invalid_and_missing_group.json"
+    },
+    {
+      "id": "117_fastfile_call_graph_multi_platform_dot_and_json",
+      "category": "call-graph",
+      "description": "Generate deterministic Fastfile lane call-graph (DOT & JSON) across iOS/Android with hooks, conditional edges & canonical action inventory",
+      "fixture": "fixtures/117_fastfile_call_graph_multi_platform_dot_and_json.json"
+    },
+    {
+      "id": "118_fastfile_call_graph_cycle_detection",
+      "category": "call-graph",
+      "description": "Detect self-recursive and multi-lane cycles in Fastfile call-graph with highlighted cycle edges in DOT",
+      "fixture": "fixtures/118_fastfile_call_graph_cycle_detection.json"
+    },
+    {
+      "id": "119_fastfile_call_graph_unreachable_dead_private_lanes",
+      "category": "call-graph",
+      "description": "Identify unreachable dead private_lanes in Fastfile call-graph while preserving hook-invoked private lanes as reachable",
+      "fixture": "fixtures/119_fastfile_call_graph_unreachable_dead_private_lanes.json"
+    },
+    {
+      "id": "120_fastfile_call_graph_with_imported_fastfile",
+      "category": "call-graph",
+      "description": "Analyze cross-file Fastfile lane call-graph across import()ed shared helper files",
+      "fixture": "fixtures/120_fastfile_call_graph_with_imported_fastfile.json"
+    },
+    {
+      "id": "121_doctor_apk_axml_debuggable_release_blocker",
+      "category": "doctor-preflight",
+      "description": "Verify fastlane-rs doctor catches android:debuggable=\"true\" inside compiled binary AXML .apk archives",
+      "fixture": "fixtures/121_doctor_apk_axml_debuggable_release_blocker.json"
+    },
+    {
+      "id": "122_doctor_ipa_appex_itms_preflight_integration",
+      "category": "doctor-preflight",
+      "description": "Verify fastlane-rs doctor catches PlugIns/*.appex ITMS-90347/ITMS-90473 & missing NS*UsageDescription ITMS-90683 on .ipa archives",
+      "fixture": "fixtures/122_doctor_ipa_appex_itms_preflight_integration.json"
     }
   ]
 }

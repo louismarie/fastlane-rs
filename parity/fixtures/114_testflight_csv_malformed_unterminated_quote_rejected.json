@@ -1,0 +1,17 @@
+{
+  "kind": "testflight_testers_csv",
+  "malformed_cases": [
+    {
+      "csv": "first_name,last_name,email\nAlice,\"Unterminated,alice@example.com\n",
+      "expected_error_contains": "unterminated RFC 4180"
+    },
+    {
+      "csv": "first_name,last_name,email\nAlice,Bad\"Quote,alice@example.com\n",
+      "expected_error_contains": "unexpected quote"
+    },
+    {
+      "csv": "first_name,last_name,email\n\"Alice\"X,Smith,alice@example.com\n",
+      "expected_error_contains": "unexpected character"
+    }
+  ]
+}

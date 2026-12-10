@@ -1,0 +1,32 @@
+{
+  "kind": "android_axml_inspect",
+  "encoding": "utf16le",
+  "wrap_in_apk": false,
+  "min_target_sdk": 34,
+  "manifest": {
+    "package_name": "com.example.legacy",
+    "version_code": 77,
+    "version_name": "0.7.7",
+    "min_sdk_version": 21,
+    "target_sdk_version": 31,
+    "permissions": [
+      "android.permission.ACCESS_FINE_LOCATION",
+      "android.permission.BLUETOOTH_CONNECT"
+    ],
+    "debuggable": false,
+    "uses_cleartext_traffic": true
+  },
+  "expected_encoding": "utf16_le",
+  "expected_package": "com.example.legacy",
+  "expected_min_sdk": 21,
+  "expected_target_sdk": 31,
+  "expected_permissions": [
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.BLUETOOTH_CONNECT"
+  ],
+  "expected_release_ready": true,
+  "expected_warning_codes": [
+    "android_manifest_target_sdk_below_policy",
+    "android_manifest_cleartext_traffic"
+  ]
+}

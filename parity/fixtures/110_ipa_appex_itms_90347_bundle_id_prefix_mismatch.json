@@ -1,0 +1,25 @@
+{
+  "kind": "ipa_appex_itms_preflight",
+  "ipa": {
+    "app_name": "RocketApp.app",
+    "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.rocket</string><key>CFBundleShortVersionString</key><string>3.2.0</string><key>CFBundleVersion</key><string>410</string><key>ITSAppUsesNonExemptEncryption</key><false/></dict></plist>",
+    "extensions": [
+      {
+        "name": "BadPrefixWidget.appex",
+        "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.rocket2.widget</string><key>CFBundleShortVersionString</key><string>3.2.0</string><key>CFBundleVersion</key><string>410</string></dict></plist>"
+      },
+      {
+        "name": "SameAsParent.appex",
+        "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.rocket</string><key>CFBundleShortVersionString</key><string>3.2.0</string><key>CFBundleVersion</key><string>410</string></dict></plist>"
+      }
+    ]
+  },
+  "expected_valid": false,
+  "expected_extension_count": 2,
+  "expected_itms_codes": [
+    "ITMS-90347"
+  ],
+  "expected_error_codes": [
+    "appex_bundle_id_prefix_mismatch"
+  ]
+}

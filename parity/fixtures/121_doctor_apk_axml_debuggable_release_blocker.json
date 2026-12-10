@@ -1,0 +1,16 @@
+{
+  "kind": "doctor_preflight",
+  "now_unix": 1767225600,
+  "text_files": {
+    "fastlane/Fastfile": "default_platform(:android)\nplatform :android do\n  lane :release do\n    gradle(task: \"assembleRelease\")\n  end\nend\n"
+  },
+  "apk": {
+    "tamper_dex": false,
+    "axml_debuggable": true
+  },
+  "expected_ok": false,
+  "expected_min_errors": 1,
+  "expected_diagnostic_codes": [
+    "android_manifest_debuggable_true"
+  ]
+}

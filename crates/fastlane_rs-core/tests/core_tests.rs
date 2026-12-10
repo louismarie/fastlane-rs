@@ -1,53 +1,59 @@
 use fastlane_rs_core::{
     aggregate_cobertura_reports, aggregate_junit_reports, allowed_reasons_for_api_category,
-    analyze_fastfile_migration, base64_decode, base64_encode, base64url_decode, base64url_encode,
-    build_jar_manifest_and_sf, build_macho_fat, build_macho_thin, build_minimal_jpeg,
-    build_minimal_png, build_slack_block_kit_payload, build_x509_cert_der, bump_gradle, bump_plist,
-    bump_semver, bundle_id_matches_pattern, canonical_action_name, category_for_reason_code,
-    changelog_from_git_repo, compile_gradle_command, compile_gym_command, compile_scan_command,
+    analyze_fastfile_call_graph, analyze_fastfile_migration, base64_decode, base64_encode,
+    base64url_decode, base64url_encode, build_jar_manifest_and_sf, build_macho_fat,
+    build_macho_thin, build_minimal_jpeg, build_minimal_png, build_slack_block_kit_payload,
+    build_x509_cert_der, bump_gradle, bump_plist, bump_semver, bundle_id_matches_pattern,
+    canonical_action_name, category_for_reason_code, changelog_from_git_repo,
+    compile_gradle_command, compile_gym_command, compile_scan_command,
     compute_expected_icon_pixels, decode_jwt, decrypt_match_file_auto, decrypt_openssl_base64,
     decrypt_openssl_raw, detect_ci_provider, encode_android_axml_manifest,
-    encode_android_proto_manifest, encode_bplist, encode_bundle_config_pb,
+    encode_android_proto_manifest, encode_axml_manifest, encode_bplist, encode_bundle_config_pb,
     encrypt_openssl_base64_with_salt, encrypt_openssl_raw, encrypt_openssl_raw_with_salt,
     es256_generate_keypair_pem, es256_public_key_pem_from_private, escape_html,
-    evaluate_coverage_gate, execute_fastfile, format_ci_annotations, format_coverage_markdown,
-    format_doctor_annotations, format_doctor_gitlab_code_quality, format_gitlab_code_quality_json,
-    format_migration_report, generate_export_options_plist, get_plist_string, glob_matches,
-    hex_encode, hmac_sha256, increment_pbxproj_build_number, increment_pbxproj_version_number,
-    inspect_android_archive_bytes, inspect_archive_bytes, inspect_archive_privacy_manifests,
-    inspect_image_header, inspect_ipa_bytes, inspect_pbxproj,
-    inspect_xcframework_dir_privacy_manifests, is_ci_env, list_lanes, load_android_metadata,
-    load_fastlane_config_bundle, load_fastlane_dotenv, load_ios_metadata, merge_coverage_reports,
-    parse_android_axml_manifest, parse_android_proto_manifest, parse_appfile, parse_bplist,
-    parse_cobertura_coverage, parse_cobertura_xml, parse_coverage_auto, parse_coverage_pct_x100,
-    parse_deliverfile, parse_dotenv, parse_entitlements_bytes, parse_export_options_plist_bytes,
-    parse_fastfile, parse_fastfile_with_imports, parse_gradle_config, parse_gradle_log,
-    parse_gradle_version, parse_gymfile, parse_iso8601_utc_to_unix, parse_jacoco_xml,
-    parse_jar_manifest, parse_junit_xml, parse_lcov, parse_matchfile, parse_mobileprovision,
-    parse_openstep_plist, parse_pluginfile, parse_scanfile, parse_snapfile, parse_supplyfile,
-    parse_x509_auto, parse_x509_der, parse_x509_pem, parse_xcodebuild_log, parse_xml_plist_value,
-    plan_lane, preflight_android_dir, preflight_ios_dir, render_deliver_html_preview,
-    rs256_generate_keypair_pem, rs256_public_key_pem_from_private, run_doctor, sanitize_href,
-    scaffold_fastlane_project, send_slack_notification, sha1, sha256, start_stateful_asc_mock,
+    evaluate_coverage_gate, execute_fastfile, format_call_graph_dot, format_ci_annotations,
+    format_coverage_markdown, format_doctor_annotations, format_doctor_gitlab_code_quality,
+    format_gitlab_code_quality_json, format_migration_report, generate_export_options_plist,
+    get_plist_string, glob_matches, hex_encode, hmac_sha256, increment_pbxproj_build_number,
+    increment_pbxproj_version_number, inspect_android_archive_bytes, inspect_apk_axml_bytes,
+    inspect_archive_bytes, inspect_archive_privacy_manifests, inspect_image_header,
+    inspect_ipa_bytes, inspect_pbxproj, inspect_xcframework_dir_privacy_manifests, is_ci_env,
+    is_valid_email, list_lanes, load_android_metadata, load_fastlane_config_bundle,
+    load_fastlane_dotenv, load_ios_metadata, merge_coverage_reports, parse_android_axml_manifest,
+    parse_android_proto_manifest, parse_appfile, parse_axml_document, parse_axml_manifest,
+    parse_bplist, parse_cobertura_coverage, parse_cobertura_xml, parse_coverage_auto,
+    parse_coverage_pct_x100, parse_deliverfile, parse_dotenv, parse_entitlements_bytes,
+    parse_export_options_plist_bytes, parse_fastfile, parse_fastfile_with_imports,
+    parse_gradle_config, parse_gradle_log, parse_gradle_version, parse_gymfile,
+    parse_iso8601_utc_to_unix, parse_jacoco_xml, parse_jar_manifest, parse_junit_xml, parse_lcov,
+    parse_matchfile, parse_mobileprovision, parse_openstep_plist, parse_pluginfile, parse_scanfile,
+    parse_snapfile, parse_supplyfile, parse_testers_csv, parse_x509_auto, parse_x509_der,
+    parse_x509_pem, parse_xcodebuild_log, parse_xml_plist_value, plan_lane, preflight_android_dir,
+    preflight_ios_dir, render_deliver_html_preview, rs256_generate_keypair_pem,
+    rs256_public_key_pem_from_private, run_doctor, sanitize_href, scaffold_fastlane_project,
+    send_slack_notification, sha1, sha256, start_stateful_asc_mock,
     start_stateful_asc_mock_with_config, start_stateful_gplay_mock,
-    start_stateful_gplay_mock_with_config, update_gradle_config, update_pbxproj_app_identifier,
-    update_pbxproj_code_signing, validate_android_metadata, validate_appiconset_dir,
-    validate_appiconset_map, validate_ios_metadata, validate_play_inapp_products,
+    start_stateful_gplay_mock_with_config, sync_testflight_testers_csv, update_gradle_config,
+    update_pbxproj_app_identifier, update_pbxproj_code_signing, validate_android_metadata,
+    validate_appiconset_dir, validate_appiconset_map, validate_axml_manifest_release,
+    validate_ios_metadata, validate_ipa_preflight_bytes, validate_play_inapp_products,
     validate_privacy_manifest_bytes, verify_apk_manifest_bytes, verify_es256_jwt, verify_rs256_jwt,
     verify_signing_identity, wrap_plist_in_cms_envelope, write_scaffold_to_dir, x509_der_to_pem,
     AndroidArchiveKind, AndroidManifestFormat, AnnotationSeverity, AppStoreConnectClient,
-    AppStoreConnectJwtConfig, AscMockConfig, AscMockSeedBuild, BuildNumberUpdate, ChangelogOptions,
-    ChunkedTestFlightUploadParams, CiAnnotation, CiProvider, CodeSigningUpdate, CoverageFormat,
-    CoverageGateOptions, DeobfuscationFileType, DoctorOptions, ExecutionConfig, ExportOptions,
+    AppStoreConnectJwtConfig, AscMockConfig, AscMockSeedBuild, AxmlManifestSpec,
+    AxmlStringPoolEncoding, BuildNumberUpdate, ChangelogOptions, ChunkedTestFlightUploadParams,
+    CiAnnotation, CiProvider, CodeSigningUpdate, CoverageFormat, CoverageGateOptions,
+    DeobfuscationFileType, DoctorOptions, ExecutionConfig, ExportComplianceStatus, ExportOptions,
     FastlaneError, FullTestFlightReleaseParams, GooglePlayClient, GooglePlayServiceAccountJwt,
     GoogleServiceAccountJson, GplayMockConfig, GradleConfigUpdate, ImageFormat, InitPlatform,
-    MergeCommitFiltering, MockRouteResponse, OpenSslKdf, ParsedAndroidManifest, PbxFilter,
-    PlayBinaryReleaseParams, PlayBinaryReleaseWithMappingParams, PlayDeobfuscationUploadParams,
-    PlayInAppProduct, PlayInAppProductListing, PlayMoney, PlayPromoteTrackParams,
-    PlayRolloutControlParams, PlayStagedRolloutUpdateParams, PlayTrackRelease, PlayUploadParams,
-    PlistFormat, PlistValue, ProvisioningProfileType, RecordingMockServer, RetryPolicy,
-    SecretRedactor, SigningVerifyOptions, SlackNotificationParams, StepPhase, StepStatus,
-    TestFlightUploadParams, TestX509Spec, TransientFault, Value, VersionBumpKind,
+    IpaPreflightOptions, MergeCommitFiltering, MockRouteResponse, OpenSslKdf,
+    ParsedAndroidManifest, PbxFilter, PlayBinaryReleaseParams, PlayBinaryReleaseWithMappingParams,
+    PlayDeobfuscationUploadParams, PlayInAppProduct, PlayInAppProductListing, PlayMoney,
+    PlayPromoteTrackParams, PlayRolloutControlParams, PlayStagedRolloutUpdateParams,
+    PlayTrackRelease, PlayUploadParams, PlistFormat, PlistValue, ProvisioningProfileType,
+    RecordingMockServer, RetryPolicy, SecretRedactor, SigningVerifyOptions,
+    SlackNotificationParams, StepPhase, StepStatus, TestFlightBulkSyncParams,
+    TestFlightUploadParams, TestX509Spec, TesterSyncStatus, TransientFault, Value, VersionBumpKind,
     VersionCodeUpdate, VersionUpdate, ZipLimits, ZipWriter, MACHO_CPU_TYPE_ARM64,
     MACHO_CPU_TYPE_X86_64, REDACTED_PLACEHOLDER, REDACTED_SLACK_WEBHOOK,
 };
@@ -1529,6 +1535,7 @@ fn inspect_real_aab_and_apk_and_reject_zip_bomb_and_traversal() {
         version_name: Some("4.2.0".to_string()),
         min_sdk_version: Some(24),
         target_sdk_version: Some(35),
+        ..ParsedAndroidManifest::default()
     };
     let proto_manifest = encode_android_proto_manifest(&manifest);
     let bundle_cfg = encode_bundle_config_pb("1.17.1", &["**.so"]);
@@ -1625,6 +1632,7 @@ fn full_testflight_release_with_pagination_whatsnew_expire_and_429_503_retry() {
                 localizations: seed_locs,
             },
         ],
+        seeded_beta_testers: Vec::new(),
         transient_faults: vec![
             TransientFault {
                 method: "GET".to_string(),
@@ -3166,4 +3174,341 @@ proptest! {
         let rep = validate_play_inapp_products(&[prod]);
         prop_assert_eq!(rep.valid, rep.errors.is_empty());
     }
+
+    #[test]
+    fn fuzz_axml_utf8_and_utf16le_roundtrip_and_corrupt_chunks_never_panic(
+        pkg_suffix in "[a-z][a-z0-9]{1,12}",
+        ver_code in 1i64..1_000_000i64,
+        min_sdk in 21i64..30i64,
+        target_sdk in 30i64..36i64,
+        debuggable in any::<bool>(),
+        use_utf16 in any::<bool>(),
+        raw_fuzz in prop::collection::vec(any::<u8>(), 0..512),
+        trunc_cut in 0usize..256usize,
+    ) {
+        let spec = AxmlManifestSpec {
+            package_name: Some(format!("com.example.{pkg_suffix}")),
+            version_code: Some(ver_code),
+            version_name: Some(format!("1.{min_sdk}.{target_sdk}")),
+            min_sdk_version: Some(min_sdk),
+            target_sdk_version: Some(target_sdk),
+            permissions: vec!["android.permission.INTERNET".to_string()],
+            debuggable: Some(debuggable),
+            ..AxmlManifestSpec::default()
+        };
+        let enc = if use_utf16 {
+            AxmlStringPoolEncoding::Utf16Le
+        } else {
+            AxmlStringPoolEncoding::Utf8
+        };
+        let encoded = encode_axml_manifest(&spec, enc);
+        let parsed = parse_axml_manifest(&encoded).expect("valid encoded AXML must parse");
+        prop_assert_eq!(parsed.string_pool_encoding, enc);
+        prop_assert_eq!(parsed.package_name.as_deref(), spec.package_name.as_deref());
+        prop_assert_eq!(parsed.version_code, Some(ver_code));
+        prop_assert_eq!(parsed.min_sdk_version, Some(min_sdk));
+        prop_assert_eq!(parsed.target_sdk_version, Some(target_sdk));
+        prop_assert_eq!(parsed.debuggable, Some(debuggable));
+        let preflight = validate_axml_manifest_release(&parsed, 34);
+        prop_assert_eq!(preflight.release_ready, !debuggable);
+
+        // Truncated valid AXML must cleanly error without panic
+        if trunc_cut < encoded.len() {
+            let _ = parse_axml_document(&encoded[..trunc_cut]);
+            let _ = parse_axml_manifest(&encoded[..trunc_cut]);
+        }
+
+        // Arbitrary random binary chunk streams must never panic
+        let _ = parse_axml_document(&raw_fuzz);
+        let _ = parse_axml_manifest(&raw_fuzz);
+    }
+
+    #[test]
+    fn fuzz_ipa_appex_preflight_never_panics_and_enforces_prefix_rule(
+        parent_suffix in "[a-z][a-z0-9]{1,8}",
+        ext_suffix in "[a-z][a-z0-9]{1,8}",
+        same_version in any::<bool>(),
+        valid_prefix in any::<bool>(),
+        raw_bytes in prop::collection::vec(any::<u8>(), 0..256),
+    ) {
+        let parent_id = format!("com.example.{parent_suffix}");
+        let ext_id = if valid_prefix {
+            format!("{parent_id}.{ext_suffix}")
+        } else {
+            format!("com.other.{ext_suffix}")
+        };
+        let ext_short_ver = if same_version { "2.0.0" } else { "1.9.9" };
+        let parent_xml = format!(
+            "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>{parent_id}</string><key>CFBundleShortVersionString</key><string>2.0.0</string><key>CFBundleVersion</key><string>20</string><key>ITSAppUsesNonExemptEncryption</key><false/></dict></plist>"
+        );
+        let ext_xml = format!(
+            "<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>{ext_id}</string><key>CFBundleShortVersionString</key><string>{ext_short_ver}</string><key>CFBundleVersion</key><string>20</string></dict></plist>"
+        );
+        let mut zw = ZipWriter::new();
+        zw.add_deflated("Payload/App.app/Info.plist", parent_xml.as_bytes());
+        zw.add_deflated("Payload/App.app/PlugIns/Widget.appex/Info.plist", ext_xml.as_bytes());
+        let ipa = zw.finish();
+
+        let rep = validate_ipa_preflight_bytes(&ipa, ZipLimits::default(), &IpaPreflightOptions::default())
+            .expect("valid synthetic ipa");
+        prop_assert_eq!(rep.valid, same_version && valid_prefix);
+        if !valid_prefix {
+            prop_assert!(rep.errors.iter().any(|e| e.itms_code.as_deref() == Some("ITMS-90347")));
+        }
+        if !same_version {
+            prop_assert!(rep.errors.iter().any(|e| e.itms_code.as_deref() == Some("ITMS-90473")));
+        }
+
+        // Arbitrary bytes must never panic
+        let _ = validate_ipa_preflight_bytes(&raw_bytes, ZipLimits::default(), &IpaPreflightOptions::default());
+    }
+
+    #[test]
+    fn fuzz_testflight_csv_and_email_validation_never_panic(
+        raw_csv in ".*",
+        local in "[a-zA-Z0-9]{1,12}",
+        domain in "[a-z0-9]{1,10}",
+    ) {
+        let _ = parse_testers_csv(&raw_csv, &[]);
+        let _ = is_valid_email(&raw_csv);
+
+        let email = format!("{local}@{domain}.com");
+        prop_assert!(is_valid_email(&email));
+        let csv = format!(
+            "First Name,Last Name,Email,Groups\nA,B,{email},QA\nA,B,{},Beta\n",
+            email.to_ascii_uppercase()
+        );
+        let rep = parse_testers_csv(&csv, &[]).expect("valid csv");
+        prop_assert_eq!(rep.valid_count, 1);
+        prop_assert_eq!(rep.duplicates_merged, 1);
+        prop_assert_eq!(
+            &rep.testers[0].groups,
+            &vec!["Beta".to_string(), "QA".to_string()]
+        );
+    }
+
+    #[test]
+    fn fuzz_fastfile_call_graph_deterministic_and_panic_free(
+        src in ".*",
+        lane_a in "[a-z][a-z0-9_]{1,8}",
+        lane_b in "[a-z][a-z0-9_]{1,8}",
+    ) {
+        if let Ok(ff) = parse_fastfile(&src) {
+            let g1 = analyze_fastfile_call_graph(&ff);
+            let g2 = analyze_fastfile_call_graph(&ff);
+            prop_assert_eq!(&g1, &g2);
+            prop_assert_eq!(format_call_graph_dot(&g1), format_call_graph_dot(&g2));
+        }
+
+        if lane_a != lane_b {
+            let ff_src = format!(
+                "platform :ios do\n  lane :{lane_a} do\n    {lane_b}\n  end\n  private_lane :{lane_b} do\n    gym\n  end\nend\n"
+            );
+            let ff = parse_fastfile(&ff_src).expect("valid generated fastfile");
+            let g = analyze_fastfile_call_graph(&ff);
+            prop_assert_eq!(g.total_lanes, 2);
+            prop_assert!(!g.has_cycles);
+            prop_assert!(g.unreachable_private_lanes.is_empty());
+            prop_assert!(format_call_graph_dot(&g).contains("digraph fastlane_lanes"));
+        }
+    }
+}
+
+#[test]
+fn axml_roundtrip_utf8_and_utf16le_with_debuggable_blocker_and_permissions() {
+    let spec = AxmlManifestSpec {
+        package_name: Some("com.example.axml.unit".to_string()),
+        version_code: Some(9001),
+        version_name: Some("9.0.1-β".to_string()),
+        min_sdk_version: Some(24),
+        target_sdk_version: Some(35),
+        compile_sdk_version: Some(35),
+        permissions: vec![
+            "android.permission.CAMERA".to_string(),
+            "android.permission.INTERNET".to_string(),
+        ],
+        debuggable: Some(true),
+        allow_backup: Some(false),
+        uses_cleartext_traffic: Some(true),
+        application_name: Some("com.example.App".to_string()),
+    };
+
+    for enc in [
+        AxmlStringPoolEncoding::Utf8,
+        AxmlStringPoolEncoding::Utf16Le,
+    ] {
+        let bytes = encode_axml_manifest(&spec, enc);
+        let mut zw = ZipWriter::new();
+        zw.add_deflated("AndroidManifest.xml", &bytes);
+        let apk = zw.finish();
+        let report = inspect_apk_axml_bytes(&apk, ZipLimits::default(), 34).expect("inspect apk");
+        assert_eq!(report.manifest.string_pool_encoding, enc);
+        assert_eq!(
+            report.manifest.package_name.as_deref(),
+            Some("com.example.axml.unit")
+        );
+        assert_eq!(report.manifest.version_code, Some(9001));
+        assert_eq!(report.manifest.version_name.as_deref(), Some("9.0.1-β"));
+        assert_eq!(report.manifest.debuggable, Some(true));
+        assert!(!report.release_ready);
+        assert!(report
+            .errors
+            .iter()
+            .any(|e| e.code == "android_manifest_debuggable_true"));
+        assert!(report
+            .warnings
+            .iter()
+            .any(|w| w.code == "android_manifest_cleartext_traffic"));
+    }
+}
+
+#[test]
+fn ipa_appex_itms_preflight_catches_90473_90362_90347_90683_and_export_compliance() {
+    let parent_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>com.example.parent</string>
+  <key>CFBundleShortVersionString</key><string>4.0.0</string>
+  <key>CFBundleVersion</key><string>400</string>
+</dict></plist>"#;
+    let ext_xml = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>com.wrong.widget</string>
+  <key>CFBundleShortVersionString</key><string>3.9.0</string>
+  <key>CFBundleVersion</key><string>399</string>
+</dict></plist>"#;
+    let mut zw = ZipWriter::new();
+    zw.add_deflated("Payload/Parent.app/Info.plist", parent_xml.as_bytes());
+    zw.add_deflated(
+        "Payload/Parent.app/PlugIns/Widget.appex/Info.plist",
+        ext_xml.as_bytes(),
+    );
+    zw.add_stored(
+        "Payload/Parent.app/Frameworks/CoreBluetooth.framework/Info.plist",
+        b"<plist version=\"1.0\"><dict/></plist>",
+    );
+    let ipa = zw.finish();
+
+    let rep = validate_ipa_preflight_bytes(
+        &ipa,
+        ZipLimits::default(),
+        &IpaPreflightOptions {
+            require_export_compliance: false,
+        },
+    )
+    .expect("validate ipa");
+
+    assert!(!rep.valid);
+    assert_eq!(
+        rep.export_compliance_status,
+        ExportComplianceStatus::Missing
+    );
+    let itms: Vec<&str> = rep
+        .errors
+        .iter()
+        .filter_map(|e| e.itms_code.as_deref())
+        .collect();
+    assert!(itms.contains(&"ITMS-90347"));
+    assert!(itms.contains(&"ITMS-90473"));
+    assert!(itms.contains(&"ITMS-90362"));
+    assert!(itms.contains(&"ITMS-90683"));
+}
+
+#[test]
+fn testflight_csv_rfc4180_and_live_http_409_429_sync() {
+    let (priv_pem, pub_pem) = es256_generate_keypair_pem().expect("gen key");
+    let jwt = AppStoreConnectJwtConfig {
+        key_id: "KIDTEST".to_string(),
+        issuer_id: "11111111-2222-3333-4444-555555555555".to_string(),
+        issued_at: 1_735_689_600,
+        ttl_seconds: 600,
+        scope: Vec::new(),
+    }
+    .sign_es256_pem(&priv_pem)
+    .expect("sign jwt");
+
+    let server = start_stateful_asc_mock_with_config(AscMockConfig {
+        expected_public_key_pem: Some(pub_pem),
+        chunk_size: 1024,
+        page_size: 1,
+        beta_groups: vec![
+            ("g-1".to_string(), "QA".to_string(), false),
+            ("g-2".to_string(), "VIP".to_string(), false),
+        ],
+        seeded_builds: Vec::new(),
+        seeded_beta_testers: vec![("t-old".to_string(), "dup@example.com".to_string())],
+        transient_faults: vec![TransientFault {
+            method: "POST".to_string(),
+            path_contains: "/v1/betaTesters".to_string(),
+            status_code: 429,
+            retry_after: Some("0".to_string()),
+            remaining: 1,
+        }],
+    })
+    .expect("start asc mock");
+
+    let client =
+        AppStoreConnectClient::new(server.base_url(), jwt).with_retry_policy(RetryPolicy {
+            max_retries: 3,
+            base_backoff_ms: 1,
+            max_backoff_ms: 5,
+            ..RetryPolicy::default()
+        });
+    let res = sync_testflight_testers_csv(
+        &client,
+        &TestFlightBulkSyncParams {
+            bundle_id: "com.example.unit".to_string(),
+            csv_source: "First Name,Last Name,Email,Groups\n\"Jane, Dr.\",Doe,jane@example.com,QA\nOld,Tester,DUP@example.com,\"QA;VIP\"\n".to_string(),
+            default_groups: Vec::new(),
+            fail_on_invalid_rows: true,
+        },
+    )
+    .expect("sync testers");
+    let _ = server.finish();
+
+    assert_eq!(res.created_count, 1);
+    assert_eq!(res.already_exists_count, 1);
+    assert_eq!(res.groups_updated_count, 1);
+    assert_eq!(res.failed_count, 0);
+    assert!(res.total_retries >= 1);
+    assert!(res.outcomes.iter().any(|o| o.email == "dup@example.com"
+        && o.status == TesterSyncStatus::AlreadyExistsGroupsUpdated));
+}
+
+#[test]
+fn fastfile_call_graph_cycles_dead_lanes_hooks_and_dot_determinism() {
+    let ff = parse_fastfile(
+        r#"
+default_platform(:ios)
+platform :ios do
+  before_all do
+    boot_env
+  end
+  lane :deploy do
+    build_step
+  end
+  private_lane :boot_env do
+    setup_ci
+  end
+  private_lane :build_step do
+    gym(scheme: "App")
+    pilot
+  end
+  private_lane :orphan_lane do
+    sh("echo dead")
+  end
+end
+"#,
+    )
+    .expect("parse fastfile");
+    let cg = analyze_fastfile_call_graph(&ff);
+    assert_eq!(cg.total_lanes, 4);
+    assert_eq!(cg.public_lanes, 1);
+    assert_eq!(cg.private_lanes, 3);
+    assert!(!cg.has_cycles);
+    assert_eq!(cg.unreachable_private_lanes, vec!["ios:orphan_lane"]);
+    assert_eq!(cg.action_inventory.get("build_app"), Some(&1));
+    assert_eq!(cg.action_inventory.get("upload_to_testflight"), Some(&1));
+    let dot = format_call_graph_dot(&cg);
+    assert!(dot.contains("\"ios:deploy\" -> \"ios:build_step\";"));
+    assert!(dot.contains("#ffebee"));
 }

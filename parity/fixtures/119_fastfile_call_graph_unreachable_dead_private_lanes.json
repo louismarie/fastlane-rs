@@ -1,0 +1,17 @@
+{
+  "kind": "fastfile_call_graph",
+  "fastfile": "platform :ios do\n  before_all do\n    hook_helper\n  end\n\n  lane :ci do\n    active_helper\n  end\n\n  private_lane :hook_helper do\n    setup_ci\n  end\n\n  private_lane :active_helper do\n    scan(scheme: \"App\")\n  end\n\n  private_lane :dead_legacy_upload do\n    dead_legacy_notify\n  end\n\n  private_lane :dead_legacy_notify do\n    slack(message: \"unused\")\n  end\nend\n",
+  "expected_total_lanes": 5,
+  "expected_public_lanes": 1,
+  "expected_private_lanes": 4,
+  "expected_edge_count": 2,
+  "expected_has_cycles": false,
+  "expected_unreachable_private_lanes": [
+    "ios:dead_legacy_notify",
+    "ios:dead_legacy_upload"
+  ],
+  "expected_dot_contains": [
+    "\"ios:dead_legacy_upload\" [label=\"private_lane :dead_legacy_upload\", shape=box, style=\"dashed,filled\", fillcolor=\"#ffebee\", color=\"#c62828\", fontcolor=\"#c62828\"];",
+    "\"ios:dead_legacy_notify\" [label=\"private_lane :dead_legacy_notify\", shape=box, style=\"dashed,filled\", fillcolor=\"#ffebee\", color=\"#c62828\", fontcolor=\"#c62828\"];"
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "kind": "fastfile_call_graph",
+  "fastfile": "default_platform(:ios)\n\nplatform :ios do\n  before_all do\n    prepare_ci\n  end\n\n  private_lane :prepare_ci do\n    setup_ci\n  end\n\n  desc \"Build and upload TestFlight beta\"\n  lane :beta do\n    sync_signing\n    gym(scheme: \"RocketApp\")\n    if is_ci\n      pilot(skip_waiting_for_build_processing: true)\n      notify_team\n    end\n  end\n\n  private_lane :sync_signing do\n    match(type: \"appstore\", readonly: true)\n  end\n\n  private_lane :notify_team do\n    slack(message: \"Beta uploaded\")\n  end\nend\n\nplatform :android do\n  desc \"Play internal track\"\n  lane :internal do\n    gradle(task: \"bundleRelease\")\n    supply(track: \"internal\")\n  end\nend\n",
+  "expected_total_lanes": 5,
+  "expected_public_lanes": 2,
+  "expected_private_lanes": 3,
+  "expected_edge_count": 2,
+  "expected_has_cycles": false,
+  "expected_cycles": [],
+  "expected_unreachable_private_lanes": [],
+  "expected_hook_calls": {
+    "ios:before_all": ["ios:prepare_ci"]
+  },
+  "expected_action_counts": {
+    "build_app": 1,
+    "upload_to_testflight": 1,
+    "sync_code_signing": 1,
+    "upload_to_play_store": 1,
+    "gradle": 1,
+    "slack": 1,
+    "setup_ci": 1
+  },
+  "expected_dot_contains": [
+    "digraph fastlane_lanes {",
+    "subgraph cluster_ios {",
+    "subgraph cluster_android {",
+    "\"ios:beta\" -> \"ios:sync_signing\";",
+    "\"ios:beta\" -> \"ios:notify_team\" [style=dashed, label=\"if\"];"
+  ]
+}

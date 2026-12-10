@@ -2,48 +2,52 @@
 
 use clap::{Parser, Subcommand};
 use fastlane_rs_core::{
-    aggregate_cobertura_reports, aggregate_junit_reports, analyze_fastfile_migration,
-    base64_decode, base64_encode, build_jar_manifest_and_sf, build_macho_fat, build_macho_thin,
-    build_minimal_jpeg, build_minimal_png, build_x509_cert_der, bump_gradle, bump_plist,
-    compile_gradle_command, compile_gym_command, compile_scan_command, decode_jwt,
-    decrypt_match_file_auto, decrypt_openssl_base64, decrypt_openssl_raw, detect_ci_provider,
-    encode_android_axml_manifest, encode_android_proto_manifest, encode_bplist,
-    encode_bundle_config_pb, encrypt_openssl_base64_with_salt, encrypt_openssl_raw_with_salt,
-    es256_public_key_pem_from_private, evaluate_coverage_gate, execute_fastfile,
-    format_changelog_from_commits, format_ci_annotations, format_coverage_annotations,
-    format_coverage_gitlab_code_quality, format_coverage_markdown, format_doctor_annotations,
-    format_doctor_gitlab_code_quality, format_gitlab_code_quality_json, format_migration_report,
-    generate_export_options_plist, hex_decode, hex_encode, increment_pbxproj_build_number,
-    increment_pbxproj_version_number, inspect_android_archive_bytes,
-    inspect_archive_privacy_manifests, inspect_ipa_bytes, inspect_pbxproj, is_ci_env, list_lanes,
-    load_fastlane_dotenv_from_map, merge_coverage_reports, parse_android_metadata_map,
-    parse_appfile, parse_build_log, parse_cobertura_xml, parse_coverage_auto,
-    parse_coverage_with_format, parse_deliverfile, parse_dotenv, parse_export_options_plist_bytes,
-    parse_fastfile, parse_fastfile_with_imports, parse_gradle_config, parse_gradle_version,
-    parse_gymfile, parse_ios_metadata_map, parse_iso8601_utc_to_unix, parse_junit_xml,
-    parse_matchfile, parse_mobileprovision, parse_pluginfile, parse_scanfile, parse_snapfile,
-    parse_supplyfile, parse_x509_der, parse_x509_pem, parse_xml_plist_value,
+    aggregate_cobertura_reports, aggregate_junit_reports, analyze_fastfile_call_graph,
+    analyze_fastfile_migration, base64_decode, base64_encode, build_jar_manifest_and_sf,
+    build_macho_fat, build_macho_thin, build_minimal_jpeg, build_minimal_png, build_x509_cert_der,
+    bump_gradle, bump_plist, compile_gradle_command, compile_gym_command, compile_scan_command,
+    decode_jwt, decrypt_match_file_auto, decrypt_openssl_base64, decrypt_openssl_raw,
+    detect_ci_provider, encode_android_axml_manifest, encode_android_proto_manifest,
+    encode_axml_manifest, encode_bplist, encode_bundle_config_pb, encrypt_openssl_base64_with_salt,
+    encrypt_openssl_raw_with_salt, es256_generate_keypair_pem, es256_public_key_pem_from_private,
+    evaluate_coverage_gate, execute_fastfile, format_call_graph_dot, format_changelog_from_commits,
+    format_ci_annotations, format_coverage_annotations, format_coverage_gitlab_code_quality,
+    format_coverage_markdown, format_doctor_annotations, format_doctor_gitlab_code_quality,
+    format_gitlab_code_quality_json, format_migration_report, generate_export_options_plist,
+    hex_decode, hex_encode, increment_pbxproj_build_number, increment_pbxproj_version_number,
+    inspect_android_archive_bytes, inspect_apk_axml_bytes, inspect_archive_privacy_manifests,
+    inspect_ipa_bytes, inspect_pbxproj, is_ci_env, list_lanes, load_fastlane_dotenv_from_map,
+    merge_coverage_reports, parse_android_metadata_map, parse_appfile, parse_axml_manifest,
+    parse_build_log, parse_cobertura_xml, parse_coverage_auto, parse_coverage_with_format,
+    parse_deliverfile, parse_dotenv, parse_export_options_plist_bytes, parse_fastfile,
+    parse_fastfile_with_imports, parse_gradle_config, parse_gradle_version, parse_gymfile,
+    parse_ios_metadata_map, parse_iso8601_utc_to_unix, parse_junit_xml, parse_matchfile,
+    parse_mobileprovision, parse_pluginfile, parse_scanfile, parse_snapfile, parse_supplyfile,
+    parse_testers_csv, parse_x509_der, parse_x509_pem, parse_xml_plist_value,
     preflight_android_supply, preflight_ios_deliver, render_deliver_html_preview,
     rs256_public_key_pem_from_private, run_doctor, scaffold_fastlane_project,
     start_stateful_asc_mock, start_stateful_asc_mock_with_config, start_stateful_gplay_mock,
-    start_stateful_gplay_mock_with_config, update_gradle_config, update_pbxproj_app_identifier,
-    update_pbxproj_code_signing, validate_android_metadata, validate_appiconset_map,
-    validate_entitlements_against_profile, validate_ios_metadata, validate_play_inapp_products,
+    start_stateful_gplay_mock_with_config, sync_testflight_testers_csv, update_gradle_config,
+    update_pbxproj_app_identifier, update_pbxproj_code_signing, validate_android_metadata,
+    validate_appiconset_map, validate_axml_manifest_release, validate_entitlements_against_profile,
+    validate_ios_metadata, validate_ipa_preflight_bytes, validate_play_inapp_products,
     validate_privacy_manifest_bytes, verify_apk_manifest_bytes, verify_es256_jwt, verify_rs256_jwt,
     verify_signing_identity, wrap_plist_in_cms_envelope, x509_der_to_pem, AnnotationSeverity,
     AppStoreConnectClient, AppStoreConnectJwtConfig, AscMockConfig, AscMockSeedBuild,
-    BuildNumberUpdate, BuildTool, ChangelogOptions, ChunkedTestFlightUploadParams, CiAnnotation,
-    CiProvider, CodeSigningUpdate, CoverageFormat, CoverageGateOptions, DoctorOptions,
-    EntitlementsVerifyOptions, ExecutionConfig, ExportOptions, FastlaneError,
-    FullTestFlightReleaseParams, GitCommit, GooglePlayClient, GoogleServiceAccountJson,
-    GplayMockConfig, GradleConfigUpdate, InitPlatform, MergeCommitFiltering, MockRouteResponse,
-    OpenSslKdf, ParsedAndroidManifest, PbxFilter, PlayBinaryReleaseParams,
-    PlayBinaryReleaseWithMappingParams, PlayInAppProduct, PlayPromoteTrackParams,
-    PlayRolloutAction, PlayRolloutControlParams, PlayStagedRolloutUpdateParams, PlayTrackRelease,
-    ProvisioningProfileType, RecordingMockServer, RetryPolicy, SecretRedactor,
-    SigningVerifyOptions, StepPhase, TestX509Spec, TransientFault, Value, VersionBumpKind,
-    VersionCodeUpdate, VersionUpdate, ZipLimits, ZipWriter, MACHO_CPU_TYPE_ARM,
-    MACHO_CPU_TYPE_ARM64, MACHO_CPU_TYPE_X86, MACHO_CPU_TYPE_X86_64,
+    AxmlManifestSpec, AxmlStringPoolEncoding, BuildNumberUpdate, BuildTool, ChangelogOptions,
+    ChunkedTestFlightUploadParams, CiAnnotation, CiProvider, CodeSigningUpdate, CoverageFormat,
+    CoverageGateOptions, DoctorOptions, EntitlementsVerifyOptions, ExecutionConfig, ExportOptions,
+    FastlaneError, FullTestFlightReleaseParams, GitCommit, GooglePlayClient,
+    GoogleServiceAccountJson, GplayMockConfig, GradleConfigUpdate, InitPlatform,
+    IpaPreflightOptions, MergeCommitFiltering, MockRouteResponse, OpenSslKdf,
+    ParsedAndroidManifest, PbxFilter, PlayBinaryReleaseParams, PlayBinaryReleaseWithMappingParams,
+    PlayInAppProduct, PlayPromoteTrackParams, PlayRolloutAction, PlayRolloutControlParams,
+    PlayStagedRolloutUpdateParams, PlayTrackRelease, ProvisioningProfileType, RecordingMockServer,
+    RetryPolicy, SecretRedactor, SigningVerifyOptions, StepPhase, TestFlightBulkSyncParams,
+    TestX509Spec, TransientFault, Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate,
+    ZipLimits, ZipWriter, MACHO_CPU_TYPE_ARM, MACHO_CPU_TYPE_ARM64, MACHO_CPU_TYPE_X86,
+    MACHO_CPU_TYPE_X86_64, RES_STRING_POOL_TYPE, RES_XML_END_ELEMENT_TYPE,
+    RES_XML_START_ELEMENT_TYPE, RES_XML_TYPE,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -1529,6 +1533,7 @@ fn eval_android_archive_inspect(
             .map(String::from),
         min_sdk_version: fixture.get("min_sdk_version").and_then(|v| v.as_i64()),
         target_sdk_version: fixture.get("target_sdk_version").and_then(|v| v.as_i64()),
+        ..ParsedAndroidManifest::default()
     };
 
     let sig_v2 = fixture
@@ -1726,6 +1731,7 @@ fn eval_stateful_testflight_full(
         beta_groups,
         seeded_builds,
         transient_faults,
+        ..AscMockConfig::default()
     })?;
 
     let client = AppStoreConnectClient::new(server.base_url(), "mock-asc-token").with_retry_policy(
@@ -3721,15 +3727,33 @@ fn eval_doctor_preflight(
         profile_path = Some(tmp_dir.join("certs/AppStore.mobileprovision"));
     }
 
-    // Optional signed or tampered APK
+    // Optional signed or tampered APK (with optional compiled binary AXML debuggable manifest)
     let mut apk_path = None;
     if let Some(apk_cfg) = fixture.get("apk").and_then(|v| v.as_object()) {
         let dex_bytes = b"dex\n039\0SYNTHETIC-DEX-BODY";
         let res_bytes = b"RES-TABLE";
-        let (mf, sf) = build_jar_manifest_and_sf(
-            &[("classes.dex", dex_bytes), ("resources.arsc", res_bytes)],
-            false,
-        );
+        let axml_debuggable = apk_cfg.get("axml_debuggable").and_then(|v| v.as_bool());
+        let axml_bytes = axml_debuggable.map(|dbg| {
+            encode_axml_manifest(
+                &AxmlManifestSpec {
+                    package_name: Some("com.example.doctor".to_string()),
+                    version_code: Some(42),
+                    version_name: Some("1.4.2".to_string()),
+                    min_sdk_version: Some(24),
+                    target_sdk_version: Some(35),
+                    permissions: vec!["android.permission.INTERNET".to_string()],
+                    debuggable: Some(dbg),
+                    ..AxmlManifestSpec::default()
+                },
+                AxmlStringPoolEncoding::Utf8,
+            )
+        });
+        let mut signed_entries: Vec<(&str, &[u8])> =
+            vec![("classes.dex", dex_bytes), ("resources.arsc", res_bytes)];
+        if let Some(ref ax) = axml_bytes {
+            signed_entries.push(("AndroidManifest.xml", ax.as_slice()));
+        }
+        let (mf, sf) = build_jar_manifest_and_sf(&signed_entries, false);
         let tamper_dex = apk_cfg
             .get("tamper_dex")
             .and_then(|v| v.as_bool())
@@ -3741,11 +3765,18 @@ fn eval_doctor_preflight(
             zw.add_deflated("classes.dex".to_string(), dex_bytes);
         }
         zw.add_deflated("resources.arsc".to_string(), res_bytes);
+        if let Some(ref ax) = axml_bytes {
+            zw.add_deflated("AndroidManifest.xml".to_string(), ax);
+        }
         zw.add_deflated("META-INF/MANIFEST.MF".to_string(), &mf);
         zw.add_deflated("META-INF/CERT.SF".to_string(), &sf);
         zw.add_stored("META-INF/CERT.RSA".to_string(), b"CERT-BLOCK");
         write_rel("build/app-release.apk", &zw.finish())?;
         apk_path = Some(tmp_dir.join("build/app-release.apk"));
+    } else if let Some(ipa_cfg) = fixture.get("ipa").and_then(|v| v.as_object()) {
+        let ipa_bytes = build_synthetic_ipa_from_json(ipa_cfg)?;
+        write_rel("build/App.ipa", &ipa_bytes)?;
+        apk_path = Some(tmp_dir.join("build/App.ipa"));
     }
 
     // Optional AppIcon.appiconset synthetic PNGs
@@ -4616,6 +4647,937 @@ fn eval_init_scaffolder(
     ))
 }
 
+fn build_synthetic_ipa_from_json(
+    cfg: &serde_json::Map<String, serde_json::Value>,
+) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    let app_name = cfg
+        .get("app_name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("MyApp.app");
+    let info_plist_xml = cfg
+        .get("info_plist_xml")
+        .and_then(|v| v.as_str())
+        .unwrap_or("");
+    let info_as_bplist = cfg
+        .get("info_plist_bplist")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+
+    let mut zw = ZipWriter::new();
+    let parent_plist_bytes = if info_as_bplist {
+        let pv = parse_xml_plist_value(info_plist_xml)?;
+        encode_bplist(&pv)?
+    } else {
+        info_plist_xml.as_bytes().to_vec()
+    };
+    zw.add_deflated(
+        format!("Payload/{app_name}/Info.plist"),
+        &parent_plist_bytes,
+    );
+
+    let macho = build_macho_thin(MACHO_CPU_TYPE_ARM64, 0);
+    zw.add_stored(format!("Payload/{app_name}/MyApp"), &macho);
+
+    if let Some(fws) = cfg.get("frameworks").and_then(|v| v.as_array()) {
+        for fw in fws {
+            if let Some(name) = fw.as_str() {
+                zw.add_stored(
+                    format!("Payload/{app_name}/Frameworks/{name}/Info.plist"),
+                    b"<plist version=\"1.0\"><dict/></plist>",
+                );
+            }
+        }
+    }
+
+    if let Some(prov_xml) = cfg.get("mobileprovision_xml").and_then(|v| v.as_str()) {
+        let cms = wrap_plist_in_cms_envelope(prov_xml);
+        zw.add_deflated(format!("Payload/{app_name}/embedded.mobileprovision"), &cms);
+    }
+
+    if let Some(exts) = cfg.get("extensions").and_then(|v| v.as_array()) {
+        for ext in exts {
+            let ext_name = ext["name"].as_str().unwrap_or("Widget.appex");
+            if ext
+                .get("omit_info_plist")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false)
+            {
+                zw.add_stored(
+                    format!("Payload/{app_name}/PlugIns/{ext_name}/WidgetBin"),
+                    &macho,
+                );
+                continue;
+            }
+            let ext_xml = ext["info_plist_xml"].as_str().unwrap_or("");
+            let ext_bplist = ext.get("bplist").and_then(|v| v.as_bool()).unwrap_or(false);
+            let ext_bytes = if ext_bplist {
+                let pv = parse_xml_plist_value(ext_xml)?;
+                encode_bplist(&pv)?
+            } else {
+                ext_xml.as_bytes().to_vec()
+            };
+            zw.add_deflated(
+                format!("Payload/{app_name}/PlugIns/{ext_name}/Info.plist"),
+                &ext_bytes,
+            );
+        }
+    }
+
+    Ok(zw.finish())
+}
+
+fn build_corrupt_axml_bytes(mode: &str) -> Vec<u8> {
+    match mode {
+        "truncated_header" => vec![0x03, 0x00, 0x08, 0x00, 0x20, 0x00],
+        "bad_chunk_size" => {
+            let mut b = Vec::new();
+            b.extend_from_slice(&RES_XML_TYPE.to_le_bytes());
+            b.extend_from_slice(&8u16.to_le_bytes());
+            b.extend_from_slice(&20u32.to_le_bytes());
+            // Chunk claiming size 999 > total_size
+            b.extend_from_slice(&RES_STRING_POOL_TYPE.to_le_bytes());
+            b.extend_from_slice(&28u16.to_le_bytes());
+            b.extend_from_slice(&999u32.to_le_bytes());
+            b.extend_from_slice(&[0u8; 4]);
+            b
+        }
+        "excessive_depth" => {
+            // Minimal valid string pool with 1 string "n", followed by 70 nested START_ELEMENTs
+            let mut str_data = vec![1u8, 1u8, b'n', 0u8];
+            let pool_size = 28 + 4 + str_data.len();
+            let mut pool = Vec::new();
+            pool.extend_from_slice(&RES_STRING_POOL_TYPE.to_le_bytes());
+            pool.extend_from_slice(&28u16.to_le_bytes());
+            pool.extend_from_slice(&(pool_size as u32).to_le_bytes());
+            pool.extend_from_slice(&1u32.to_le_bytes());
+            pool.extend_from_slice(&0u32.to_le_bytes());
+            pool.extend_from_slice(&(1u32 << 8).to_le_bytes()); // UTF-8
+            pool.extend_from_slice(&32u32.to_le_bytes());
+            pool.extend_from_slice(&0u32.to_le_bytes());
+            pool.extend_from_slice(&0u32.to_le_bytes()); // offset 0
+            pool.append(&mut str_data);
+
+            let mut body = pool;
+            for i in 0..70u32 {
+                body.extend_from_slice(&RES_XML_START_ELEMENT_TYPE.to_le_bytes());
+                body.extend_from_slice(&16u16.to_le_bytes());
+                body.extend_from_slice(&36u32.to_le_bytes());
+                body.extend_from_slice(&(i + 1).to_le_bytes());
+                body.extend_from_slice(&u32::MAX.to_le_bytes());
+                body.extend_from_slice(&u32::MAX.to_le_bytes());
+                body.extend_from_slice(&0u32.to_le_bytes()); // name idx 0 ("n")
+                body.extend_from_slice(&20u16.to_le_bytes());
+                body.extend_from_slice(&20u16.to_le_bytes());
+                body.extend_from_slice(&0u16.to_le_bytes());
+                body.extend_from_slice(&0u16.to_le_bytes());
+                body.extend_from_slice(&0u16.to_le_bytes());
+                body.extend_from_slice(&0u16.to_le_bytes());
+            }
+            let total = 8 + body.len();
+            let mut out = Vec::with_capacity(total);
+            out.extend_from_slice(&RES_XML_TYPE.to_le_bytes());
+            out.extend_from_slice(&8u16.to_le_bytes());
+            out.extend_from_slice(&(total as u32).to_le_bytes());
+            out.extend_from_slice(&body);
+            out
+        }
+        "mismatched_end_tag" => {
+            // Two strings: "manifest", "wrong"
+            let mut str_data = Vec::new();
+            let off0 = 0u32;
+            str_data.extend_from_slice(&[8, 8]);
+            str_data.extend_from_slice(b"manifest");
+            str_data.push(0);
+            let off1 = str_data.len() as u32;
+            str_data.extend_from_slice(&[5, 5]);
+            str_data.extend_from_slice(b"wrong");
+            str_data.push(0);
+            while !str_data.len().is_multiple_of(4) {
+                str_data.push(0);
+            }
+            let strings_start = 28 + 8;
+            let pool_size = strings_start + str_data.len();
+            let mut body = Vec::new();
+            body.extend_from_slice(&RES_STRING_POOL_TYPE.to_le_bytes());
+            body.extend_from_slice(&28u16.to_le_bytes());
+            body.extend_from_slice(&(pool_size as u32).to_le_bytes());
+            body.extend_from_slice(&2u32.to_le_bytes());
+            body.extend_from_slice(&0u32.to_le_bytes());
+            body.extend_from_slice(&(1u32 << 8).to_le_bytes());
+            body.extend_from_slice(&(strings_start as u32).to_le_bytes());
+            body.extend_from_slice(&0u32.to_le_bytes());
+            body.extend_from_slice(&off0.to_le_bytes());
+            body.extend_from_slice(&off1.to_le_bytes());
+            body.extend_from_slice(&str_data);
+            // START manifest
+            body.extend_from_slice(&RES_XML_START_ELEMENT_TYPE.to_le_bytes());
+            body.extend_from_slice(&16u16.to_le_bytes());
+            body.extend_from_slice(&36u32.to_le_bytes());
+            body.extend_from_slice(&1u32.to_le_bytes());
+            body.extend_from_slice(&u32::MAX.to_le_bytes());
+            body.extend_from_slice(&u32::MAX.to_le_bytes());
+            body.extend_from_slice(&0u32.to_le_bytes());
+            body.extend_from_slice(&20u16.to_le_bytes());
+            body.extend_from_slice(&20u16.to_le_bytes());
+            body.extend_from_slice(&0u16.to_le_bytes());
+            body.extend_from_slice(&0u16.to_le_bytes());
+            body.extend_from_slice(&0u16.to_le_bytes());
+            body.extend_from_slice(&0u16.to_le_bytes());
+            // END wrong
+            body.extend_from_slice(&RES_XML_END_ELEMENT_TYPE.to_le_bytes());
+            body.extend_from_slice(&16u16.to_le_bytes());
+            body.extend_from_slice(&24u32.to_le_bytes());
+            body.extend_from_slice(&2u32.to_le_bytes());
+            body.extend_from_slice(&u32::MAX.to_le_bytes());
+            body.extend_from_slice(&u32::MAX.to_le_bytes());
+            body.extend_from_slice(&1u32.to_le_bytes());
+
+            let total = 8 + body.len();
+            let mut out = Vec::with_capacity(total);
+            out.extend_from_slice(&RES_XML_TYPE.to_le_bytes());
+            out.extend_from_slice(&8u16.to_le_bytes());
+            out.extend_from_slice(&(total as u32).to_le_bytes());
+            out.extend_from_slice(&body);
+            out
+        }
+        "unclosed_element" => {
+            let mut str_data = vec![8, 8];
+            str_data.extend_from_slice(b"manifest");
+            str_data.push(0);
+            while !str_data.len().is_multiple_of(4) {
+                str_data.push(0);
+            }
+            let pool_size = 32 + str_data.len();
+            let mut body = Vec::new();
+            body.extend_from_slice(&RES_STRING_POOL_TYPE.to_le_bytes());
+            body.extend_from_slice(&28u16.to_le_bytes());
+            body.extend_from_slice(&(pool_size as u32).to_le_bytes());
+            body.extend_from_slice(&1u32.to_le_bytes());
+            body.extend_from_slice(&0u32.to_le_bytes());
+            body.extend_from_slice(&(1u32 << 8).to_le_bytes());
+            body.extend_from_slice(&32u32.to_le_bytes());
+            body.extend_from_slice(&0u32.to_le_bytes());
+            body.extend_from_slice(&0u32.to_le_bytes());
+            body.extend_from_slice(&str_data);
+            body.extend_from_slice(&RES_XML_START_ELEMENT_TYPE.to_le_bytes());
+            body.extend_from_slice(&16u16.to_le_bytes());
+            body.extend_from_slice(&36u32.to_le_bytes());
+            body.extend_from_slice(&1u32.to_le_bytes());
+            body.extend_from_slice(&u32::MAX.to_le_bytes());
+            body.extend_from_slice(&u32::MAX.to_le_bytes());
+            body.extend_from_slice(&0u32.to_le_bytes());
+            body.extend_from_slice(&20u16.to_le_bytes());
+            body.extend_from_slice(&20u16.to_le_bytes());
+            body.extend_from_slice(&0u16.to_le_bytes());
+            body.extend_from_slice(&0u16.to_le_bytes());
+            body.extend_from_slice(&0u16.to_le_bytes());
+            body.extend_from_slice(&0u16.to_le_bytes());
+            let total = 8 + body.len();
+            let mut out = Vec::with_capacity(total);
+            out.extend_from_slice(&RES_XML_TYPE.to_le_bytes());
+            out.extend_from_slice(&8u16.to_le_bytes());
+            out.extend_from_slice(&(total as u32).to_le_bytes());
+            out.extend_from_slice(&body);
+            out
+        }
+        "out_of_bounds_string_offset" => {
+            let mut body = Vec::new();
+            body.extend_from_slice(&RES_STRING_POOL_TYPE.to_le_bytes());
+            body.extend_from_slice(&28u16.to_le_bytes());
+            body.extend_from_slice(&36u32.to_le_bytes());
+            body.extend_from_slice(&1u32.to_le_bytes());
+            body.extend_from_slice(&0u32.to_le_bytes());
+            body.extend_from_slice(&(1u32 << 8).to_le_bytes());
+            body.extend_from_slice(&32u32.to_le_bytes());
+            body.extend_from_slice(&0u32.to_le_bytes());
+            body.extend_from_slice(&500u32.to_le_bytes()); // OOB offset!
+            body.extend_from_slice(&[0u8; 4]);
+            let total = 8 + body.len();
+            let mut out = Vec::with_capacity(total);
+            out.extend_from_slice(&RES_XML_TYPE.to_le_bytes());
+            out.extend_from_slice(&8u16.to_le_bytes());
+            out.extend_from_slice(&(total as u32).to_le_bytes());
+            out.extend_from_slice(&body);
+            out
+        }
+        _ => vec![0xff, 0xff, 0x00, 0x00, 0x08, 0x00, 0x00, 0x00],
+    }
+}
+
+fn eval_android_axml_inspect(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    if let Some(corrupt_cases) = fixture.get("corrupt_cases").and_then(|v| v.as_array()) {
+        let mut ok = true;
+        let mut checked = 0usize;
+        for case in corrupt_cases {
+            let mode = case["mode"].as_str().unwrap_or("");
+            let expected_sub = case["expected_error_contains"].as_str().unwrap_or("");
+            let bytes = build_corrupt_axml_bytes(mode);
+            match parse_axml_manifest(&bytes) {
+                Ok(_) => {
+                    ok = false;
+                }
+                Err(err) => {
+                    checked += 1;
+                    let msg = err.to_string();
+                    if !expected_sub.is_empty() && !msg.contains(expected_sub) {
+                        ok = false;
+                    }
+                }
+            }
+        }
+        return Ok((
+            ok,
+            format!(
+                "rejected_malformed_chunks={checked}/{}",
+                corrupt_cases.len()
+            ),
+        ));
+    }
+
+    let encoding = match fixture
+        .get("encoding")
+        .and_then(|v| v.as_str())
+        .unwrap_or("utf8")
+    {
+        "utf16le" | "utf16_le" => AxmlStringPoolEncoding::Utf16Le,
+        _ => AxmlStringPoolEncoding::Utf8,
+    };
+    let spec: AxmlManifestSpec = serde_json::from_value(fixture["manifest"].clone())?;
+    let axml_bytes = encode_axml_manifest(&spec, encoding);
+    let min_target_sdk = fixture
+        .get("min_target_sdk")
+        .and_then(|v| v.as_i64())
+        .unwrap_or(34);
+    let wrap_in_apk = fixture
+        .get("wrap_in_apk")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+
+    let report = if wrap_in_apk {
+        let mut zw = ZipWriter::new();
+        zw.add_deflated("AndroidManifest.xml", &axml_bytes);
+        zw.add_stored("classes.dex", b"dex\n039\0");
+        let apk_bytes = zw.finish();
+        // Also ensure inspect_android_archive_bytes reflects permissions & debuggable
+        let arch = inspect_android_archive_bytes(&apk_bytes, ZipLimits::default())?;
+        let r = inspect_apk_axml_bytes(&apk_bytes, ZipLimits::default(), min_target_sdk)?;
+        if arch.debuggable != r.manifest.debuggable || arch.permissions != r.manifest.permissions {
+            return Ok((
+                false,
+                "archive inspection diverged from AXML parser".to_string(),
+            ));
+        }
+        r
+    } else {
+        let info = parse_axml_manifest(&axml_bytes)?;
+        validate_axml_manifest_release(&info, min_target_sdk)
+    };
+
+    let mut ok = true;
+    if let Some(exp_enc) = fixture.get("expected_encoding").and_then(|v| v.as_str()) {
+        let got_enc = match report.manifest.string_pool_encoding {
+            AxmlStringPoolEncoding::Utf8 => "utf8",
+            AxmlStringPoolEncoding::Utf16Le => "utf16_le",
+        };
+        ok &= got_enc == exp_enc;
+    }
+    if let Some(exp_pkg) = fixture.get("expected_package").and_then(|v| v.as_str()) {
+        ok &= report.manifest.package_name.as_deref() == Some(exp_pkg);
+    }
+    if let Some(exp_vc) = fixture
+        .get("expected_version_code")
+        .and_then(|v| v.as_i64())
+    {
+        ok &= report.manifest.version_code == Some(exp_vc);
+    }
+    if let Some(exp_vn) = fixture
+        .get("expected_version_name")
+        .and_then(|v| v.as_str())
+    {
+        ok &= report.manifest.version_name.as_deref() == Some(exp_vn);
+    }
+    if let Some(exp_min) = fixture.get("expected_min_sdk").and_then(|v| v.as_i64()) {
+        ok &= report.manifest.min_sdk_version == Some(exp_min);
+    }
+    if let Some(exp_target) = fixture.get("expected_target_sdk").and_then(|v| v.as_i64()) {
+        ok &= report.manifest.target_sdk_version == Some(exp_target);
+    }
+    if let Some(exp_perms) = fixture
+        .get("expected_permissions")
+        .and_then(|v| v.as_array())
+    {
+        let expected: Vec<String> = exp_perms
+            .iter()
+            .filter_map(|v| v.as_str().map(String::from))
+            .collect();
+        ok &= report.manifest.permissions == expected;
+    }
+    if let Some(exp_dbg) = fixture.get("expected_debuggable").and_then(|v| v.as_bool()) {
+        ok &= report.manifest.debuggable == Some(exp_dbg);
+    }
+    if let Some(exp_ready) = fixture
+        .get("expected_release_ready")
+        .and_then(|v| v.as_bool())
+    {
+        ok &= report.release_ready == exp_ready;
+    }
+    if let Some(exp_errs) = fixture
+        .get("expected_error_codes")
+        .and_then(|v| v.as_array())
+    {
+        for code in exp_errs.iter().filter_map(|v| v.as_str()) {
+            ok &= report.errors.iter().any(|e| e.code == code);
+        }
+    }
+    if let Some(exp_warns) = fixture
+        .get("expected_warning_codes")
+        .and_then(|v| v.as_array())
+    {
+        for code in exp_warns.iter().filter_map(|v| v.as_str()) {
+            ok &= report.warnings.iter().any(|w| w.code == code);
+        }
+    }
+
+    Ok((
+        ok,
+        format!(
+            "enc={:?} pkg={:?} vc={:?} debuggable={:?} perms={} ready={} errs={} warns={}",
+            report.manifest.string_pool_encoding,
+            report.manifest.package_name,
+            report.manifest.version_code,
+            report.manifest.debuggable,
+            report.manifest.permissions.len(),
+            report.release_ready,
+            report.errors.len(),
+            report.warnings.len()
+        ),
+    ))
+}
+
+fn eval_ipa_appex_itms_preflight(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    // Support single IPA or multi-variant export-compliance matrix
+    if let Some(cases) = fixture.get("cases").and_then(|v| v.as_array()) {
+        let mut ok = true;
+        let mut summaries = Vec::new();
+        for c in cases {
+            let ipa_cfg = c["ipa"]
+                .as_object()
+                .ok_or("ipa_appex_itms_preflight case missing ipa object")?;
+            let ipa_bytes = build_synthetic_ipa_from_json(ipa_cfg)?;
+            let opts = IpaPreflightOptions {
+                require_export_compliance: c
+                    .get("require_export_compliance")
+                    .and_then(|v| v.as_bool())
+                    .unwrap_or(false),
+            };
+            let report = validate_ipa_preflight_bytes(&ipa_bytes, ZipLimits::default(), &opts)?;
+            if let Some(ev) = c.get("expected_valid").and_then(|v| v.as_bool()) {
+                ok &= report.valid == ev;
+            }
+            if let Some(es) = c
+                .get("expected_export_compliance_status")
+                .and_then(|v| v.as_str())
+            {
+                let got = serde_json::to_value(report.export_compliance_status)?;
+                ok &= got.as_str() == Some(es);
+            }
+            if let Some(codes) = c.get("expected_error_codes").and_then(|v| v.as_array()) {
+                for code in codes.iter().filter_map(|v| v.as_str()) {
+                    ok &= report.errors.iter().any(|e| e.code == code);
+                }
+            }
+            if let Some(codes) = c.get("expected_warning_codes").and_then(|v| v.as_array()) {
+                for code in codes.iter().filter_map(|v| v.as_str()) {
+                    ok &= report.warnings.iter().any(|w| w.code == code);
+                }
+            }
+            summaries.push(format!(
+                "{:?}(valid={})",
+                report.export_compliance_status, report.valid
+            ));
+        }
+        return Ok((ok, summaries.join(", ")));
+    }
+
+    let ipa_cfg = fixture["ipa"]
+        .as_object()
+        .ok_or("ipa_appex_itms_preflight fixture missing ipa object")?;
+    let ipa_bytes = build_synthetic_ipa_from_json(ipa_cfg)?;
+    let opts = IpaPreflightOptions {
+        require_export_compliance: fixture
+            .get("require_export_compliance")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
+    };
+    let report = validate_ipa_preflight_bytes(&ipa_bytes, ZipLimits::default(), &opts)?;
+    let arch = inspect_ipa_bytes(&ipa_bytes, ZipLimits::default())?;
+
+    let mut ok = arch.app_extensions.len() == report.app_extensions.len();
+    if let Some(ev) = fixture.get("expected_valid").and_then(|v| v.as_bool()) {
+        ok &= report.valid == ev;
+    }
+    if let Some(ec) = fixture
+        .get("expected_extension_count")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= report.app_extensions.len() == ec as usize;
+    }
+    if let Some(itms) = fixture
+        .get("expected_itms_codes")
+        .and_then(|v| v.as_array())
+    {
+        for code in itms.iter().filter_map(|v| v.as_str()) {
+            ok &= report
+                .errors
+                .iter()
+                .any(|e| e.itms_code.as_deref() == Some(code));
+        }
+    }
+    if let Some(errs) = fixture
+        .get("expected_error_codes")
+        .and_then(|v| v.as_array())
+    {
+        for code in errs.iter().filter_map(|v| v.as_str()) {
+            ok &= report.errors.iter().any(|e| e.code == code);
+        }
+    }
+    if let Some(keys) = fixture
+        .get("expected_missing_usage_keys")
+        .and_then(|v| v.as_array())
+    {
+        for k in keys.iter().filter_map(|v| v.as_str()) {
+            ok &= report.errors.iter().any(|e| {
+                e.itms_code.as_deref() == Some("ITMS-90683") && e.key.as_deref() == Some(k)
+            });
+        }
+    }
+    if let Some(es) = fixture
+        .get("expected_export_compliance_status")
+        .and_then(|v| v.as_str())
+    {
+        let got = serde_json::to_value(report.export_compliance_status)?;
+        ok &= got.as_str() == Some(es);
+    }
+
+    let itms_found: Vec<&str> = report
+        .errors
+        .iter()
+        .filter_map(|e| e.itms_code.as_deref())
+        .collect();
+    Ok((
+        ok,
+        format!(
+            "valid={} exts={} itms=[{}] errs={} warns={}",
+            report.valid,
+            report.app_extensions.len(),
+            itms_found.join(","),
+            report.errors.len(),
+            report.warnings.len()
+        ),
+    ))
+}
+
+fn eval_testflight_testers_csv(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    if let Some(bad_cases) = fixture.get("malformed_cases").and_then(|v| v.as_array()) {
+        let mut ok = true;
+        let mut rejected = 0usize;
+        for c in bad_cases {
+            let csv = c["csv"].as_str().unwrap_or("");
+            let sub = c["expected_error_contains"].as_str().unwrap_or("");
+            match parse_testers_csv(csv, &[]) {
+                Ok(_) => ok = false,
+                Err(err) => {
+                    rejected += 1;
+                    if !sub.is_empty() && !err.to_string().contains(sub) {
+                        ok = false;
+                    }
+                }
+            }
+        }
+        return Ok((
+            ok,
+            format!("rejected_malformed_csv={rejected}/{}", bad_cases.len()),
+        ));
+    }
+
+    let csv = fixture["csv"].as_str().unwrap_or("");
+    let default_groups: Vec<String> = fixture
+        .get("default_groups")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|v| v.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    let report = parse_testers_csv(csv, &default_groups)?;
+
+    let mut ok = true;
+    if let Some(v) = fixture.get("expected_total_rows").and_then(|v| v.as_u64()) {
+        ok &= report.total_rows == v as usize;
+    }
+    if let Some(v) = fixture.get("expected_valid_count").and_then(|v| v.as_u64()) {
+        ok &= report.valid_count == v as usize;
+    }
+    if let Some(v) = fixture
+        .get("expected_duplicates_merged")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= report.duplicates_merged == v as usize;
+    }
+    if let Some(v) = fixture
+        .get("expected_invalid_count")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= report.invalid_count == v as usize;
+    }
+    if let Some(exp_testers) = fixture.get("expected_testers").and_then(|v| v.as_array()) {
+        ok &= report.testers.len() == exp_testers.len();
+        for (got, exp) in report.testers.iter().zip(exp_testers.iter()) {
+            if let Some(email) = exp.get("email").and_then(|v| v.as_str()) {
+                ok &= got.email == email;
+            }
+            if let Some(first) = exp.get("first_name").and_then(|v| v.as_str()) {
+                ok &= got.first_name.as_deref() == Some(first);
+            }
+            if let Some(last) = exp.get("last_name").and_then(|v| v.as_str()) {
+                ok &= got.last_name.as_deref() == Some(last);
+            }
+            if let Some(groups) = exp.get("groups").and_then(|v| v.as_array()) {
+                let exp_g: Vec<String> = groups
+                    .iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect();
+                ok &= got.groups == exp_g;
+            }
+        }
+    }
+
+    Ok((
+        ok,
+        format!(
+            "rows={} valid={} dups={} invalid={}",
+            report.total_rows, report.valid_count, report.duplicates_merged, report.invalid_count
+        ),
+    ))
+}
+
+fn eval_testflight_testers_sync_http(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let (priv_pem, pub_pem) = es256_generate_keypair_pem()?;
+    let jwt = AppStoreConnectJwtConfig {
+        key_id: "KIDPASS7".to_string(),
+        issuer_id: "00000000-1111-2222-3333-444444444444".to_string(),
+        issued_at: 1_735_689_600,
+        ttl_seconds: 600,
+        scope: Vec::new(),
+    }
+    .sign_es256_pem(&priv_pem)?;
+
+    let beta_groups: Vec<(String, String, bool)> = fixture
+        .get("beta_groups")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .map(|g| {
+                    (
+                        g["id"].as_str().unwrap_or("").to_string(),
+                        g["name"].as_str().unwrap_or("").to_string(),
+                        g.get("is_internal")
+                            .and_then(|v| v.as_bool())
+                            .unwrap_or(false),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let seeded_beta_testers: Vec<(String, String)> = fixture
+        .get("seeded_beta_testers")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .map(|t| {
+                    (
+                        t["id"].as_str().unwrap_or("").to_string(),
+                        t["email"].as_str().unwrap_or("").to_string(),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let transient_faults: Vec<TransientFault> = fixture
+        .get("transient_faults")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .map(|f| TransientFault {
+                    method: f["method"].as_str().unwrap_or("POST").to_string(),
+                    path_contains: f["path_contains"].as_str().unwrap_or("").to_string(),
+                    status_code: f["status_code"].as_u64().unwrap_or(429) as u16,
+                    retry_after: f
+                        .get("retry_after")
+                        .and_then(|v| v.as_str())
+                        .map(String::from),
+                    remaining: f["count"].as_u64().unwrap_or(1) as usize,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let page_size = fixture
+        .get("page_size")
+        .and_then(|v| v.as_u64())
+        .unwrap_or(50) as usize;
+
+    let server = start_stateful_asc_mock_with_config(AscMockConfig {
+        expected_public_key_pem: Some(pub_pem),
+        chunk_size: 1024,
+        page_size,
+        beta_groups,
+        seeded_builds: Vec::new(),
+        seeded_beta_testers,
+        transient_faults,
+    })?;
+
+    let client =
+        AppStoreConnectClient::new(server.base_url(), jwt).with_retry_policy(RetryPolicy {
+            max_retries: 4,
+            base_backoff_ms: 1,
+            max_backoff_ms: 5,
+            ..RetryPolicy::default()
+        });
+
+    let params = TestFlightBulkSyncParams {
+        bundle_id: fixture["bundle_id"]
+            .as_str()
+            .unwrap_or("com.example.app")
+            .to_string(),
+        csv_source: fixture["csv"].as_str().unwrap_or("").to_string(),
+        default_groups: fixture
+            .get("default_groups")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|v| v.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default(),
+        fail_on_invalid_rows: fixture
+            .get("fail_on_invalid_rows")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
+    };
+
+    if let Some(exp_err) = fixture
+        .get("expected_error_contains")
+        .and_then(|v| v.as_str())
+    {
+        let res = sync_testflight_testers_csv(&client, &params);
+        let recorded = server.finish();
+        let ok = match res {
+            Ok(_) => false,
+            Err(e) => {
+                let mut m = e.to_string().contains(exp_err);
+                if let Some(max_reqs) = fixture
+                    .get("expected_max_http_requests")
+                    .and_then(|v| v.as_u64())
+                {
+                    m &= recorded.len() <= max_reqs as usize;
+                }
+                m
+            }
+        };
+        return Ok((
+            ok,
+            format!("expected_error_matched={ok} http_reqs={}", recorded.len()),
+        ));
+    }
+
+    let res = sync_testflight_testers_csv(&client, &params)?;
+    let recorded = server.finish();
+
+    let mut ok = true;
+    if let Some(v) = fixture
+        .get("expected_created_count")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= res.created_count == v as usize;
+    }
+    if let Some(v) = fixture
+        .get("expected_already_exists_count")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= res.already_exists_count == v as usize;
+    }
+    if let Some(v) = fixture
+        .get("expected_groups_updated_count")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= res.groups_updated_count == v as usize;
+    }
+    if let Some(v) = fixture
+        .get("expected_failed_count")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= res.failed_count == v as usize;
+    }
+    if let Some(v) = fixture.get("expected_min_retries").and_then(|v| v.as_u64()) {
+        ok &= res.total_retries >= v as usize;
+    }
+    if let Some(status_map) = fixture
+        .get("expected_statuses_by_email")
+        .and_then(|v| v.as_object())
+    {
+        for (email, exp_st) in status_map {
+            let found = res.outcomes.iter().find(|o| o.email == *email);
+            if let Some(o) = found {
+                let got_st = serde_json::to_value(o.status)?;
+                ok &= got_st.as_str() == exp_st.as_str();
+            } else {
+                ok = false;
+            }
+        }
+    }
+
+    Ok((
+        ok,
+        format!(
+            "created={} exists={} grp_upd={} retries={} http_reqs={}",
+            res.created_count,
+            res.already_exists_count,
+            res.groups_updated_count,
+            res.total_retries,
+            recorded.len()
+        ),
+    ))
+}
+
+fn eval_fastfile_call_graph(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let ff = if let Some(files) = fixture.get("files").and_then(|v| v.as_object()) {
+        let mut map = BTreeMap::new();
+        for (k, v) in files {
+            if let Some(s) = v.as_str() {
+                map.insert(k.clone(), s.to_string());
+            }
+        }
+        let entry = fixture["entry"].as_str().unwrap_or("Fastfile");
+        parse_fastfile_with_imports(entry, &map)?
+    } else {
+        let src = fixture["fastfile"].as_str().unwrap_or("");
+        parse_fastfile(src)?
+    };
+
+    let cg1 = analyze_fastfile_call_graph(&ff);
+    let cg2 = analyze_fastfile_call_graph(&ff);
+    let dot1 = format_call_graph_dot(&cg1);
+    let dot2 = format_call_graph_dot(&cg2);
+
+    let mut ok = cg1 == cg2 && dot1 == dot2;
+
+    if let Some(v) = fixture.get("expected_total_lanes").and_then(|v| v.as_u64()) {
+        ok &= cg1.total_lanes == v as usize;
+    }
+    if let Some(v) = fixture
+        .get("expected_public_lanes")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= cg1.public_lanes == v as usize;
+    }
+    if let Some(v) = fixture
+        .get("expected_private_lanes")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= cg1.private_lanes == v as usize;
+    }
+    if let Some(v) = fixture.get("expected_edge_count").and_then(|v| v.as_u64()) {
+        ok &= cg1.edge_count == v as usize;
+    }
+    if let Some(v) = fixture.get("expected_has_cycles").and_then(|v| v.as_bool()) {
+        ok &= cg1.has_cycles == v;
+    }
+    if let Some(exp_cycles) = fixture.get("expected_cycles").and_then(|v| v.as_array()) {
+        let parsed_exp: Vec<Vec<String>> = exp_cycles
+            .iter()
+            .filter_map(|arr| {
+                arr.as_array().map(|inner| {
+                    inner
+                        .iter()
+                        .filter_map(|s| s.as_str().map(String::from))
+                        .collect()
+                })
+            })
+            .collect();
+        ok &= cg1.cycles == parsed_exp;
+    }
+    if let Some(exp_dead) = fixture
+        .get("expected_unreachable_private_lanes")
+        .and_then(|v| v.as_array())
+    {
+        let expected: Vec<String> = exp_dead
+            .iter()
+            .filter_map(|v| v.as_str().map(String::from))
+            .collect();
+        ok &= cg1.unreachable_private_lanes == expected;
+    }
+    if let Some(exp_actions) = fixture
+        .get("expected_action_counts")
+        .and_then(|v| v.as_object())
+    {
+        for (act, cnt) in exp_actions {
+            ok &= cg1.action_inventory.get(act).copied() == cnt.as_u64().map(|n| n as usize);
+        }
+    }
+    if let Some(exp_hooks) = fixture
+        .get("expected_hook_calls")
+        .and_then(|v| v.as_object())
+    {
+        for (hook, targets) in exp_hooks {
+            let expected: Vec<String> = targets
+                .as_array()
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|v| v.as_str().map(String::from))
+                        .collect()
+                })
+                .unwrap_or_default();
+            ok &= cg1.hook_calls.get(hook) == Some(&expected);
+        }
+    }
+    if let Some(dot_needles) = fixture
+        .get("expected_dot_contains")
+        .and_then(|v| v.as_array())
+    {
+        for needle in dot_needles.iter().filter_map(|v| v.as_str()) {
+            ok &= dot1.contains(needle);
+        }
+    }
+
+    Ok((
+        ok,
+        format!(
+            "lanes={}(pub={},priv={}) edges={} cycles={} dead_priv={} actions={}",
+            cg1.total_lanes,
+            cg1.public_lanes,
+            cg1.private_lanes,
+            cg1.edge_count,
+            cg1.cycles.len(),
+            cg1.unreachable_private_lanes.len(),
+            cg1.action_inventory.len()
+        ),
+    ))
+}
+
 fn eval_fixture(
     fixture: serde_json::Value,
     run_external_openssl: bool,
@@ -4671,6 +5633,11 @@ fn eval_fixture(
         "google_play_inapp_products" => eval_google_play_inapp_products(&fixture),
         "fastfile_migrate" => eval_fastfile_migrate(&fixture),
         "init_scaffolder" => eval_init_scaffolder(&fixture),
+        "android_axml_inspect" => eval_android_axml_inspect(&fixture),
+        "ipa_appex_itms_preflight" => eval_ipa_appex_itms_preflight(&fixture),
+        "testflight_testers_csv" => eval_testflight_testers_csv(&fixture),
+        "testflight_testers_sync_http" => eval_testflight_testers_sync_http(&fixture),
+        "fastfile_call_graph" => eval_fastfile_call_graph(&fixture),
         other => Err(format!("unknown fixture kind: {other}").into()),
     }
 }

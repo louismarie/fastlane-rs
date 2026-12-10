@@ -2,28 +2,31 @@
 
 use clap::{Parser, Subcommand};
 use fastlane_rs_core::{
-    analyze_fastfile_migration, bump_gradle, bump_plist, decrypt_match_file_auto,
-    detect_ci_provider, encrypt_openssl_base64, encrypt_openssl_raw, evaluate_coverage_gate,
-    execute_fastfile, format_coverage_annotations, format_coverage_gitlab_code_quality,
-    format_coverage_markdown, format_doctor_annotations, format_doctor_gitlab_code_quality,
-    format_migration_report, format_pct_x100, increment_pbxproj_build_number,
-    increment_pbxproj_version_number, inspect_archive_file, inspect_archive_privacy_manifests,
-    inspect_pbxproj, inspect_xcframework_dir_privacy_manifests, list_lanes, load_android_metadata,
+    analyze_fastfile_call_graph, analyze_fastfile_migration, bump_gradle, bump_plist,
+    decrypt_match_file_auto, detect_ci_provider, encrypt_openssl_base64, encrypt_openssl_raw,
+    evaluate_coverage_gate, execute_fastfile, format_call_graph_dot, format_coverage_annotations,
+    format_coverage_gitlab_code_quality, format_coverage_markdown, format_doctor_annotations,
+    format_doctor_gitlab_code_quality, format_migration_report, format_pct_x100,
+    increment_pbxproj_build_number, increment_pbxproj_version_number, inspect_apk_axml_bytes,
+    inspect_archive_file, inspect_archive_privacy_manifests, inspect_pbxproj,
+    inspect_xcframework_dir_privacy_manifests, list_lanes, load_android_metadata,
     load_fastfile_with_imports, load_fastlane_dotenv, load_ios_metadata, merge_coverage_reports,
-    parse_appfile, parse_build_log, parse_coverage_auto, parse_coverage_pct_x100,
-    parse_coverage_with_format, parse_deliverfile, parse_export_options_plist_file, parse_fastfile,
-    parse_gymfile, parse_matchfile, parse_mobileprovision, parse_pluginfile, parse_scanfile,
-    parse_snapfile, parse_supplyfile, parse_x509_auto, preflight_android_dir, preflight_ios_dir,
+    parse_appfile, parse_axml_manifest, parse_build_log, parse_coverage_auto,
+    parse_coverage_pct_x100, parse_coverage_with_format, parse_deliverfile,
+    parse_export_options_plist_file, parse_fastfile, parse_gymfile, parse_matchfile,
+    parse_mobileprovision, parse_pluginfile, parse_scanfile, parse_snapfile, parse_supplyfile,
+    parse_testers_csv, parse_x509_auto, preflight_android_dir, preflight_ios_dir,
     render_deliver_html_preview, run_doctor, scaffold_fastlane_project,
-    update_pbxproj_app_identifier, update_pbxproj_code_signing, validate_android_metadata,
-    validate_appiconset_dir, validate_entitlements_against_profile, validate_ios_metadata,
+    sync_testflight_testers_csv, update_pbxproj_app_identifier, update_pbxproj_code_signing,
+    validate_android_metadata, validate_appiconset_dir, validate_axml_manifest_release,
+    validate_entitlements_against_profile, validate_ios_metadata, validate_ipa_preflight_file,
     validate_privacy_manifest_file, verify_apk_manifest_file, verify_signing_identity,
-    write_scaffold_to_dir, AppStoreConnectJwtConfig, BuildNumberUpdate, BuildTool, CiProvider,
-    CodeSigningUpdate, CoverageFormat, CoverageGateOptions, DoctorOptions,
+    write_scaffold_to_dir, AppStoreConnectClient, AppStoreConnectJwtConfig, BuildNumberUpdate,
+    BuildTool, CiProvider, CodeSigningUpdate, CoverageFormat, CoverageGateOptions, DoctorOptions,
     EntitlementsVerifyOptions, ExecutionConfig, GoogleServiceAccountJson, InitPlatform,
-    MobileArchiveReport, OpenSslKdf, PbxFilter, ProvisioningProfileType, SecretRedactor,
-    SigningVerifyOptions, Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate, ZipLimits,
-    DEFAULT_MIN_PLAY_TARGET_SDK,
+    IpaPreflightOptions, MobileArchiveReport, OpenSslKdf, PbxFilter, ProvisioningProfileType,
+    SecretRedactor, SigningVerifyOptions, TestFlightBulkSyncParams, Value, VersionBumpKind,
+    VersionCodeUpdate, VersionUpdate, ZipLimits, DEFAULT_MIN_PLAY_TARGET_SDK,
 };
 use std::collections::BTreeMap;
 use std::fs;
@@ -76,11 +79,19 @@ struct Cli {
 
 #[derive(Debug, Subcommand)]
 enum Command {
-    /// List available platforms, lane descriptions, and lanes in a Fastfile
+    /// List available platforms, lane descriptions, and lanes in a Fastfile (or emit lane call-graph)
     Lanes {
         /// Path to Fastfile
         #[arg(long, value_name = "PATH")]
         fastfile: Option<PathBuf>,
+
+        /// Emit lane call-graph analysis (cycles, unreachable private lanes, action inventory)
+        #[arg(long)]
+        graph: bool,
+
+        /// Call-graph output format (`dot` or `json`, defaults to `dot` when `--graph` is set)
+        #[arg(long, default_value = "dot")]
+        format: String,
 
         /// Output as JSON
         #[arg(long)]
@@ -551,6 +562,81 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Deep offline iOS `.ipa` App Extension (`PlugIns/*.appex`) & ITMS submission preflight (ITMS-90473, ITMS-90362, ITMS-90347, ITMS-90683, ITSAppUsesNonExemptEncryption)
+    ValidateIpa {
+        /// Path to `.ipa` archive
+        path: PathBuf,
+
+        /// Treat missing `ITSAppUsesNonExemptEncryption` / compliance code as a hard error
+        #[arg(long)]
+        require_export_compliance: bool,
+
+        /// Maximum uncompressed size cap in MiB (default 32 MiB)
+        #[arg(long, default_value_t = 32)]
+        max_mb: usize,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Parse compiled Android Binary AXML (`AndroidManifest.xml` or `.apk`) and verify Play release blockers (`android:debuggable="true"`, permissions, SDKs)
+    InspectAxml {
+        /// Path to compiled binary `AndroidManifest.xml` or `.apk` archive
+        path: PathBuf,
+
+        /// Minimum required Google Play `targetSdkVersion` (default 34)
+        #[arg(long, default_value_t = DEFAULT_MIN_PLAY_TARGET_SDK)]
+        min_target_sdk: u32,
+
+        /// Maximum uncompressed size cap in MiB for `.apk` archives (default 32 MiB)
+        #[arg(long, default_value_t = 32)]
+        max_mb: usize,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Parse TestFlight beta tester CSV (RFC 4180, email validation, deduplication) and optionally bulk-sync via App Store Connect `POST /v1/betaTesters`
+    ImportTesters {
+        /// Path to CSV file containing beta testers
+        csv: PathBuf,
+
+        /// Target TestFlight beta group name (repeatable)
+        #[arg(long = "group", value_name = "NAME")]
+        groups: Vec<String>,
+
+        /// App bundle identifier (required for live App Store Connect sync)
+        #[arg(long)]
+        bundle_id: Option<String>,
+
+        /// App Store Connect API base URL (defaults to https://api.appstoreconnect.apple.com)
+        #[arg(long)]
+        api_base_url: Option<String>,
+
+        /// Path to App Store Connect `.p8` ES256 private key (for live sync)
+        #[arg(long)]
+        key_file: Option<PathBuf>,
+
+        /// App Store Connect Key ID (`kid`, for live sync)
+        #[arg(long)]
+        key_id: Option<String>,
+
+        /// App Store Connect Issuer ID (`iss`, for live sync)
+        #[arg(long)]
+        issuer_id: Option<String>,
+
+        /// Abort if any CSV row has an invalid email
+        #[arg(long)]
+        fail_on_invalid: bool,
+
+        /// Validate & deduplicate CSV locally without making HTTP requests
+        #[arg(long)]
+        dry_run: bool,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 fn resolve_fastfile_path(explicit: Option<&Path>) -> Result<PathBuf, String> {
@@ -635,11 +721,45 @@ fn run(cli: Cli) -> Result<(), String> {
     }
 
     match cli.command {
-        Some(Command::Lanes { fastfile, json }) => {
+        Some(Command::Lanes {
+            fastfile,
+            graph,
+            format,
+            json,
+        }) => {
             let path = resolve_fastfile_path(fastfile.as_deref())?;
-            let src = fs::read_to_string(&path)
-                .map_err(|e| format!("failed reading {}: {e}", path.display()))?;
-            let parsed = parse_fastfile(&src).map_err(|e| e.to_string())?;
+            let work_dir = path.parent().map(Path::to_path_buf);
+            let parsed = if let (Some(dir), Some(file_name)) = (
+                work_dir.as_ref().filter(|d| !d.as_os_str().is_empty()),
+                path.file_name().and_then(|s| s.to_str()),
+            ) {
+                load_fastfile_with_imports(dir, file_name).map_err(|e| e.to_string())?
+            } else {
+                let src = fs::read_to_string(&path)
+                    .map_err(|e| format!("failed reading {}: {e}", path.display()))?;
+                parse_fastfile(&src).map_err(|e| e.to_string())?
+            };
+
+            if graph {
+                let cg = analyze_fastfile_call_graph(&parsed);
+                let fmt = if json { "json" } else { format.as_str() };
+                match fmt {
+                    "json" => {
+                        let out = serde_json::to_string_pretty(&cg).map_err(|e| e.to_string())?;
+                        println!("{out}");
+                    }
+                    "dot" => {
+                        print!("{}", format_call_graph_dot(&cg));
+                    }
+                    other => {
+                        return Err(format!(
+                            "unsupported --format '{other}' for `lanes --graph` (expected `dot` or `json`)"
+                        ));
+                    }
+                }
+                return Ok(());
+            }
+
             let lanes = list_lanes(&parsed);
 
             if json {
@@ -1756,6 +1876,209 @@ fn run(cli: Cli) -> Result<(), String> {
             }
             Ok(())
         }
+        Some(Command::ValidateIpa {
+            path,
+            require_export_compliance,
+            max_mb,
+            json,
+        }) => {
+            let limits = ZipLimits {
+                max_total_uncompressed_bytes: max_mb.saturating_mul(1024 * 1024),
+                ..ZipLimits::default()
+            };
+            let opts = IpaPreflightOptions {
+                require_export_compliance,
+            };
+            let report =
+                validate_ipa_preflight_file(&path, limits, &opts).map_err(|e| e.to_string())?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "IPA Preflight ({}): {} — extensions={}, usage_checks={}, export_compliance={:?}, errors={}, warnings={}",
+                    report.app_bundle_name,
+                    if report.valid { "PASS" } else { "FAIL" },
+                    report.app_extensions.len(),
+                    report.required_usage_descriptions.len(),
+                    report.export_compliance_status,
+                    report.errors.len(),
+                    report.warnings.len()
+                );
+                for err in &report.errors {
+                    println!(
+                        "  ERROR [{}]: {}",
+                        err.itms_code.as_deref().unwrap_or(&err.code),
+                        err.message
+                    );
+                }
+                for warn in &report.warnings {
+                    println!("  WARN  [{}]: {}", warn.code, warn.message);
+                }
+            }
+            if !report.valid {
+                return Err(format!(
+                    "IPA ITMS preflight failed with {} error(s)",
+                    report.errors.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::InspectAxml {
+            path,
+            min_target_sdk,
+            max_mb,
+            json,
+        }) => {
+            let bytes =
+                fs::read(&path).map_err(|e| format!("failed reading {}: {e}", path.display()))?;
+            let is_apk = path
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| e.eq_ignore_ascii_case("apk"))
+                || bytes.starts_with(b"PK\x03\x04");
+            let report = if is_apk {
+                let limits = ZipLimits {
+                    max_total_uncompressed_bytes: max_mb.saturating_mul(1024 * 1024),
+                    ..ZipLimits::default()
+                };
+                inspect_apk_axml_bytes(&bytes, limits, min_target_sdk as i64)
+                    .map_err(|e| e.to_string())?
+            } else {
+                let info = parse_axml_manifest(&bytes).map_err(|e| e.to_string())?;
+                validate_axml_manifest_release(&info, min_target_sdk as i64)
+            };
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "Android AXML ({:?}): {} — package={:?} versionCode={:?} versionName={:?} minSdk={:?} targetSdk={:?} debuggable={:?} permissions={}",
+                    report.manifest.string_pool_encoding,
+                    if report.release_ready { "RELEASE_READY" } else { "BLOCKED" },
+                    report.manifest.package_name,
+                    report.manifest.version_code,
+                    report.manifest.version_name,
+                    report.manifest.min_sdk_version,
+                    report.manifest.target_sdk_version,
+                    report.manifest.debuggable,
+                    report.manifest.permissions.len()
+                );
+                for err in &report.errors {
+                    println!("  ERROR [{}]: {}", err.code, err.message);
+                }
+                for warn in &report.warnings {
+                    println!("  WARN  [{}]: {}", warn.code, warn.message);
+                }
+            }
+            if !report.release_ready {
+                return Err(format!(
+                    "Android AXML release preflight blocked with {} error(s)",
+                    report.errors.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::ImportTesters {
+            csv,
+            groups,
+            bundle_id,
+            api_base_url,
+            key_file,
+            key_id,
+            issuer_id,
+            fail_on_invalid,
+            dry_run,
+            json,
+        }) => {
+            let csv_src = fs::read_to_string(&csv)
+                .map_err(|e| format!("failed reading {}: {e}", csv.display()))?;
+            let is_live = !dry_run
+                && bundle_id.is_some()
+                && key_file.is_some()
+                && key_id.is_some()
+                && issuer_id.is_some();
+
+            if !is_live {
+                let report = parse_testers_csv(&csv_src, &groups).map_err(|e| e.to_string())?;
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+                    );
+                } else {
+                    println!(
+                        "TestFlight CSV Plan: total_rows={} valid={} duplicates_merged={} invalid={}",
+                        report.total_rows,
+                        report.valid_count,
+                        report.duplicates_merged,
+                        report.invalid_count
+                    );
+                    for err in &report.row_errors {
+                        println!("  INVALID row {}: {}", err.row, err.reason);
+                    }
+                }
+                if fail_on_invalid && report.invalid_count > 0 {
+                    return Err(format!(
+                        "TestFlight CSV validation failed with {} invalid row(s)",
+                        report.invalid_count
+                    ));
+                }
+                return Ok(());
+            }
+
+            let bundle = bundle_id.ok_or_else(|| "missing --bundle-id".to_string())?;
+            let kf = key_file.ok_or_else(|| "missing --key-file".to_string())?;
+            let kid = key_id.ok_or_else(|| "missing --key-id".to_string())?;
+            let iss = issuer_id.ok_or_else(|| "missing --issuer-id".to_string())?;
+            let pem = fs::read_to_string(&kf)
+                .map_err(|e| format!("failed reading {}: {e}", kf.display()))?;
+            let jwt_cfg = AppStoreConnectJwtConfig {
+                key_id: kid,
+                issuer_id: iss,
+                issued_at: now_unix_secs(),
+                ttl_seconds: 600,
+                scope: Vec::new(),
+            };
+            let token = jwt_cfg.sign_es256_pem(&pem).map_err(|e| e.to_string())?;
+            let base =
+                api_base_url.unwrap_or_else(|| "https://api.appstoreconnect.apple.com".to_string());
+            let client = AppStoreConnectClient::new(base, token);
+            let params = TestFlightBulkSyncParams {
+                bundle_id: bundle,
+                csv_source: csv_src,
+                default_groups: groups,
+                fail_on_invalid_rows: fail_on_invalid,
+            };
+            let res = sync_testflight_testers_csv(&client, &params).map_err(|e| e.to_string())?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&res).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "TestFlight Sync ({}): created={} already_exists={} groups_updated={} failed={} retries={}",
+                    res.app_id,
+                    res.created_count,
+                    res.already_exists_count,
+                    res.groups_updated_count,
+                    res.failed_count,
+                    res.total_retries
+                );
+            }
+            if res.failed_count > 0 {
+                return Err(format!(
+                    "TestFlight bulk tester sync had {} failure(s)",
+                    res.failed_count
+                ));
+            }
+            Ok(())
+        }
         None => {
             let (Some(platform), Some(lane)) = (cli.platform, cli.lane) else {
                 println!(
@@ -2247,6 +2570,82 @@ mod tests {
         assert!(matches!(
             init.command,
             Some(Command::Init {
+                dry_run: true,
+                json: true,
+                ..
+            })
+        ));
+    }
+
+    #[test]
+    fn cli_parses_pass7_subcommands_and_lanes_graph() {
+        let graph = Cli::try_parse_from([
+            "fastlane-rs",
+            "lanes",
+            "--fastfile",
+            "fastlane/Fastfile",
+            "--graph",
+            "--format",
+            "dot",
+        ])
+        .expect("parse lanes --graph");
+        assert!(matches!(
+            graph.command,
+            Some(Command::Lanes { graph: true, .. })
+        ));
+
+        let vipa = Cli::try_parse_from([
+            "fastlane-rs",
+            "validate-ipa",
+            "build/MyApp.ipa",
+            "--require-export-compliance",
+            "--json",
+        ])
+        .expect("parse validate-ipa");
+        assert!(matches!(
+            vipa.command,
+            Some(Command::ValidateIpa {
+                require_export_compliance: true,
+                json: true,
+                ..
+            })
+        ));
+
+        let axml = Cli::try_parse_from([
+            "fastlane-rs",
+            "inspect-axml",
+            "app/build/outputs/apk/release/app-release.apk",
+            "--min-target-sdk",
+            "35",
+            "--json",
+        ])
+        .expect("parse inspect-axml");
+        assert!(matches!(
+            axml.command,
+            Some(Command::InspectAxml {
+                min_target_sdk: 35,
+                json: true,
+                ..
+            })
+        ));
+
+        let testers = Cli::try_parse_from([
+            "fastlane-rs",
+            "import-testers",
+            "testers.csv",
+            "--group",
+            "External QA",
+            "--group",
+            "Beta VIP",
+            "--bundle-id",
+            "com.example.app",
+            "--dry-run",
+            "--json",
+        ])
+        .expect("parse import-testers");
+        assert!(matches!(
+            testers.command,
+            Some(Command::ImportTesters {
                 dry_run: true,
                 json: true,
                 ..

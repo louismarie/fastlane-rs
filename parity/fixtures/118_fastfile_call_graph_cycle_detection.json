@@ -1,0 +1,18 @@
+{
+  "kind": "fastfile_call_graph",
+  "fastfile": "platform :ios do\n  lane :release do\n    step_a\n  end\n\n  private_lane :step_a do\n    step_b\n  end\n\n  private_lane :step_b do\n    step_c\n  end\n\n  private_lane :step_c do\n    step_a\n  end\n\n  lane :self_loop do\n    self_loop\n  end\nend\n",
+  "expected_total_lanes": 5,
+  "expected_public_lanes": 2,
+  "expected_private_lanes": 3,
+  "expected_edge_count": 5,
+  "expected_has_cycles": true,
+  "expected_cycles": [
+    ["ios:self_loop", "ios:self_loop"],
+    ["ios:step_a", "ios:step_b", "ios:step_c", "ios:step_a"]
+  ],
+  "expected_unreachable_private_lanes": [],
+  "expected_dot_contains": [
+    "\"ios:step_c\" -> \"ios:step_a\" [color=\"#c62828\", penwidth=2];",
+    "\"ios:self_loop\" -> \"ios:self_loop\" [color=\"#c62828\", penwidth=2];"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "kind": "testflight_testers_csv",
+  "default_groups": ["All External"],
+  "csv": "\ufeffFirst Name,Last Name,Email,Groups\r\nAlice,\"O'Connor, Jr.\",Alice@Example.com,\"Beta VIP;QA\"\r\nBob,\"\"\"The Builder\"\"\",bob+ios@example.org,QA\r\nAlice,O'Connor,alice@example.com,\"Designers\"\r\nBad,Email,not-an-email,QA\r\nEmpty,Addr,,QA\r\nCarol,Ng,carol@sub.example.co.uk,\r\n",
+  "expected_total_rows": 6,
+  "expected_valid_count": 3,
+  "expected_duplicates_merged": 1,
+  "expected_invalid_count": 2,
+  "expected_testers": [
+    {
+      "email": "alice@example.com",
+      "first_name": "Alice",
+      "last_name": "O'Connor, Jr.",
+      "groups": ["All External", "Beta VIP", "Designers", "QA"]
+    },
+    {
+      "email": "bob+ios@example.org",
+      "first_name": "Bob",
+      "last_name": "\"The Builder\"",
+      "groups": ["All External", "QA"]
+    },
+    {
+      "email": "carol@sub.example.co.uk",
+      "first_name": "Carol",
+      "last_name": "Ng",
+      "groups": ["All External"]
+    }
+  ]
+}

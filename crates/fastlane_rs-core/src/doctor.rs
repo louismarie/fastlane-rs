@@ -1,4 +1,5 @@
 use crate::apk_signature::{verify_apk_manifest_file, ApkIntegritySeverity};
+use crate::axml::parse_axml_manifest;
 use crate::bplist::parse_plist_bytes;
 use crate::ci_helpers::{
     format_ci_annotations, format_gitlab_code_quality_json, AnnotationSeverity, CiAnnotation,
@@ -8,7 +9,8 @@ use crate::deliver_preflight::{preflight_android_dir, preflight_ios_dir};
 use crate::export_options::{parse_export_options_plist_file, ExportOptionsSeverity};
 use crate::gradle::parse_gradle_config;
 use crate::ios_preflight::{
-    validate_appiconset_dir, validate_entitlements_against_profile, EntitlementsVerifyOptions,
+    validate_appiconset_dir, validate_entitlements_against_profile, validate_ipa_preflight_file,
+    EntitlementsVerifyOptions, IosPreflightSeverity, IpaPreflightOptions,
 };
 use crate::match_vault::{parse_mobileprovision, PlistValue};
 use crate::parser::{
@@ -19,7 +21,7 @@ use crate::pbxproj::inspect_pbxproj;
 use crate::privacy_manifest::{validate_privacy_manifest_file, PrivacyIssueSeverity};
 use crate::redact::SecretRedactor;
 use crate::x509::{parse_x509_auto, verify_signing_identity, SigningVerifyOptions};
-use crate::zip::ZipLimits;
+use crate::zip::{SafeZipArchive, ZipLimits};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -234,14 +236,22 @@ pub fn run_doctor(opts: &DoctorOptions, redactor: Option<&SecretRedactor>) -> Do
     // 7. X.509 Certificate + .mobileprovision signing identity
     check_signing_identity(root, opts, &mut checks, &mut diagnostics);
 
-    // 8. Android APK/AAB MANIFEST.MF integrity
+    // 8. Android APK/AAB MANIFEST.MF + AXML integrity OR iOS .ipa PlugIns/.appex ITMS preflight
     if let Some(ref archive_path) = opts.apk_or_aab {
-        check_apk_manifest(
-            root,
-            Some(archive_path.as_path()),
-            &mut checks,
-            &mut diagnostics,
-        );
+        let is_ipa = archive_path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("ipa"));
+        if is_ipa {
+            check_ipa_preflight(root, archive_path.as_path(), &mut checks, &mut diagnostics);
+        } else {
+            check_apk_manifest(
+                root,
+                Some(archive_path.as_path()),
+                &mut checks,
+                &mut diagnostics,
+            );
+        }
     } else {
         checks.push(DoctorCheckResult {
             name: "apk_manifest".to_string(),
@@ -1421,6 +1431,25 @@ fn check_apk_manifest(
                     message: iss.message,
                 });
             }
+            if let Ok(raw) = fs::read(path) {
+                if let Ok(zip) = SafeZipArchive::open(&raw, ZipLimits::default()) {
+                    if let Ok(manifest_bytes) = zip.read_entry("AndroidManifest.xml") {
+                        if let Ok(axml) = parse_axml_manifest(&manifest_bytes) {
+                            if axml.debuggable == Some(true) {
+                                errors += 1;
+                                diagnostics.push(DoctorDiagnostic {
+                                    check: "apk_manifest".to_string(),
+                                    severity: DoctorSeverity::Error,
+                                    code: "android_manifest_debuggable_true".to_string(),
+                                    file: Some(rel.clone()),
+                                    line: None,
+                                    message: "Release blocker: compiled AndroidManifest.xml sets android:debuggable=\"true\" — Google Play rejects debuggable APKs".to_string(),
+                                });
+                            }
+                        }
+                    }
+                }
+            }
             checks.push(DoctorCheckResult {
                 name: "apk_manifest".to_string(),
                 status: status_from_counts(errors, warnings),
@@ -1452,6 +1481,73 @@ fn check_apk_manifest(
                 errors: 1,
                 warnings: 0,
                 summary: "unreadable APK/AAB archive".to_string(),
+            });
+        }
+    }
+}
+
+fn check_ipa_preflight(
+    root: &Path,
+    path: &Path,
+    checks: &mut Vec<DoctorCheckResult>,
+    diagnostics: &mut Vec<DoctorDiagnostic>,
+) {
+    let rel = rel_display(root, path);
+    match validate_ipa_preflight_file(path, ZipLimits::default(), &IpaPreflightOptions::default()) {
+        Ok(report) => {
+            let mut errors = 0usize;
+            let mut warnings = 0usize;
+            for iss in report.errors.into_iter().chain(report.warnings) {
+                let sev = match iss.severity {
+                    IosPreflightSeverity::Error => {
+                        errors += 1;
+                        DoctorSeverity::Error
+                    }
+                    IosPreflightSeverity::Warning => {
+                        warnings += 1;
+                        DoctorSeverity::Warning
+                    }
+                };
+                diagnostics.push(DoctorDiagnostic {
+                    check: "ipa_preflight".to_string(),
+                    severity: sev,
+                    code: iss.itms_code.unwrap_or(iss.code),
+                    file: Some(rel.clone()),
+                    line: None,
+                    message: iss.message,
+                });
+            }
+            checks.push(DoctorCheckResult {
+                name: "ipa_preflight".to_string(),
+                status: status_from_counts(errors, warnings),
+                target: Some(rel),
+                errors,
+                warnings,
+                summary: format!(
+                    "bundle={} extensions={} usage_checks={} valid={}",
+                    report.bundle_identifier.as_deref().unwrap_or("<unknown>"),
+                    report.app_extensions.len(),
+                    report.required_usage_descriptions.len(),
+                    report.valid
+                ),
+            });
+        }
+        Err(err) => {
+            diagnostics.push(DoctorDiagnostic {
+                check: "ipa_preflight".to_string(),
+                severity: DoctorSeverity::Error,
+                code: "IPA_PREFLIGHT_ERROR".to_string(),
+                file: Some(rel.clone()),
+                line: None,
+                message: format!("failed inspecting IPA archive: {err}"),
+            });
+            checks.push(DoctorCheckResult {
+                name: "ipa_preflight".to_string(),
+                status: DoctorCheckStatus::Failed,
+                target: Some(rel),
+                errors: 1,
+                warnings: 0,
+                summary: "unreadable IPA archive".to_string(),
             });
         }
     }

@@ -1,8 +1,11 @@
-use crate::bplist::parse_plist_bytes;
+use crate::bplist::{parse_plist_bytes, PlistFormat};
 use crate::deliver_preflight::{inspect_image_header, ImageFormat};
 use crate::error::FastlaneError;
-use crate::match_vault::{MobileProvision, PlistValue, ProvisioningProfileType};
+use crate::match_vault::{
+    parse_mobileprovision, MobileProvision, PlistValue, ProvisioningProfileType,
+};
 use crate::x509::bundle_id_matches_pattern;
+use crate::zip::{SafeZipArchive, ZipLimits};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -1085,5 +1088,683 @@ fn validate_generic_entitlement(
             });
         }
         _ => {}
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Deep iOS `.ipa` App Extension (`PlugIns/*.appex`) & ITMS Submission Preflight
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct AppExtensionInspection {
+    pub extension_name: String,
+    pub info_plist_path: String,
+    pub info_plist_format: PlistFormat,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bundle_identifier: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub short_version: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub build_version: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub minimum_os_version: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub extension_point_identifier: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum ExportComplianceStatus {
+    ExemptDeclared,
+    NonExemptWithCode,
+    NonExemptMissingCode,
+    Missing,
+    InvalidType,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct UsageDescriptionRequirement {
+    pub key: String,
+    pub triggers: Vec<String>,
+    pub present: bool,
+    pub non_empty: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct IpaPreflightIssue {
+    pub severity: IosPreflightSeverity,
+    pub code: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub itms_code: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bundle: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq, Eq)]
+pub struct IpaPreflightOptions {
+    /// When true, missing `ITSAppUsesNonExemptEncryption` or missing compliance code is promoted to an error.
+    #[serde(default)]
+    pub require_export_compliance: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct IpaPreflightReport {
+    pub valid: bool,
+    pub app_bundle_name: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bundle_identifier: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub short_version: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub build_version: Option<String>,
+    pub app_extensions: Vec<AppExtensionInspection>,
+    pub detected_frameworks: Vec<String>,
+    pub required_usage_descriptions: Vec<UsageDescriptionRequirement>,
+    pub export_compliance_status: ExportComplianceStatus,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub uses_non_exempt_encryption: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub export_compliance_code: Option<String>,
+    pub errors: Vec<IpaPreflightIssue>,
+    pub warnings: Vec<IpaPreflightIssue>,
+}
+
+/// Extract all embedded `Payload/<App>.app/PlugIns/*.appex/Info.plist` metadata deterministically
+/// from an already-opened `.ipa` archive.
+pub fn inspect_zip_app_extensions(
+    zip: &SafeZipArchive<'_>,
+    app_prefix: &str,
+) -> Result<Vec<AppExtensionInspection>, FastlaneError> {
+    let plugins_prefix = format!("{app_prefix}PlugIns/");
+    let mut plist_paths: BTreeMap<String, String> = BTreeMap::new();
+
+    for entry in zip.entries() {
+        let Some(rest) = entry.name.strip_prefix(&plugins_prefix) else {
+            continue;
+        };
+        let parts: Vec<&str> = rest.split('/').collect();
+        if parts.len() == 2
+            && parts.first().is_some_and(|p| p.ends_with(".appex"))
+            && parts.get(1).copied() == Some("Info.plist")
+        {
+            if let Some(ext_name) = parts.first() {
+                plist_paths.insert((*ext_name).to_string(), entry.name.clone());
+            }
+        }
+    }
+
+    let mut extensions = Vec::with_capacity(plist_paths.len());
+    for (extension_name, info_plist_path) in plist_paths {
+        let bytes = zip.read_entry(&info_plist_path)?;
+        let (fmt, val) = parse_plist_bytes(&bytes)?;
+        let dict = val.as_dict().ok_or_else(|| FastlaneError::ArchiveError {
+            message: format!("App extension '{info_plist_path}' root must be a dictionary"),
+        })?;
+        let bundle_identifier = dict
+            .get("CFBundleIdentifier")
+            .and_then(PlistValue::as_str)
+            .map(String::from);
+        let short_version = dict
+            .get("CFBundleShortVersionString")
+            .and_then(PlistValue::as_str)
+            .map(String::from);
+        let build_version = dict
+            .get("CFBundleVersion")
+            .and_then(PlistValue::as_str)
+            .map(String::from);
+        let minimum_os_version = dict
+            .get("MinimumOSVersion")
+            .and_then(PlistValue::as_str)
+            .map(String::from);
+        let extension_point_identifier = dict
+            .get("NSExtension")
+            .and_then(PlistValue::as_dict)
+            .and_then(|ns| ns.get("NSExtensionPointIdentifier"))
+            .and_then(PlistValue::as_str)
+            .map(String::from);
+
+        extensions.push(AppExtensionInspection {
+            extension_name,
+            info_plist_path,
+            info_plist_format: fmt,
+            bundle_identifier,
+            short_version,
+            build_version,
+            minimum_os_version,
+            extension_point_identifier,
+        });
+    }
+
+    Ok(extensions)
+}
+
+/// Deep offline App Store Connect ITMS submission preflight for an `.ipa` file on disk.
+pub fn validate_ipa_preflight_file(
+    path: &Path,
+    limits: ZipLimits,
+    opts: &IpaPreflightOptions,
+) -> Result<IpaPreflightReport, FastlaneError> {
+    let bytes = fs::read(path)?;
+    validate_ipa_preflight_bytes(&bytes, limits, opts)
+}
+
+/// Deep offline App Store Connect ITMS submission preflight for raw `.ipa` archive bytes:
+/// - Embedded `PlugIns/*.appex/Info.plist` inspection (Widgets, Share, Notification Extensions):
+///   - `ITMS-90473`: `CFBundleShortVersionString` mismatch between parent `.app` and `.appex`
+///   - `ITMS-90362`: `CFBundleVersion` mismatch between parent `.app` and `.appex`
+///   - `ITMS-90347`: extension `CFBundleIdentifier` not prefixed with `<parent_bundle_id>.*`
+/// - `ITMS-90683`: missing or empty `NS*UsageDescription` purpose strings when embedded frameworks,
+///   `UIRequiredDeviceCapabilities`, `UIBackgroundModes`, or entitlements declare camera, photo,
+///   location, bluetooth, microphone, contacts, calendar, Face ID, HealthKit, HomeKit, Motion,
+///   NFC, Siri, or App Tracking usage
+/// - `ITSAppUsesNonExemptEncryption` + `ITSEncryptionExportComplianceCode` export compliance check
+pub fn validate_ipa_preflight_bytes(
+    bytes: &[u8],
+    limits: ZipLimits,
+    opts: &IpaPreflightOptions,
+) -> Result<IpaPreflightReport, FastlaneError> {
+    let zip = SafeZipArchive::open(bytes, limits)?;
+    validate_ipa_preflight_zip(&zip, opts)
+}
+
+pub fn validate_ipa_preflight_zip(
+    zip: &SafeZipArchive<'_>,
+    opts: &IpaPreflightOptions,
+) -> Result<IpaPreflightReport, FastlaneError> {
+    let info_entry = zip
+        .entries()
+        .iter()
+        .find(|e| {
+            let parts: Vec<&str> = e.name.split('/').collect();
+            parts.len() == 3
+                && parts.first().copied() == Some("Payload")
+                && parts.get(1).is_some_and(|p| p.ends_with(".app"))
+                && parts.get(2).copied() == Some("Info.plist")
+        })
+        .ok_or_else(|| FastlaneError::ArchiveError {
+            message: "IPA archive missing Payload/<App>.app/Info.plist".to_string(),
+        })?;
+
+    let app_bundle_name = info_entry
+        .name
+        .split('/')
+        .nth(1)
+        .unwrap_or("App.app")
+        .to_string();
+    let app_prefix = format!("Payload/{app_bundle_name}/");
+
+    let plist_bytes = zip.read_entry_meta(info_entry)?;
+    let (_, plist_root) = parse_plist_bytes(&plist_bytes)?;
+    let dict = plist_root
+        .as_dict()
+        .ok_or_else(|| FastlaneError::ArchiveError {
+            message: "Info.plist root must be a dictionary".to_string(),
+        })?;
+
+    let bundle_identifier = dict
+        .get("CFBundleIdentifier")
+        .and_then(PlistValue::as_str)
+        .map(String::from);
+    let short_version = dict
+        .get("CFBundleShortVersionString")
+        .and_then(PlistValue::as_str)
+        .map(String::from);
+    let build_version = dict
+        .get("CFBundleVersion")
+        .and_then(PlistValue::as_str)
+        .map(String::from);
+
+    let mut errors: Vec<IpaPreflightIssue> = Vec::new();
+    let mut warnings: Vec<IpaPreflightIssue> = Vec::new();
+
+    // 1. Discover any PlugIns/*.appex directories missing Info.plist
+    let plugins_prefix = format!("{app_prefix}PlugIns/");
+    let mut all_appex_dirs: BTreeSet<String> = BTreeSet::new();
+    for entry in zip.entries() {
+        if let Some(rest) = entry.name.strip_prefix(&plugins_prefix) {
+            if let Some(first) = rest.split('/').next() {
+                if first.ends_with(".appex") {
+                    all_appex_dirs.insert(first.to_string());
+                }
+            }
+        }
+    }
+
+    let app_extensions = inspect_zip_app_extensions(zip, &app_prefix)?;
+    let found_ext_names: BTreeSet<&str> = app_extensions
+        .iter()
+        .map(|e| e.extension_name.as_str())
+        .collect();
+    for ext_dir in &all_appex_dirs {
+        if !found_ext_names.contains(ext_dir.as_str()) {
+            errors.push(IpaPreflightIssue {
+                severity: IosPreflightSeverity::Error,
+                code: "appex_missing_info_plist".to_string(),
+                itms_code: Some("ITMS-90362".to_string()),
+                bundle: Some(ext_dir.clone()),
+                key: None,
+                message: format!(
+                    "ITMS-90362: App extension 'PlugIns/{ext_dir}' is missing Info.plist"
+                ),
+            });
+        }
+    }
+
+    // 2. Validate every embedded PlugIns/*.appex against parent .app
+    let mut seen_ext_bundle_ids: BTreeSet<String> = BTreeSet::new();
+    for ext in &app_extensions {
+        // ITMS-90347: extension CFBundleIdentifier must be prefixed with "<parent_bundle_id>."
+        match (&bundle_identifier, &ext.bundle_identifier) {
+            (Some(parent_id), Some(ext_id)) => {
+                let required_prefix = format!("{parent_id}.");
+                let has_valid_prefix = ext_id.starts_with(&required_prefix)
+                    && ext_id.len() > required_prefix.len()
+                    && !ext_id.ends_with('.');
+                if !has_valid_prefix {
+                    errors.push(IpaPreflightIssue {
+                        severity: IosPreflightSeverity::Error,
+                        code: "appex_bundle_id_prefix_mismatch".to_string(),
+                        itms_code: Some("ITMS-90347".to_string()),
+                        bundle: Some(ext.extension_name.clone()),
+                        key: Some("CFBundleIdentifier".to_string()),
+                        message: format!(
+                            "ITMS-90347: extension '{}' CFBundleIdentifier '{}' must be prefixed with parent app bundle ID '{parent_id}.'",
+                            ext.extension_name, ext_id
+                        ),
+                    });
+                }
+                if !seen_ext_bundle_ids.insert(ext_id.clone()) {
+                    errors.push(IpaPreflightIssue {
+                        severity: IosPreflightSeverity::Error,
+                        code: "appex_duplicate_bundle_id".to_string(),
+                        itms_code: Some("ITMS-90347".to_string()),
+                        bundle: Some(ext.extension_name.clone()),
+                        key: Some("CFBundleIdentifier".to_string()),
+                        message: format!(
+                            "ITMS-90347: duplicate app extension CFBundleIdentifier '{ext_id}' in '{}'",
+                            ext.extension_name
+                        ),
+                    });
+                }
+            }
+            (_, None) => {
+                errors.push(IpaPreflightIssue {
+                    severity: IosPreflightSeverity::Error,
+                    code: "appex_missing_bundle_id".to_string(),
+                    itms_code: Some("ITMS-90347".to_string()),
+                    bundle: Some(ext.extension_name.clone()),
+                    key: Some("CFBundleIdentifier".to_string()),
+                    message: format!(
+                        "ITMS-90347: extension '{}' Info.plist is missing CFBundleIdentifier",
+                        ext.extension_name
+                    ),
+                });
+            }
+            (None, Some(_)) => {}
+        }
+
+        // ITMS-90473: CFBundleShortVersionString mismatch between parent .app and .appex
+        match (&short_version, &ext.short_version) {
+            (Some(parent_ver), Some(ext_ver)) if parent_ver != ext_ver => {
+                errors.push(IpaPreflightIssue {
+                    severity: IosPreflightSeverity::Error,
+                    code: "appex_short_version_mismatch".to_string(),
+                    itms_code: Some("ITMS-90473".to_string()),
+                    bundle: Some(ext.extension_name.clone()),
+                    key: Some("CFBundleShortVersionString".to_string()),
+                    message: format!(
+                        "ITMS-90473: extension '{}' CFBundleShortVersionString '{}' does not match parent app '{}'",
+                        ext.extension_name, ext_ver, parent_ver
+                    ),
+                });
+            }
+            (Some(parent_ver), None) => {
+                errors.push(IpaPreflightIssue {
+                    severity: IosPreflightSeverity::Error,
+                    code: "appex_short_version_missing".to_string(),
+                    itms_code: Some("ITMS-90473".to_string()),
+                    bundle: Some(ext.extension_name.clone()),
+                    key: Some("CFBundleShortVersionString".to_string()),
+                    message: format!(
+                        "ITMS-90473: extension '{}' is missing CFBundleShortVersionString (parent app has '{parent_ver}')",
+                        ext.extension_name
+                    ),
+                });
+            }
+            _ => {}
+        }
+
+        // ITMS-90362: CFBundleVersion mismatch between parent .app and .appex
+        match (&build_version, &ext.build_version) {
+            (Some(parent_build), Some(ext_build)) if parent_build != ext_build => {
+                errors.push(IpaPreflightIssue {
+                    severity: IosPreflightSeverity::Error,
+                    code: "appex_build_version_mismatch".to_string(),
+                    itms_code: Some("ITMS-90362".to_string()),
+                    bundle: Some(ext.extension_name.clone()),
+                    key: Some("CFBundleVersion".to_string()),
+                    message: format!(
+                        "ITMS-90362: extension '{}' CFBundleVersion '{}' does not match parent app '{}'",
+                        ext.extension_name, ext_build, parent_build
+                    ),
+                });
+            }
+            (Some(parent_build), None) => {
+                errors.push(IpaPreflightIssue {
+                    severity: IosPreflightSeverity::Error,
+                    code: "appex_build_version_missing".to_string(),
+                    itms_code: Some("ITMS-90362".to_string()),
+                    bundle: Some(ext.extension_name.clone()),
+                    key: Some("CFBundleVersion".to_string()),
+                    message: format!(
+                        "ITMS-90362: extension '{}' is missing CFBundleVersion (parent app has '{parent_build}')",
+                        ext.extension_name
+                    ),
+                });
+            }
+            _ => {}
+        }
+    }
+
+    // 3. Collect framework, capability, background-mode, and entitlement signals for ITMS-90683
+    let mut detected_frameworks: BTreeSet<String> = BTreeSet::new();
+    let mut required_map: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+
+    for entry in zip.entries() {
+        if let Some(rel) = entry.name.strip_prefix(&app_prefix) {
+            for seg in rel.split('/') {
+                if seg.ends_with(".framework") {
+                    detected_frameworks.insert(seg.to_string());
+                }
+            }
+        }
+    }
+
+    for fw in &detected_frameworks {
+        let trigger = format!("framework:{fw}");
+        for req_key in usage_keys_for_framework(fw) {
+            required_map
+                .entry((*req_key).to_string())
+                .or_default()
+                .insert(trigger.clone());
+        }
+    }
+
+    // Inspect UIRequiredDeviceCapabilities (array of strings OR dict of key -> true)
+    if let Some(caps) = dict.get("UIRequiredDeviceCapabilities") {
+        let cap_names: Vec<&str> = match caps {
+            PlistValue::Array(arr) => arr.iter().filter_map(PlistValue::as_str).collect(),
+            PlistValue::Dict(d) => d
+                .iter()
+                .filter_map(|(k, v)| (v.as_bool() == Some(true)).then_some(k.as_str()))
+                .collect(),
+            _ => Vec::new(),
+        };
+        for cap in cap_names {
+            let trigger = format!("capability:{cap}");
+            for req_key in usage_keys_for_capability(cap) {
+                required_map
+                    .entry((*req_key).to_string())
+                    .or_default()
+                    .insert(trigger.clone());
+            }
+        }
+    }
+
+    // Inspect UIBackgroundModes
+    if let Some(PlistValue::Array(modes)) = dict.get("UIBackgroundModes") {
+        for mode in modes.iter().filter_map(PlistValue::as_str) {
+            let trigger = format!("background_mode:{mode}");
+            for req_key in usage_keys_for_background_mode(mode) {
+                required_map
+                    .entry((*req_key).to_string())
+                    .or_default()
+                    .insert(trigger.clone());
+            }
+        }
+    }
+
+    // Inspect embedded.mobileprovision entitlements if present
+    let prov_path = format!("{app_prefix}embedded.mobileprovision");
+    if zip.contains(&prov_path) {
+        if let Ok(prov_bytes) = zip.read_entry(&prov_path) {
+            if let Ok(prof) = parse_mobileprovision(&prov_bytes) {
+                for (ent_key, ent_val) in &prof.entitlements {
+                    let enabled = match ent_val {
+                        PlistValue::Bool(b) => *b,
+                        PlistValue::Array(a) => !a.is_empty(),
+                        PlistValue::String(s) => !s.trim().is_empty(),
+                        _ => false,
+                    };
+                    if enabled {
+                        let trigger = format!("entitlement:{ent_key}");
+                        for req_key in usage_keys_for_entitlement(ent_key) {
+                            required_map
+                                .entry((*req_key).to_string())
+                                .or_default()
+                                .insert(trigger.clone());
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    let mut required_usage_descriptions = Vec::with_capacity(required_map.len());
+    for (key, triggers_set) in &required_map {
+        let triggers: Vec<String> = triggers_set.iter().cloned().collect();
+        let val_opt = dict.get(key);
+        let present = val_opt.is_some();
+        let non_empty = val_opt
+            .and_then(PlistValue::as_str)
+            .is_some_and(|s| !s.trim().is_empty());
+
+        if !present {
+            errors.push(IpaPreflightIssue {
+                severity: IosPreflightSeverity::Error,
+                code: "missing_usage_description".to_string(),
+                itms_code: Some("ITMS-90683".to_string()),
+                bundle: Some(app_bundle_name.clone()),
+                key: Some(key.clone()),
+                message: format!(
+                    "ITMS-90683: Info.plist is missing required purpose string '{key}' (triggered by {})",
+                    triggers.join(", ")
+                ),
+            });
+        } else if !non_empty {
+            errors.push(IpaPreflightIssue {
+                severity: IosPreflightSeverity::Error,
+                code: "empty_usage_description".to_string(),
+                itms_code: Some("ITMS-90683".to_string()),
+                bundle: Some(app_bundle_name.clone()),
+                key: Some(key.clone()),
+                message: format!(
+                    "ITMS-90683: Info.plist purpose string '{key}' must be a non-empty string (triggered by {})",
+                    triggers.join(", ")
+                ),
+            });
+        }
+
+        required_usage_descriptions.push(UsageDescriptionRequirement {
+            key: key.clone(),
+            triggers,
+            present,
+            non_empty,
+        });
+    }
+
+    // Also catch any declared NS*UsageDescription key that is empty even if no framework was bundled
+    for (k, v) in dict {
+        if k.starts_with("NS") && k.ends_with("UsageDescription") && !required_map.contains_key(k) {
+            let non_empty = v.as_str().is_some_and(|s| !s.trim().is_empty());
+            if !non_empty {
+                errors.push(IpaPreflightIssue {
+                    severity: IosPreflightSeverity::Error,
+                    code: "empty_usage_description".to_string(),
+                    itms_code: Some("ITMS-90683".to_string()),
+                    bundle: Some(app_bundle_name.clone()),
+                    key: Some(k.clone()),
+                    message: format!(
+                        "ITMS-90683: Info.plist declares '{k}' with an empty or non-string value"
+                    ),
+                });
+            }
+        }
+    }
+
+    // 4. Export Compliance (`ITSAppUsesNonExemptEncryption` + `ITSEncryptionExportComplianceCode`)
+    let export_compliance_code = dict
+        .get("ITSEncryptionExportComplianceCode")
+        .and_then(PlistValue::as_str)
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(String::from);
+
+    let (export_compliance_status, uses_non_exempt_encryption) = match dict
+        .get("ITSAppUsesNonExemptEncryption")
+    {
+        Some(PlistValue::Bool(false)) => (ExportComplianceStatus::ExemptDeclared, Some(false)),
+        Some(PlistValue::Bool(true)) => {
+            if export_compliance_code.is_some() {
+                (ExportComplianceStatus::NonExemptWithCode, Some(true))
+            } else {
+                let issue = IpaPreflightIssue {
+                        severity: if opts.require_export_compliance {
+                            IosPreflightSeverity::Error
+                        } else {
+                            IosPreflightSeverity::Warning
+                        },
+                        code: "export_compliance_code_missing".to_string(),
+                        itms_code: None,
+                        bundle: Some(app_bundle_name.clone()),
+                        key: Some("ITSEncryptionExportComplianceCode".to_string()),
+                        message: "Info.plist sets ITSAppUsesNonExemptEncryption=true without ITSEncryptionExportComplianceCode — App Store Connect will require manual export compliance review".to_string(),
+                    };
+                if opts.require_export_compliance {
+                    errors.push(issue);
+                } else {
+                    warnings.push(issue);
+                }
+                (ExportComplianceStatus::NonExemptMissingCode, Some(true))
+            }
+        }
+        Some(_) => {
+            errors.push(IpaPreflightIssue {
+                    severity: IosPreflightSeverity::Error,
+                    code: "export_compliance_invalid_type".to_string(),
+                    itms_code: Some("ITMS-90362".to_string()),
+                    bundle: Some(app_bundle_name.clone()),
+                    key: Some("ITSAppUsesNonExemptEncryption".to_string()),
+                    message: "ITMS-90362: Info.plist ITSAppUsesNonExemptEncryption must be a boolean (<true/> or <false/>)".to_string(),
+                });
+            (ExportComplianceStatus::InvalidType, None)
+        }
+        None => {
+            let issue = IpaPreflightIssue {
+                    severity: if opts.require_export_compliance {
+                        IosPreflightSeverity::Error
+                    } else {
+                        IosPreflightSeverity::Warning
+                    },
+                    code: "export_compliance_missing".to_string(),
+                    itms_code: None,
+                    bundle: Some(app_bundle_name.clone()),
+                    key: Some("ITSAppUsesNonExemptEncryption".to_string()),
+                    message: "Info.plist is missing ITSAppUsesNonExemptEncryption — TestFlight uploads will block on manual export compliance prompts unless set".to_string(),
+                };
+            if opts.require_export_compliance {
+                errors.push(issue);
+            } else {
+                warnings.push(issue);
+            }
+            (ExportComplianceStatus::Missing, None)
+        }
+    };
+
+    Ok(IpaPreflightReport {
+        valid: errors.is_empty(),
+        app_bundle_name,
+        bundle_identifier,
+        short_version,
+        build_version,
+        app_extensions,
+        detected_frameworks: detected_frameworks.into_iter().collect(),
+        required_usage_descriptions,
+        export_compliance_status,
+        uses_non_exempt_encryption,
+        export_compliance_code,
+        errors,
+        warnings,
+    })
+}
+
+fn usage_keys_for_framework(framework_name: &str) -> &'static [&'static str] {
+    match framework_name {
+        "AVFoundation.framework" | "VisionKit.framework" => &["NSCameraUsageDescription"],
+        "Photos.framework" | "PhotosUI.framework" | "AssetsLibrary.framework" => {
+            &["NSPhotoLibraryUsageDescription"]
+        }
+        "CoreLocation.framework" | "MapKit.framework" => &["NSLocationWhenInUseUsageDescription"],
+        "CoreBluetooth.framework" => &["NSBluetoothAlwaysUsageDescription"],
+        "Speech.framework" => &[
+            "NSSpeechRecognitionUsageDescription",
+            "NSMicrophoneUsageDescription",
+        ],
+        "Contacts.framework" | "ContactsUI.framework" => &["NSContactsUsageDescription"],
+        "EventKit.framework" | "EventKitUI.framework" => &["NSCalendarsUsageDescription"],
+        "LocalAuthentication.framework" => &["NSFaceIDUsageDescription"],
+        "HealthKit.framework" => &["NSHealthShareUsageDescription"],
+        "HomeKit.framework" => &["NSHomeKitUsageDescription"],
+        "CoreMotion.framework" => &["NSMotionUsageDescription"],
+        "AppTrackingTransparency.framework" => &["NSUserTrackingUsageDescription"],
+        "CoreNFC.framework" => &["NFCReaderUsageDescription"],
+        _ => &[],
+    }
+}
+
+fn usage_keys_for_capability(cap: &str) -> &'static [&'static str] {
+    match cap {
+        "camera"
+        | "still-camera"
+        | "auto-focus-camera"
+        | "front-facing-camera"
+        | "video-camera"
+        | "camera-flash" => &["NSCameraUsageDescription"],
+        "gps" | "location-services" => &["NSLocationWhenInUseUsageDescription"],
+        "bluetooth-le" => &["NSBluetoothAlwaysUsageDescription"],
+        "microphone" => &["NSMicrophoneUsageDescription"],
+        "healthkit" => &["NSHealthShareUsageDescription"],
+        "nfc" => &["NFCReaderUsageDescription"],
+        _ => &[],
+    }
+}
+
+fn usage_keys_for_background_mode(mode: &str) -> &'static [&'static str] {
+    match mode {
+        "location" => &[
+            "NSLocationWhenInUseUsageDescription",
+            "NSLocationAlwaysAndWhenInUseUsageDescription",
+        ],
+        "bluetooth-central" | "bluetooth-peripheral" => &["NSBluetoothAlwaysUsageDescription"],
+        "audio" | "voip" => &["NSMicrophoneUsageDescription"],
+        _ => &[],
+    }
+}
+
+fn usage_keys_for_entitlement(entitlement: &str) -> &'static [&'static str] {
+    match entitlement {
+        "com.apple.developer.healthkit" | "com.apple.developer.healthkit.access" => {
+            &["NSHealthShareUsageDescription"]
+        }
+        "com.apple.developer.homekit" => &["NSHomeKitUsageDescription"],
+        "com.apple.developer.nfc.readersession.formats" => &["NFCReaderUsageDescription"],
+        "com.apple.developer.siri" => &["NSSiriUsageDescription"],
+        "com.apple.developer.avfoundation.multitasking-camera-access" => {
+            &["NSCameraUsageDescription"]
+        }
+        _ => &[],
     }
 }

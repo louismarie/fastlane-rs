@@ -1,0 +1,28 @@
+{
+  "kind": "ipa_appex_itms_preflight",
+  "ipa": {
+    "app_name": "RocketApp.app",
+    "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.rocket</string><key>CFBundleShortVersionString</key><string>3.2.0</string><key>CFBundleVersion</key><string>410</string><key>ITSAppUsesNonExemptEncryption</key><false/></dict></plist>",
+    "extensions": [
+      {
+        "name": "RocketWidget.appex",
+        "bplist": true,
+        "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.rocket.widget</string><key>CFBundleShortVersionString</key><string>3.1.9</string><key>CFBundleVersion</key><string>410</string></dict></plist>"
+      },
+      {
+        "name": "ShareExtension.appex",
+        "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.rocket.share</string><key>CFBundleShortVersionString</key><string>3.2.0</string><key>CFBundleVersion</key><string>409</string></dict></plist>"
+      }
+    ]
+  },
+  "expected_valid": false,
+  "expected_extension_count": 2,
+  "expected_itms_codes": [
+    "ITMS-90473",
+    "ITMS-90362"
+  ],
+  "expected_error_codes": [
+    "appex_short_version_mismatch",
+    "appex_build_version_mismatch"
+  ]
+}

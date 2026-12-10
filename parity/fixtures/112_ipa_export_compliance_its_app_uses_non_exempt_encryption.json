@@ -1,0 +1,54 @@
+{
+  "kind": "ipa_appex_itms_preflight",
+  "cases": [
+    {
+      "ipa": {
+        "app_name": "AppMissingFlag.app",
+        "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.enc1</string><key>CFBundleShortVersionString</key><string>1.0.0</string><key>CFBundleVersion</key><string>1</string></dict></plist>"
+      },
+      "require_export_compliance": false,
+      "expected_valid": true,
+      "expected_export_compliance_status": "missing",
+      "expected_warning_codes": ["export_compliance_missing"]
+    },
+    {
+      "ipa": {
+        "app_name": "AppMissingFlagStrict.app",
+        "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.enc2</string><key>CFBundleShortVersionString</key><string>1.0.0</string><key>CFBundleVersion</key><string>1</string></dict></plist>"
+      },
+      "require_export_compliance": true,
+      "expected_valid": false,
+      "expected_export_compliance_status": "missing",
+      "expected_error_codes": ["export_compliance_missing"]
+    },
+    {
+      "ipa": {
+        "app_name": "AppNonExemptNoCode.app",
+        "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.enc3</string><key>CFBundleShortVersionString</key><string>1.0.0</string><key>CFBundleVersion</key><string>1</string><key>ITSAppUsesNonExemptEncryption</key><true/></dict></plist>"
+      },
+      "require_export_compliance": true,
+      "expected_valid": false,
+      "expected_export_compliance_status": "non_exempt_missing_code",
+      "expected_error_codes": ["export_compliance_code_missing"]
+    },
+    {
+      "ipa": {
+        "app_name": "AppNonExemptWithCode.app",
+        "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.enc4</string><key>CFBundleShortVersionString</key><string>1.0.0</string><key>CFBundleVersion</key><string>1</string><key>ITSAppUsesNonExemptEncryption</key><true/><key>ITSEncryptionExportComplianceCode</key><string>12345678-1234-1234-1234-1234567890ab</string></dict></plist>"
+      },
+      "require_export_compliance": true,
+      "expected_valid": true,
+      "expected_export_compliance_status": "non_exempt_with_code"
+    },
+    {
+      "ipa": {
+        "app_name": "AppInvalidType.app",
+        "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.enc5</string><key>CFBundleShortVersionString</key><string>1.0.0</string><key>CFBundleVersion</key><string>1</string><key>ITSAppUsesNonExemptEncryption</key><string>NO</string></dict></plist>"
+      },
+      "require_export_compliance": false,
+      "expected_valid": false,
+      "expected_export_compliance_status": "invalid_type",
+      "expected_error_codes": ["export_compliance_invalid_type"]
+    }
+  ]
+}

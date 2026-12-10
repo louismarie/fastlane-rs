@@ -1,0 +1,26 @@
+{
+  "kind": "ipa_appex_itms_preflight",
+  "ipa": {
+    "app_name": "SensorApp.app",
+    "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.sensors</string><key>CFBundleShortVersionString</key><string>1.0.0</string><key>CFBundleVersion</key><string>1</string><key>ITSAppUsesNonExemptEncryption</key><false/><key>UIBackgroundModes</key><array><string>location</string></array><key>NSLocationWhenInUseUsageDescription</key><string>   </string></dict></plist>",
+    "frameworks": [
+      "AVFoundation.framework",
+      "Photos.framework",
+      "CoreLocation.framework",
+      "CoreBluetooth.framework"
+    ],
+    "mobileprovision_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>AppIDName</key><string>SensorApp</string><key>CreationDate</key><date>2025-01-01T00:00:00Z</date><key>ExpirationDate</key><date>2028-01-01T00:00:00Z</date><key>Name</key><string>AppStore Sensors</string><key>TeamIdentifier</key><array><string>TEAM123456</string></array><key>UUID</key><string>aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee</string><key>Entitlements</key><dict><key>application-identifier</key><string>TEAM123456.com.example.sensors</string><key>com.apple.developer.healthkit</key><true/></dict></dict></plist>"
+  },
+  "expected_valid": false,
+  "expected_itms_codes": [
+    "ITMS-90683"
+  ],
+  "expected_missing_usage_keys": [
+    "NSCameraUsageDescription",
+    "NSPhotoLibraryUsageDescription",
+    "NSLocationWhenInUseUsageDescription",
+    "NSLocationAlwaysAndWhenInUseUsageDescription",
+    "NSBluetoothAlwaysUsageDescription",
+    "NSHealthShareUsageDescription"
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "kind": "testflight_testers_sync_http",
+  "bundle_id": "com.example.rocket",
+  "page_size": 1,
+  "default_groups": ["External QA"],
+  "beta_groups": [
+    { "id": "grp-int", "name": "Internal Team", "is_internal": true },
+    { "id": "grp-qa", "name": "External QA", "is_internal": false },
+    { "id": "grp-vip", "name": "VIP Beta", "is_internal": false }
+  ],
+  "seeded_beta_testers": [
+    { "id": "tester-existing-9", "email": "existing@example.com" }
+  ],
+  "transient_faults": [
+    {
+      "method": "POST",
+      "path_contains": "/v1/betaTesters",
+      "status_code": 429,
+      "retry_after": "0",
+      "count": 2
+    },
+    {
+      "method": "POST",
+      "path_contains": "/relationships/betaTesters",
+      "status_code": 503,
+      "count": 1
+    }
+  ],
+  "csv": "First Name,Last Name,Email,Groups\nAda,Lovelace,ada@example.com,VIP Beta\nExisting,User,EXISTING@example.com,VIP Beta\nGrace,Hopper,grace@example.com,\nGrace,Hopper,grace@example.com,VIP Beta\n",
+  "expected_created_count": 2,
+  "expected_already_exists_count": 1,
+  "expected_groups_updated_count": 1,
+  "expected_failed_count": 0,
+  "expected_min_retries": 3,
+  "expected_statuses_by_email": {
+    "ada@example.com": "created",
+    "existing@example.com": "already_exists_groups_updated",
+    "grace@example.com": "created"
+  }
+}

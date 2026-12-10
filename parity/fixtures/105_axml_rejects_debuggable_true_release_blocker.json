@@ -1,0 +1,25 @@
+{
+  "kind": "android_axml_inspect",
+  "encoding": "utf8",
+  "wrap_in_apk": true,
+  "min_target_sdk": 34,
+  "manifest": {
+    "package_name": "com.example.debugleak",
+    "version_code": 102,
+    "version_name": "1.0.2-rc1",
+    "min_sdk_version": 24,
+    "target_sdk_version": 35,
+    "permissions": [
+      "android.permission.INTERNET"
+    ],
+    "debuggable": true
+  },
+  "expected_encoding": "utf8",
+  "expected_package": "com.example.debugleak",
+  "expected_version_code": 102,
+  "expected_debuggable": true,
+  "expected_release_ready": false,
+  "expected_error_codes": [
+    "android_manifest_debuggable_true"
+  ]
+}

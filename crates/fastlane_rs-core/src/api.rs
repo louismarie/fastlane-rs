@@ -2809,6 +2809,7 @@ pub struct AscMockConfig {
     pub page_size: usize,
     pub beta_groups: Vec<(String, String, bool)>, // (id, name, is_internal)
     pub seeded_builds: Vec<AscMockSeedBuild>,
+    pub seeded_beta_testers: Vec<(String, String)>, // (id, email)
     pub transient_faults: Vec<TransientFault>,
 }
 
@@ -2823,6 +2824,8 @@ struct AscMockState {
     builds: Vec<AscMockSeedBuild>,
     beta_groups_catalog: Vec<(String, String, bool)>,
     beta_groups: BTreeMap<String, Vec<String>>,
+    beta_testers_by_email: BTreeMap<String, String>, // lowercase email -> tester_id
+    beta_group_testers: BTreeMap<String, BTreeSet<String>>, // group_id -> tester_ids
     localizations: BTreeMap<String, (String, String, String)>, // loc_id -> (build_id, locale, whats_new)
     faults: Vec<TransientFault>,
     next_seq: u64,
@@ -2911,6 +2914,11 @@ pub fn start_stateful_asc_mock_with_config(
         }
     }
 
+    let mut beta_testers_by_email = BTreeMap::new();
+    for (tid, email) in config.seeded_beta_testers {
+        beta_testers_by_email.insert(email.to_ascii_lowercase(), tid);
+    }
+
     let mut state = AscMockState {
         expected_public_key_pem: config.expected_public_key_pem,
         chunk_size: config.chunk_size.max(1),
@@ -2922,6 +2930,8 @@ pub fn start_stateful_asc_mock_with_config(
         builds: config.seeded_builds,
         beta_groups_catalog: config.beta_groups,
         beta_groups: BTreeMap::new(),
+        beta_testers_by_email,
+        beta_group_testers: BTreeMap::new(),
         localizations,
         faults: config.transient_faults,
         next_seq: 1,
@@ -3371,6 +3381,135 @@ pub fn start_stateful_asc_mock_with_config(
             return MockRouteResponse::ok_json(json!({
                 "data": { "id": loc_id, "type": "betaBuildLocalizations" }
             }));
+        }
+
+        // 6b. POST /v1/betaTesters (bulk TestFlight tester creation with 409 Conflict on duplicate email)
+        if rec.method == "POST" && path_no_q == "/v1/betaTesters" {
+            let email = rec
+                .json_body
+                .as_ref()
+                .and_then(|j| j.pointer("/data/attributes/email"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("")
+                .trim()
+                .to_ascii_lowercase();
+            if email.is_empty() {
+                return MockRouteResponse::status_json(
+                    400,
+                    json!({
+                        "errors": [{
+                            "status": "400",
+                            "code": "ENTITY_ERROR.ATTRIBUTE.REQUIRED",
+                            "title": "Email is required."
+                        }]
+                    }),
+                );
+            }
+            if state.beta_testers_by_email.contains_key(&email) {
+                return MockRouteResponse::status_json(
+                    409,
+                    json!({
+                        "errors": [{
+                            "status": "409",
+                            "code": "ENTITY_ERROR.ATTRIBUTE.INVALID.DUPLICATE",
+                            "title": "An entity with this email already exists."
+                        }]
+                    }),
+                );
+            }
+            let tid = format!("tester-{}", state.next_seq);
+            state.next_seq += 1;
+            state
+                .beta_testers_by_email
+                .insert(email.clone(), tid.clone());
+            if let Some(groups_arr) = rec
+                .json_body
+                .as_ref()
+                .and_then(|j| j.pointer("/data/relationships/betaGroups/data"))
+                .and_then(serde_json::Value::as_array)
+            {
+                for g in groups_arr {
+                    if let Some(gid) = g.get("id").and_then(serde_json::Value::as_str) {
+                        state
+                            .beta_group_testers
+                            .entry(gid.to_string())
+                            .or_default()
+                            .insert(tid.clone());
+                    }
+                }
+            }
+            let first = rec
+                .json_body
+                .as_ref()
+                .and_then(|j| j.pointer("/data/attributes/firstName"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("");
+            let last = rec
+                .json_body
+                .as_ref()
+                .and_then(|j| j.pointer("/data/attributes/lastName"))
+                .and_then(serde_json::Value::as_str)
+                .unwrap_or("");
+            return MockRouteResponse::created_json(json!({
+                "data": {
+                    "id": tid,
+                    "type": "betaTesters",
+                    "attributes": {
+                        "email": email,
+                        "firstName": first,
+                        "lastName": last
+                    }
+                }
+            }));
+        }
+
+        // 6c. GET /v1/betaTesters?filter[email]=...
+        if rec.method == "GET" && path_no_q == "/v1/betaTesters" {
+            let filter_email = parse_query_str(&rec.path, "filter[email]")
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            let data: Vec<serde_json::Value> = state
+                .beta_testers_by_email
+                .iter()
+                .filter(|(e, _)| filter_email.is_empty() || **e == filter_email)
+                .map(|(e, tid)| {
+                    json!({
+                        "id": tid,
+                        "type": "betaTesters",
+                        "attributes": { "email": e }
+                    })
+                })
+                .collect();
+            return MockRouteResponse::ok_json(json!({ "data": data }));
+        }
+
+        // 6d. POST /v1/betaGroups/{group_id}/relationships/betaTesters
+        if rec.method == "POST"
+            && path_no_q.starts_with("/v1/betaGroups/")
+            && path_no_q.ends_with("/relationships/betaTesters")
+        {
+            let group_id = path_no_q
+                .strip_prefix("/v1/betaGroups/")
+                .and_then(|s| s.strip_suffix("/relationships/betaTesters"))
+                .unwrap_or("")
+                .to_string();
+            if let Some(arr) = rec
+                .json_body
+                .as_ref()
+                .and_then(|j| j.get("data"))
+                .and_then(serde_json::Value::as_array)
+            {
+                for item in arr {
+                    if let Some(tid) = item.get("id").and_then(serde_json::Value::as_str) {
+                        state
+                            .beta_group_testers
+                            .entry(group_id.clone())
+                            .or_default()
+                            .insert(tid.to_string());
+                    }
+                }
+            }
+            return MockRouteResponse::ok_json(json!({ "ok": true, "groupId": group_id }));
         }
 
         // 6. POST /v1/betaGroups/{group_id}/relationships/builds

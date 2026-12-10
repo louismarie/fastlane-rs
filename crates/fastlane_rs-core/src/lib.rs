@@ -5,9 +5,11 @@ pub mod api;
 pub mod apk_signature;
 pub mod archive;
 pub mod ast;
+pub mod axml;
 pub mod bplist;
 pub mod build_cmd;
 pub mod build_log;
+pub mod call_graph;
 pub mod ci_helpers;
 pub mod coverage;
 pub mod crypto;
@@ -29,6 +31,7 @@ pub mod pbxproj;
 pub mod plist;
 pub mod privacy_manifest;
 pub mod redact;
+pub mod testers;
 pub mod x509;
 pub mod zip;
 
@@ -70,6 +73,24 @@ pub use ast::{
     PlatformBlock, PluginSpec, Pluginfile, Scanfile, Snapfile, Span, Stmt, StringPart, Supplyfile,
     Value,
 };
+pub use axml::{
+    encode_axml_manifest, inspect_apk_axml_bytes, parse_axml_document, parse_axml_manifest,
+    validate_axml_manifest_release, AxmlAttribute, AxmlDocument, AxmlElement, AxmlManifestInfo,
+    AxmlManifestSpec, AxmlPreflightIssue, AxmlPreflightSeverity, AxmlReleasePreflightReport,
+    AxmlStringPoolEncoding, AxmlValue, ANDROID_ATTR_ALLOW_BACKUP, ANDROID_ATTR_COMPILE_SDK_VERSION,
+    ANDROID_ATTR_DEBUGGABLE, ANDROID_ATTR_EXPORTED, ANDROID_ATTR_LABEL,
+    ANDROID_ATTR_MIN_SDK_VERSION, ANDROID_ATTR_NAME, ANDROID_ATTR_TARGET_SDK_VERSION,
+    ANDROID_ATTR_USES_CLEARTEXT_TRAFFIC, ANDROID_ATTR_VERSION_CODE, ANDROID_ATTR_VERSION_NAME,
+    ANDROID_NAMESPACE_URI, AXML_STRING_POOL_SORTED_FLAG, AXML_STRING_POOL_UTF8_FLAG,
+    MAX_AXML_ATTRS_PER_ELEMENT, MAX_AXML_CHUNKS, MAX_AXML_DEPTH, MAX_AXML_RESOURCE_MAP_ENTRIES,
+    MAX_AXML_STRING_COUNT, MAX_AXML_TOTAL_STRING_BYTES, RES_STRING_POOL_TYPE,
+    RES_VALUE_TYPE_ATTRIBUTE, RES_VALUE_TYPE_DIMENSION, RES_VALUE_TYPE_FLOAT,
+    RES_VALUE_TYPE_FRACTION, RES_VALUE_TYPE_INT_BOOLEAN, RES_VALUE_TYPE_INT_DEC,
+    RES_VALUE_TYPE_INT_HEX, RES_VALUE_TYPE_NULL, RES_VALUE_TYPE_REFERENCE, RES_VALUE_TYPE_STRING,
+    RES_XML_CDATA_TYPE, RES_XML_END_ELEMENT_TYPE, RES_XML_END_NAMESPACE_TYPE,
+    RES_XML_RESOURCE_MAP_TYPE, RES_XML_START_ELEMENT_TYPE, RES_XML_START_NAMESPACE_TYPE,
+    RES_XML_TYPE,
+};
 pub use bplist::{
     detect_plist_format, encode_bplist, parse_bplist, parse_plist_bytes, PlistFormat, BPLIST_MAGIC,
 };
@@ -81,6 +102,10 @@ pub use build_log::{
     parse_gradle_log, parse_junit_xml, parse_xcodebuild_log, AggregatedTestReport, BuildDiagnostic,
     BuildLogReport, BuildTool, CoberturaPackageSummary, CoberturaReport, DiagnosticSeverity,
     TestCaseResult, TestStatus, TestSuiteSummary,
+};
+pub use call_graph::{
+    analyze_fastfile_call_graph, format_call_graph_dot, CallGraphEdge, CallGraphNode,
+    FastfileCallGraph,
 };
 pub use ci_helpers::{
     build_slack_block_kit_payload, changelog_from_git_repo, detect_ci_provider,
@@ -141,10 +166,13 @@ pub use http::{
     RecordedRequest, RecordingMockServer, RetryOutcome, RetryPolicy,
 };
 pub use ios_preflight::{
-    compute_expected_icon_pixels, parse_entitlements_bytes, validate_appiconset_dir,
-    validate_appiconset_map, validate_entitlements_against_profile, validate_entitlements_map,
-    AppIconIssue, AppIconSlotInspection, AppIconValidationReport, EntitlementIssue,
-    EntitlementsValidationReport, EntitlementsVerifyOptions, IosPreflightSeverity,
+    compute_expected_icon_pixels, inspect_zip_app_extensions, parse_entitlements_bytes,
+    validate_appiconset_dir, validate_appiconset_map, validate_entitlements_against_profile,
+    validate_entitlements_map, validate_ipa_preflight_bytes, validate_ipa_preflight_file,
+    validate_ipa_preflight_zip, AppExtensionInspection, AppIconIssue, AppIconSlotInspection,
+    AppIconValidationReport, EntitlementIssue, EntitlementsValidationReport,
+    EntitlementsVerifyOptions, ExportComplianceStatus, IosPreflightSeverity, IpaPreflightIssue,
+    IpaPreflightOptions, IpaPreflightReport, UsageDescriptionRequirement,
 };
 pub use match_vault::{
     decrypt_match_file_auto, decrypt_match_file_with_kdf, decrypt_openssl_base64,
@@ -197,6 +225,11 @@ pub use privacy_manifest::{
 pub use redact::{
     is_sensitive_key, SecretRedactor, REDACTED_PLACEHOLDER, REDACTED_PRIVATE_KEY,
     REDACTED_SLACK_TOKEN, REDACTED_SLACK_WEBHOOK,
+};
+pub use testers::{
+    is_valid_email, parse_rfc4180_csv, parse_testers_csv, sync_testflight_testers_csv,
+    BetaTesterRecord, TestFlightBulkSyncParams, TestFlightBulkSyncResult, TesterCsvParseReport,
+    TesterCsvRowError, TesterSyncOutcome, TesterSyncStatus,
 };
 pub use x509::{
     build_x509_cert_der, bundle_id_matches_pattern, parse_iso8601_utc_to_unix, parse_x509_auto,

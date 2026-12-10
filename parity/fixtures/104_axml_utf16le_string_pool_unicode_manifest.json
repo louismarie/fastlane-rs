@@ -1,0 +1,30 @@
+{
+  "kind": "android_axml_inspect",
+  "encoding": "utf16le",
+  "wrap_in_apk": true,
+  "min_target_sdk": 34,
+  "manifest": {
+    "package_name": "com.example.global.app",
+    "version_code": 8801,
+    "version_name": "8.8.0-日本語",
+    "min_sdk_version": 26,
+    "target_sdk_version": 35,
+    "permissions": [
+      "android.permission.CAMERA",
+      "android.permission.INTERNET"
+    ],
+    "debuggable": false
+  },
+  "expected_encoding": "utf16_le",
+  "expected_package": "com.example.global.app",
+  "expected_version_code": 8801,
+  "expected_version_name": "8.8.0-日本語",
+  "expected_min_sdk": 26,
+  "expected_target_sdk": 35,
+  "expected_permissions": [
+    "android.permission.CAMERA",
+    "android.permission.INTERNET"
+  ],
+  "expected_debuggable": false,
+  "expected_release_ready": true
+}

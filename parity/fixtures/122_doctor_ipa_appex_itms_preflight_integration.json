@@ -1,0 +1,27 @@
+{
+  "kind": "doctor_preflight",
+  "now_unix": 1767225600,
+  "text_files": {
+    "fastlane/Fastfile": "default_platform(:ios)\nplatform :ios do\n  lane :release do\n    gym(scheme: \"App\")\n  end\nend\n"
+  },
+  "ipa": {
+    "app_name": "RocketApp.app",
+    "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.example.rocket</string><key>CFBundleShortVersionString</key><string>2.0.0</string><key>CFBundleVersion</key><string>200</string><key>ITSAppUsesNonExemptEncryption</key><false/></dict></plist>",
+    "frameworks": [
+      "AVFoundation.framework"
+    ],
+    "extensions": [
+      {
+        "name": "Widget.appex",
+        "info_plist_xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.other.widget</string><key>CFBundleShortVersionString</key><string>1.9.0</string><key>CFBundleVersion</key><string>200</string></dict></plist>"
+      }
+    ]
+  },
+  "expected_ok": false,
+  "expected_min_errors": 3,
+  "expected_diagnostic_codes": [
+    "ITMS-90347",
+    "ITMS-90473",
+    "ITMS-90683"
+  ]
+}

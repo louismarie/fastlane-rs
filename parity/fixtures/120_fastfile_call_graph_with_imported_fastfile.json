@@ -1,0 +1,25 @@
+{
+  "kind": "fastfile_call_graph",
+  "entry": "Fastfile",
+  "files": {
+    "Fastfile": "import(\"./SharedHelpers.rb\")\n\nplatform :ios do\n  lane :release do\n    common_bump\n    gym(scheme: \"App\")\n    pilot\n  end\nend\n",
+    "SharedHelpers.rb": "private_lane :common_bump do\n  increment_build_number(build_number: \"42\")\nend\n\nprivate_lane :orphan_shared do\n  sh(\"echo unused\")\nend\n"
+  },
+  "expected_total_lanes": 3,
+  "expected_public_lanes": 1,
+  "expected_private_lanes": 2,
+  "expected_edge_count": 1,
+  "expected_has_cycles": false,
+  "expected_unreachable_private_lanes": [
+    "orphan_shared"
+  ],
+  "expected_action_counts": {
+    "build_app": 1,
+    "upload_to_testflight": 1,
+    "increment_build_number": 1,
+    "sh": 1
+  },
+  "expected_dot_contains": [
+    "\"ios:release\" -> \"common_bump\";"
+  ]
+}
