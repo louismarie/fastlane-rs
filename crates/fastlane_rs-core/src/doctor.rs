@@ -12,11 +12,13 @@ use crate::ios_preflight::{
     validate_appiconset_dir, validate_entitlements_against_profile, validate_ipa_preflight_file,
     EntitlementsVerifyOptions, IosPreflightSeverity, IpaPreflightOptions,
 };
+use crate::macho::{verify_ipa_dsym_match_files, DsymVerificationSeverity};
 use crate::match_vault::{parse_mobileprovision, PlistValue};
 use crate::parser::{
     load_fastfile_with_imports, parse_appfile, parse_deliverfile, parse_gymfile, parse_matchfile,
     parse_pluginfile, parse_scanfile, parse_snapfile, parse_supplyfile,
 };
+use crate::pb::{inspect_aab_protobuf_bytes, validate_aab_release, AabPreflightSeverity};
 use crate::pbxproj::inspect_pbxproj;
 use crate::privacy_manifest::{validate_privacy_manifest_file, PrivacyIssueSeverity};
 use crate::redact::SecretRedactor;
@@ -106,6 +108,8 @@ pub struct DoctorOptions {
     pub entitlements: Option<PathBuf>,
     pub app_icon: Option<PathBuf>,
     pub apk_or_aab: Option<PathBuf>,
+    pub ipa: Option<PathBuf>,
+    pub dsym_zip: Option<PathBuf>,
     pub ios_metadata: Option<PathBuf>,
     pub ios_screenshots: Option<PathBuf>,
     pub android_metadata: Option<PathBuf>,
@@ -131,6 +135,8 @@ impl Default for DoctorOptions {
             entitlements: None,
             app_icon: None,
             apk_or_aab: None,
+            ipa: None,
+            dsym_zip: None,
             ios_metadata: None,
             ios_screenshots: None,
             android_metadata: None,
@@ -236,23 +242,26 @@ pub fn run_doctor(opts: &DoctorOptions, redactor: Option<&SecretRedactor>) -> Do
     // 7. X.509 Certificate + .mobileprovision signing identity
     check_signing_identity(root, opts, &mut checks, &mut diagnostics);
 
-    // 8. Android APK/AAB MANIFEST.MF + AXML integrity OR iOS .ipa PlugIns/.appex ITMS preflight
+    // 8. Android APK/AAB MANIFEST.MF + AXML/Protobuf integrity OR iOS .ipa PlugIns/.appex ITMS preflight
+    let mut ipa_for_dsym: Option<&Path> = opts.ipa.as_deref();
     if let Some(ref archive_path) = opts.apk_or_aab {
         let is_ipa = archive_path
             .extension()
             .and_then(|e| e.to_str())
             .is_some_and(|e| e.eq_ignore_ascii_case("ipa"));
         if is_ipa {
+            ipa_for_dsym = Some(archive_path.as_path());
             check_ipa_preflight(root, archive_path.as_path(), &mut checks, &mut diagnostics);
         } else {
             check_apk_manifest(
                 root,
                 Some(archive_path.as_path()),
+                opts.min_target_sdk,
                 &mut checks,
                 &mut diagnostics,
             );
         }
-    } else {
+    } else if opts.ipa.is_none() {
         checks.push(DoctorCheckResult {
             name: "apk_manifest".to_string(),
             status: DoctorCheckStatus::Skipped,
@@ -261,6 +270,20 @@ pub fn run_doctor(opts: &DoctorOptions, redactor: Option<&SecretRedactor>) -> Do
             warnings: 0,
             summary: "no APK/AAB archive supplied".to_string(),
         });
+    }
+
+    if let Some(ref explicit_ipa) = opts.ipa {
+        check_ipa_preflight(root, explicit_ipa.as_path(), &mut checks, &mut diagnostics);
+    }
+
+    if let (Some(ipa_path), Some(ref dsym_path)) = (ipa_for_dsym, &opts.dsym_zip) {
+        check_dsym_match(
+            root,
+            ipa_path,
+            dsym_path.as_path(),
+            &mut checks,
+            &mut diagnostics,
+        );
     }
 
     // 9. iOS deliver metadata & screenshots
@@ -1400,6 +1423,7 @@ fn check_signing_identity(
 fn check_apk_manifest(
     root: &Path,
     path: Option<&Path>,
+    min_target_sdk: u32,
     checks: &mut Vec<DoctorCheckResult>,
     diagnostics: &mut Vec<DoctorDiagnostic>,
 ) {
@@ -1433,7 +1457,33 @@ fn check_apk_manifest(
             }
             if let Ok(raw) = fs::read(path) {
                 if let Ok(zip) = SafeZipArchive::open(&raw, ZipLimits::default()) {
-                    if let Ok(manifest_bytes) = zip.read_entry("AndroidManifest.xml") {
+                    if zip.contains("base/manifest/AndroidManifest.xml") {
+                        if let Ok(aab_rep) = inspect_aab_protobuf_bytes(&raw, ZipLimits::default())
+                        {
+                            let preflight =
+                                validate_aab_release(&aab_rep, i64::from(min_target_sdk));
+                            for iss in preflight.errors.into_iter().chain(preflight.warnings) {
+                                let sev = match iss.severity {
+                                    AabPreflightSeverity::Error => {
+                                        errors += 1;
+                                        DoctorSeverity::Error
+                                    }
+                                    AabPreflightSeverity::Warning => {
+                                        warnings += 1;
+                                        DoctorSeverity::Warning
+                                    }
+                                };
+                                diagnostics.push(DoctorDiagnostic {
+                                    check: "apk_manifest".to_string(),
+                                    severity: sev,
+                                    code: iss.code,
+                                    file: Some(rel.clone()),
+                                    line: None,
+                                    message: iss.message,
+                                });
+                            }
+                        }
+                    } else if let Ok(manifest_bytes) = zip.read_entry("AndroidManifest.xml") {
                         if let Ok(axml) = parse_axml_manifest(&manifest_bytes) {
                             if axml.debuggable == Some(true) {
                                 errors += 1;
@@ -1481,6 +1531,74 @@ fn check_apk_manifest(
                 errors: 1,
                 warnings: 0,
                 summary: "unreadable APK/AAB archive".to_string(),
+            });
+        }
+    }
+}
+
+fn check_dsym_match(
+    root: &Path,
+    ipa_path: &Path,
+    dsym_path: &Path,
+    checks: &mut Vec<DoctorCheckResult>,
+    diagnostics: &mut Vec<DoctorDiagnostic>,
+) {
+    let rel = rel_display(root, dsym_path);
+    match verify_ipa_dsym_match_files(ipa_path, dsym_path, ZipLimits::default()) {
+        Ok(report) => {
+            let mut errors = 0usize;
+            let mut warnings = 0usize;
+            for iss in report.errors.into_iter().chain(report.warnings) {
+                let sev = match iss.severity {
+                    DsymVerificationSeverity::Error => {
+                        errors += 1;
+                        DoctorSeverity::Error
+                    }
+                    DsymVerificationSeverity::Warning => {
+                        warnings += 1;
+                        DoctorSeverity::Warning
+                    }
+                };
+                diagnostics.push(DoctorDiagnostic {
+                    check: "dsym_verify".to_string(),
+                    severity: sev,
+                    code: iss.code,
+                    file: Some(rel.clone()),
+                    line: None,
+                    message: iss.message,
+                });
+            }
+            checks.push(DoctorCheckResult {
+                name: "dsym_verify".to_string(),
+                status: status_from_counts(errors, warnings),
+                target: Some(rel),
+                errors,
+                warnings,
+                summary: format!(
+                    "binaries={} slices={}/{} ready={}",
+                    report.total_binaries_checked,
+                    report.matched_slices,
+                    report.total_slices_checked,
+                    report.ready_for_symbol_upload
+                ),
+            });
+        }
+        Err(err) => {
+            diagnostics.push(DoctorDiagnostic {
+                check: "dsym_verify".to_string(),
+                severity: DoctorSeverity::Error,
+                code: "DSYM_VERIFY_ERROR".to_string(),
+                file: Some(rel.clone()),
+                line: None,
+                message: format!("failed verifying .dSYM.zip against .ipa: {err}"),
+            });
+            checks.push(DoctorCheckResult {
+                name: "dsym_verify".to_string(),
+                status: DoctorCheckStatus::Failed,
+                target: Some(rel),
+                errors: 1,
+                warnings: 0,
+                summary: "unreadable .dSYM.zip or .ipa archive".to_string(),
             });
         }
     }

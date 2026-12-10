@@ -1,0 +1,41 @@
+{
+  "kind": "aab_protobuf_inspect",
+  "mode": "bundle_config_only",
+  "bundle_config": {
+    "bundletool_version": "1.18.0",
+    "bundle_type": "asset_only",
+    "split_dimensions": [
+      {
+        "dimension": "abi",
+        "negate": false
+      },
+      {
+        "dimension": "screen_density",
+        "negate": true
+      },
+      {
+        "dimension": "language",
+        "negate": true
+      },
+      {
+        "dimension": "texture_compression_format",
+        "negate": false,
+        "suffix_stripping_enabled": true,
+        "default_suffix": "astc"
+      }
+    ],
+    "uncompress_native_libraries": true,
+    "uncompress_dex_files": true,
+    "uncompressed_globs": [
+      "**.pak",
+      "**.so"
+    ],
+    "install_time_asset_compression": "uncompressed"
+  },
+  "expected_split_abi": true,
+  "expected_split_density": false,
+  "expected_split_language": false,
+  "expected_bundle_type": "asset_only",
+  "expected_uncompress_native_libs": true,
+  "expected_dim_count": 4
+}

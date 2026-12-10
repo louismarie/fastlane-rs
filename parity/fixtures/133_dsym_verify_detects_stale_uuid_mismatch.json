@@ -1,0 +1,29 @@
+{
+  "kind": "macho_dsym_verify",
+  "app_name": "WalletApp",
+  "ipa_main_slices": [
+    {
+      "arch": "arm64",
+      "uuid": "AAAAAAAA-1111-4222-8333-444444444444"
+    }
+  ],
+  "dsym_binaries": [
+    {
+      "name": "WalletApp",
+      "slices": [
+        {
+          "arch": "arm64",
+          "uuid": "BBBBBBBB-9999-4888-8777-666666666666"
+        }
+      ]
+    }
+  ],
+  "expected_valid": false,
+  "expected_ready": false,
+  "expected_matched_slices": 0,
+  "expected_total_slices": 1,
+  "expected_main_status": "uuid_mismatch",
+  "expected_error_codes": [
+    "dsym_uuid_mismatch"
+  ]
+}

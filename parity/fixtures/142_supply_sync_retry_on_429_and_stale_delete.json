@@ -1,0 +1,45 @@
+{
+  "kind": "store_diff_sync_http",
+  "platform": "android",
+  "delete_stale_screenshots": true,
+  "local_metadata": {
+    "en-US/title.txt": "RetryApp"
+  },
+  "remote_locales": [
+    {
+      "locale": "en-US",
+      "fields": {
+        "title": "RetryApp"
+      }
+    }
+  ],
+  "local_screenshots": [
+    {
+      "locale": "en-US",
+      "display_type": "phoneScreenshots",
+      "file_name": "1.png",
+      "content_tag": "fresh"
+    }
+  ],
+  "remote_screenshots": [
+    {
+      "id": "g-stale",
+      "locale": "en-US",
+      "display_type": "phoneScreenshots",
+      "file_name": "old.png",
+      "content_tag": "stale_img"
+    }
+  ],
+  "transient_faults": [
+    {
+      "method": "POST",
+      "path_contains": "/upload/",
+      "status_code": 429,
+      "count": 1
+    }
+  ],
+  "expected_committed": true,
+  "expected_uploaded_count": 1,
+  "expected_deleted_count": 1,
+  "expected_min_retries": 1
+}

@@ -1,0 +1,32 @@
+{
+  "kind": "release_publish_http",
+  "provider": "github",
+  "owner": "acme",
+  "repo": "mobile-app",
+  "tag_name": "v3.1.0",
+  "name": "v3.1.0",
+  "body": "## v3.1.0\n\n### Features\n- Real AAB protobuf decoder",
+  "assets": [
+    {
+      "name": "App-3.1.0.ipa",
+      "content_type": "application/octet-stream",
+      "content": "SYNTHETIC-IPA"
+    },
+    {
+      "name": "app-release-3.1.0.aab",
+      "content_type": "application/octet-stream",
+      "content": "SYNTHETIC-AAB"
+    }
+  ],
+  "transient_faults": [
+    {
+      "method": "POST",
+      "path_contains": "/uploads/",
+      "status_code": 503,
+      "count": 1
+    }
+  ],
+  "expected_updated_existing": false,
+  "expected_assets_count": 2,
+  "expected_min_retries": 1
+}

@@ -1,0 +1,78 @@
+{
+  "kind": "e2e_release_pipeline",
+  "ios_ipa_dsym": {
+    "app_name": "ShipApp",
+    "bundle_id": "com.example.ship",
+    "short_version": "2.3.0",
+    "build_version": "230",
+    "ipa_main_slices": [
+      {
+        "arch": "arm64",
+        "uuid": "11112222-3333-4444-8555-666677778888"
+      },
+      {
+        "arch": "x86_64",
+        "uuid": "9999AAAA-BBBB-4CCC-8DDD-EEEEFFFF0000"
+      }
+    ],
+    "dsym_binaries": [
+      {
+        "name": "ShipApp",
+        "slices": [
+          {
+            "arch": "arm64",
+            "uuid": "11112222-3333-4444-8555-666677778888"
+          },
+          {
+            "arch": "x86_64",
+            "uuid": "9999AAAA-BBBB-4CCC-8DDD-EEEEFFFF0000"
+          }
+        ]
+      }
+    ]
+  },
+  "deliver_sync": {
+    "local_metadata": {
+      "en-US/description.txt": "Updated iOS 2.3.0"
+    },
+    "remote_locales": [
+      {
+        "remote_id": "l1",
+        "locale": "en-US",
+        "fields": {
+          "description": "Old iOS 2.2.0"
+        }
+      }
+    ],
+    "local_screenshots": [
+      {
+        "locale": "en-US",
+        "display_type": "APP_IPHONE_67",
+        "file_name": "1.png",
+        "content_tag": "kept"
+      },
+      {
+        "locale": "en-US",
+        "display_type": "APP_IPHONE_67",
+        "file_name": "2.png",
+        "content_tag": "new_v23"
+      }
+    ],
+    "remote_screenshots": [
+      {
+        "id": "rs1",
+        "locale": "en-US",
+        "display_type": "APP_IPHONE_67",
+        "file_name": "1.png",
+        "content_tag": "kept"
+      }
+    ]
+  },
+  "current_version": "2.2.0",
+  "commits": [
+    "feat(ios): add widget refresh",
+    "fix(pay): resolve retry race"
+  ],
+  "expected_next_version": "2.3.0",
+  "release_provider": "github"
+}

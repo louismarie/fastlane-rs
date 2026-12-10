@@ -1,0 +1,85 @@
+{
+  "kind": "store_diff_plan",
+  "platform": "ios",
+  "delete_stale_screenshots": true,
+  "local_metadata": {
+    "en-US/description.txt": "Fast mobile app",
+    "en-US/release_notes.txt": "Bug fixes v2.1",
+    "de-DE/description.txt": "Schnelle App",
+    "ja/description.txt": "\u9ad8\u901f\u30a2\u30d7\u30ea"
+  },
+  "remote_locales": [
+    {
+      "remote_id": "l-en",
+      "locale": "en-US",
+      "fields": {
+        "description": "Fast mobile app",
+        "whatsNew": "Old notes v2.0"
+      }
+    },
+    {
+      "remote_id": "l-de",
+      "locale": "de-DE",
+      "fields": {
+        "description": "Schnelle App"
+      }
+    }
+  ],
+  "local_screenshots": [
+    {
+      "locale": "en-US",
+      "display_type": "APP_IPHONE_67",
+      "file_name": "01_home.png",
+      "content_tag": "same_v1"
+    },
+    {
+      "locale": "en-US",
+      "display_type": "APP_IPHONE_67",
+      "file_name": "02_cart.png",
+      "content_tag": "same_v2"
+    },
+    {
+      "locale": "en-US",
+      "display_type": "APP_IPHONE_67",
+      "file_name": "03_checkout.png",
+      "content_tag": "updated_v3"
+    }
+  ],
+  "remote_screenshots": [
+    {
+      "id": "s1",
+      "locale": "en-US",
+      "display_type": "APP_IPHONE_67",
+      "file_name": "01_home.png",
+      "content_tag": "same_v1"
+    },
+    {
+      "id": "s2",
+      "locale": "en-US",
+      "display_type": "APP_IPHONE_67",
+      "file_name": "02_cart.png",
+      "content_tag": "same_v2"
+    },
+    {
+      "id": "s3",
+      "locale": "en-US",
+      "display_type": "APP_IPHONE_67",
+      "file_name": "03_checkout.png",
+      "content_tag": "old_v3"
+    },
+    {
+      "id": "s4",
+      "locale": "en-US",
+      "display_type": "APP_IPHONE_67",
+      "file_name": "04_legacy.png",
+      "content_tag": "stale"
+    }
+  ],
+  "expected_locales_created": 1,
+  "expected_locales_updated": 1,
+  "expected_locales_unchanged": 1,
+  "expected_screenshots_uploaded": 1,
+  "expected_screenshots_skipped": 2,
+  "expected_screenshots_deleted": 1,
+  "expected_bytes_saved_positive": true
+}

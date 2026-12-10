@@ -734,6 +734,186 @@
       "category": "doctor-preflight",
       "description": "Verify fastlane-rs doctor catches PlugIns/*.appex ITMS-90347/ITMS-90473 & missing NS*UsageDescription ITMS-90683 on .ipa archives",
       "fixture": "fixtures/122_doctor_ipa_appex_itms_preflight_integration.json"
+    },
+    {
+      "id": "123_aab_protobuf_manifest_and_bundle_config_full",
+      "category": "android-aab-protobuf",
+      "description": "Decode real .aab base/manifest/AndroidManifest.xml (aapt.pb.XmlNode) & BundleConfig.pb (permissions, SDKs, debuggable=false, ABI/density/language splits)",
+      "fixture": "fixtures/123_aab_protobuf_manifest_and_bundle_config_full.json"
+    },
+    {
+      "id": "124_aab_protobuf_debuggable_and_exported_preflight_blockers",
+      "category": "android-aab-protobuf",
+      "description": "Catch Play Store blockers in protobuf .aab: debuggable=true, targetSdkVersion < 34, missing android:exported on intent-filter, cleartext traffic & disabled ABI splits",
+      "fixture": "fixtures/124_aab_protobuf_debuggable_and_exported_preflight_blockers.json"
+    },
+    {
+      "id": "125_aab_bundle_config_split_dimensions_and_negate",
+      "category": "android-aab-protobuf",
+      "description": "Decode BundleConfig.pb split_dimensions (ABI, SCREEN_DENSITY, LANGUAGE, TEXTURE_COMPRESSION_FORMAT), negate flags, suffix_stripping & ASSET_ONLY bundle type",
+      "fixture": "fixtures/125_aab_bundle_config_split_dimensions_and_negate.json"
+    },
+    {
+      "id": "126_aab_protobuf_wire_types_varint_fixed_zigzag_roundtrip",
+      "category": "android-aab-protobuf",
+      "description": "Verify pure-Rust protobuf wire decoder across Varint, Fixed64, LengthDelimited, Fixed32, zigzag sint32/sint64, packed varints & Android resource_id fallback",
+      "fixture": "fixtures/126_aab_protobuf_wire_types_varint_fixed_zigzag_roundtrip.json"
+    },
+    {
+      "id": "127_aab_protobuf_corrupt_varint_and_depth_limit_rejected",
+      "category": "android-aab-protobuf",
+      "description": "Reject adversarial protobuf payloads (11-byte varint overflow, truncated length-delimited field, invalid wire type, field 0, nesting depth > 32) without panicking",
+      "fixture": "fixtures/127_aab_protobuf_corrupt_varint_and_depth_limit_rejected.json"
+    },
+    {
+      "id": "128_aab_protobuf_multi_module_dynamic_features",
+      "category": "android-aab-protobuf",
+      "description": "Inspect multi-module dynamic-feature .aab (base, dynamic_pay, ondemand_ar) with arm64-v8a/x86_64 native ABIs and BundleConfig.pb",
+      "fixture": "fixtures/128_aab_protobuf_multi_module_dynamic_features.json"
+    },
+    {
+      "id": "129_doctor_aab_protobuf_debuggable_release_blocker",
+      "category": "doctor-preflight",
+      "description": "Verify fastlane-rs doctor catches android:debuggable=\"true\" and low targetSdkVersion inside a real protobuf .aab archive",
+      "fixture": "fixtures/129_doctor_aab_protobuf_debuggable_release_blocker.json"
+    },
+    {
+      "id": "130_macho_64bit_thin_load_commands_full",
+      "category": "macho-dsym",
+      "description": "Parse 64-bit Thin arm64 Mach-O load commands (LC_UUID, LC_BUILD_VERSION iOS 15.0 / SDK 18.0, Swift+Clang tools, LC_ENCRYPTION_INFO_64, LC_CODE_SIGNATURE)",
+      "fixture": "fixtures/130_macho_64bit_thin_load_commands_full.json"
+    },
+    {
+      "id": "131_macho_fat_universal_arm64_x86_64_uuids",
+      "category": "macho-dsym",
+      "description": "Parse Universal FAT_MAGIC Mach-O binary containing distinct LC_UUIDs for arm64 and x86_64 slices",
+      "fixture": "fixtures/131_macho_fat_universal_arm64_x86_64_uuids.json"
+    },
+    {
+      "id": "132_dsym_verify_ipa_universal_full_match",
+      "category": "macho-dsym",
+      "description": "Verify Universal .ipa (arm64 + x86_64 main binary + Widget.appex) matches accompanying .dSYM.zip DWARF UUIDs 100% before symbol upload",
+      "fixture": "fixtures/132_dsym_verify_ipa_universal_full_match.json"
+    },
+    {
+      "id": "133_dsym_verify_detects_stale_uuid_mismatch",
+      "category": "macho-dsym",
+      "description": "Catch stale .dSYM.zip where arm64 LC_UUID mismatches the .ipa main binary offline before uploading to Sentry/Crashlytics",
+      "fixture": "fixtures/133_dsym_verify_detects_stale_uuid_mismatch.json"
+    },
+    {
+      "id": "134_dsym_verify_detects_missing_arch_slice_and_missing_dsym",
+      "category": "macho-dsym",
+      "description": "Catch missing x86_64 architecture slice in main dSYM and missing extension dSYM bundle inside .dSYM.zip",
+      "fixture": "fixtures/134_dsym_verify_detects_missing_arch_slice_and_missing_dsym.json"
+    },
+    {
+      "id": "135_macho_malformed_and_truncated_headers_rejected",
+      "category": "macho-dsym",
+      "description": "Reject malformed Mach-O binaries (bad magic, truncated LC_UUID, nfat > 64, cmdsize < 8) cleanly with typed errors",
+      "fixture": "fixtures/135_macho_malformed_and_truncated_headers_rejected.json"
+    },
+    {
+      "id": "136_macho_encrypted_fairplay_and_missing_codesig_warning",
+      "category": "macho-dsym",
+      "description": "Flag FairPlay encrypted Mach-O slice (cryptid=1) and missing LC_CODE_SIGNATURE as verification advisories while matching UUIDs",
+      "fixture": "fixtures/136_macho_encrypted_fairplay_and_missing_codesig_warning.json"
+    },
+    {
+      "id": "137_deliver_diff_plan_skips_unchanged_sha256_screenshots",
+      "category": "store-diff-sync",
+      "description": "Plan deterministic iOS deliver diff: skip unchanged locale & SHA-256 screenshots, update changed locale, create new locale & delete stale screenshot",
+      "fixture": "fixtures/137_deliver_diff_plan_skips_unchanged_sha256_screenshots.json"
+    },
+    {
+      "id": "138_supply_diff_plan_skips_unchanged_android_listings_and_images",
+      "category": "store-diff-sync",
+      "description": "Plan deterministic Android supply diff across en-US/fr-FR/es-ES listings and phoneScreenshots/sevenInchScreenshots skipping unchanged SHA-256 images",
+      "fixture": "fixtures/138_supply_diff_plan_skips_unchanged_android_listings_and_images.json"
+    },
+    {
+      "id": "139_deliver_incremental_sync_live_http_mock",
+      "category": "stateful-http-upload",
+      "description": "Execute live HTTP iOS deliver diff sync against stateful ASC mock: skip unchanged locale & SHA-256 screenshots, upload only modified/new assets",
+      "fixture": "fixtures/139_deliver_incremental_sync_live_http_mock.json"
+    },
+    {
+      "id": "140_supply_incremental_sync_live_http_mock",
+      "category": "stateful-http-upload",
+      "description": "Execute live HTTP Android supply diff sync inside Play Edit transaction: skip unchanged SHA-256 image and commit only modified locale + new screenshot",
+      "fixture": "fixtures/140_supply_incremental_sync_live_http_mock.json"
+    },
+    {
+      "id": "141_deliver_sync_noop_zero_uploads_when_in_sync",
+      "category": "stateful-http-upload",
+      "description": "Verify live HTTP iOS deliver sync sends ZERO mutation requests when all local metadata and screenshot SHA-256 checksums match remote",
+      "fixture": "fixtures/141_deliver_sync_noop_zero_uploads_when_in_sync.json"
+    },
+    {
+      "id": "142_supply_sync_retry_on_429_and_stale_delete",
+      "category": "stateful-http-upload",
+      "description": "Verify live HTTP Android supply diff sync recovers from HTTP 429 rate-limit during image upload and deletes stale remote screenshot",
+      "fixture": "fixtures/142_supply_sync_retry_on_429_and_stale_delete.json"
+    },
+    {
+      "id": "143_semver_conventional_commits_major_minor_patch_matrix",
+      "category": "release-automation",
+      "description": "Verify Conventional Commits SemVer calculator across major (! / BREAKING CHANGE), 0.x breaking -> minor, feat -> minor, fix/perf -> patch & chore-only -> none",
+      "fixture": "fixtures/143_semver_conventional_commits_major_minor_patch_matrix.json"
+    },
+    {
+      "id": "144_semver_prerelease_rc_and_grouped_markdown_changelog",
+      "category": "release-automation",
+      "description": "Calculate prerelease SemVer bumps (1.4.0-rc.1 -> 1.4.0-rc.2, 1.4.0 -> 1.5.0-beta.1) and generate deterministic grouped Markdown changelog with compare links",
+      "fixture": "fixtures/144_semver_prerelease_rc_and_grouped_markdown_changelog.json"
+    },
+    {
+      "id": "145_github_release_payload_and_live_http_publish_with_assets",
+      "category": "stateful-http-upload",
+      "description": "Publish GitHub Release (set_github_release) over live HTTP with binary .ipa & .aab asset uploads, SHA-256 verification, and 503 retry recovery",
+      "fixture": "fixtures/145_github_release_payload_and_live_http_publish_with_assets.json"
+    },
+    {
+      "id": "146_gitlab_release_payload_and_live_http_publish",
+      "category": "stateful-http-upload",
+      "description": "Publish GitLab Release (create_release) over live HTTP with URL-encoded project path, milestones, assets.links, and 429 retry recovery",
+      "fixture": "fixtures/146_gitlab_release_payload_and_live_http_publish.json"
+    },
+    {
+      "id": "147_github_release_upsert_existing_tag_and_redaction",
+      "category": "stateful-http-upload",
+      "description": "Upsert existing GitHub release on HTTP 422 already_exists (GET tag -> PATCH release) while scrubbing embedded bearer token from release body",
+      "fixture": "fixtures/147_github_release_upsert_existing_tag_and_redaction.json"
+    },
+    {
+      "id": "148_fastfile_release_pipeline_set_github_release_and_dsym",
+      "category": "dsl",
+      "description": "Execute Fastfile release lane orchestrating changelog_from_git_commits, upload_symbols_to_crashlytics, deliver, supply & set_github_release",
+      "fixture": "fixtures/148_fastfile_release_pipeline_set_github_release_and_dsym.json"
+    },
+    {
+      "id": "149_e2e_ios_release_ipa_dsym_deliver_diff_github_release",
+      "category": "e2e-release",
+      "description": "End-to-end iOS release: inspect .ipa, verify Universal .dSYM.zip LC_UUIDs, execute live HTTP deliver diff sync, compute SemVer/changelog & publish GitHub Release with .ipa asset",
+      "fixture": "fixtures/149_e2e_ios_release_ipa_dsym_deliver_diff_github_release.json"
+    },
+    {
+      "id": "150_e2e_android_release_aab_pb_supply_diff_gitlab_release",
+      "category": "e2e-release",
+      "description": "End-to-end Android release: decode .aab protobuf manifest & BundleConfig.pb, run Play preflight, execute live HTTP supply diff sync, compute SemVer & publish GitLab Release",
+      "fixture": "fixtures/150_e2e_android_release_aab_pb_supply_diff_gitlab_release.json"
+    },
+    {
+      "id": "151_e2e_cross_platform_dual_store_sync_and_release_notes",
+      "category": "e2e-release",
+      "description": "End-to-end cross-platform iOS+Android release verifying version parity across .ipa/.dSYM & .aab protobuf, dual-store HTTP diff sync & unified SemVer release",
+      "fixture": "fixtures/151_e2e_cross_platform_dual_store_sync_and_release_notes.json"
+    },
+    {
+      "id": "152_doctor_dsym_and_aab_protobuf_combined_preflight",
+      "category": "doctor-preflight",
+      "description": "Verify fastlane-rs doctor catches stale .dSYM.zip LC_UUID mismatch and .aab protobuf debuggable blocker together in one preflight run",
+      "fixture": "fixtures/152_doctor_dsym_and_aab_protobuf_combined_preflight.json"
     }
   ]
 }

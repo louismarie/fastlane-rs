@@ -7,14 +7,16 @@ use crate::crypto::{hex_encode, sha256};
 use crate::error::FastlaneError;
 use crate::ios_preflight::{inspect_zip_app_extensions, AppExtensionInspection};
 use crate::match_vault::{parse_mobileprovision, PlistValue, ProvisioningProfileType};
+use crate::pb::{
+    encode_aapt_manifest, encode_bundle_config_detailed, parse_aapt_manifest,
+    parse_bundle_config_detailed, AabManifestSpec, BundleConfigDetails,
+};
 use crate::privacy_manifest::{inspect_zip_privacy_manifests, EmbeddedPrivacyManifest};
 use crate::zip::{SafeZipArchive, ZipLimits};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
-
-const MAX_PROTO_DEPTH: usize = 32;
 
 // Mach-O magic numbers
 const MH_MAGIC: u32 = 0xfeed_face;
@@ -641,224 +643,28 @@ pub fn parse_android_manifest_auto(
     Ok((AndroidManifestFormat::Protobuf, parsed))
 }
 
-/// Parse an AAPT2 protobuf-encoded `AndroidManifest.xml` (`aapt.pb.XmlNode`).
+/// Parse an AAPT2 protobuf-encoded `AndroidManifest.xml` (`aapt.pb.XmlNode`) using `pb.rs`.
 pub fn parse_android_proto_manifest(bytes: &[u8]) -> Result<ParsedAndroidManifest, FastlaneError> {
-    if bytes.is_empty() {
-        return Err(FastlaneError::ArchiveError {
-            message: "empty protobuf AndroidManifest.xml".to_string(),
-        });
-    }
-    let mut out = ParsedAndroidManifest::default();
-    parse_proto_xml_node(bytes, 0, &mut out)?;
-    if out.package_name.is_none()
-        && out.version_code.is_none()
-        && out.version_name.is_none()
-        && out.min_sdk_version.is_none()
-        && out.target_sdk_version.is_none()
-    {
-        return Err(FastlaneError::ArchiveError {
-            message: "protobuf AndroidManifest.xml contained no manifest attributes".to_string(),
-        });
-    }
-    Ok(out)
-}
-
-fn parse_proto_xml_node(
-    bytes: &[u8],
-    depth: usize,
-    out: &mut ParsedAndroidManifest,
-) -> Result<(), FastlaneError> {
-    if depth >= MAX_PROTO_DEPTH {
-        return Err(FastlaneError::ArchiveError {
-            message: "protobuf AndroidManifest.xml maximum depth exceeded".to_string(),
-        });
-    }
-    let mut pos = 0usize;
-    while pos < bytes.len() {
-        let (field_num, wire_type) = read_proto_key(bytes, &mut pos)?;
-        match (field_num, wire_type) {
-            (1, 2) => {
-                let elem_bytes = read_proto_bytes(bytes, &mut pos)?;
-                parse_proto_xml_element(elem_bytes, depth + 1, out)?;
-            }
-            _ => skip_proto_field(bytes, wire_type, &mut pos)?,
-        }
-    }
-    Ok(())
-}
-
-fn parse_proto_xml_element(
-    bytes: &[u8],
-    depth: usize,
-    out: &mut ParsedAndroidManifest,
-) -> Result<(), FastlaneError> {
-    if depth >= MAX_PROTO_DEPTH {
-        return Err(FastlaneError::ArchiveError {
-            message: "protobuf XmlElement maximum depth exceeded".to_string(),
-        });
-    }
-    let mut elem_name = String::new();
-    let mut raw_attrs: Vec<&[u8]> = Vec::new();
-    let mut children: Vec<&[u8]> = Vec::new();
-
-    let mut pos = 0usize;
-    while pos < bytes.len() {
-        let (field_num, wire_type) = read_proto_key(bytes, &mut pos)?;
-        match (field_num, wire_type) {
-            (3, 2) => {
-                let name_bytes = read_proto_bytes(bytes, &mut pos)?;
-                elem_name = String::from_utf8_lossy(name_bytes).to_string();
-            }
-            (4, 2) => {
-                raw_attrs.push(read_proto_bytes(bytes, &mut pos)?);
-            }
-            (5, 2) => {
-                children.push(read_proto_bytes(bytes, &mut pos)?);
-            }
-            _ => skip_proto_field(bytes, wire_type, &mut pos)?,
-        }
-    }
-
-    if elem_name == "manifest" || elem_name == "uses-sdk" {
-        for attr_bytes in raw_attrs {
-            let (name, str_val, int_val) = parse_proto_xml_attribute(attr_bytes)?;
-            apply_manifest_attribute(&elem_name, &name, str_val.as_deref(), int_val, out);
-        }
-    }
-
-    for child in children {
-        parse_proto_xml_node(child, depth + 1, out)?;
-    }
-    Ok(())
-}
-
-fn parse_proto_xml_attribute(
-    bytes: &[u8],
-) -> Result<(String, Option<String>, Option<i64>), FastlaneError> {
-    let mut name = String::new();
-    let mut str_val = None;
-    let mut int_val = None;
-
-    let mut pos = 0usize;
-    while pos < bytes.len() {
-        let (field_num, wire_type) = read_proto_key(bytes, &mut pos)?;
-        match (field_num, wire_type) {
-            (2, 2) => {
-                let b = read_proto_bytes(bytes, &mut pos)?;
-                name = String::from_utf8_lossy(b).to_string();
-            }
-            (3, 2) => {
-                let b = read_proto_bytes(bytes, &mut pos)?;
-                let s = String::from_utf8_lossy(b).to_string();
-                if !s.is_empty() {
-                    if let Ok(n) = s.parse::<i64>() {
-                        int_val.get_or_insert(n);
-                    }
-                    str_val = Some(s);
-                }
-            }
-            (6, 2) => {
-                let item_bytes = read_proto_bytes(bytes, &mut pos)?;
-                let (item_str, item_int) = parse_proto_item(item_bytes)?;
-                if item_str.is_some() {
-                    str_val = item_str;
-                }
-                if item_int.is_some() {
-                    int_val = item_int;
-                }
-            }
-            _ => skip_proto_field(bytes, wire_type, &mut pos)?,
-        }
-    }
-    Ok((name, str_val, int_val))
-}
-
-fn parse_proto_item(bytes: &[u8]) -> Result<(Option<String>, Option<i64>), FastlaneError> {
-    let mut str_val = None;
-    let mut int_val = None;
-    let mut pos = 0usize;
-    while pos < bytes.len() {
-        let (field_num, wire_type) = read_proto_key(bytes, &mut pos)?;
-        match (field_num, wire_type) {
-            (2, 2) | (3, 2) => {
-                // String / RawString message: field 1 = value
-                let msg = read_proto_bytes(bytes, &mut pos)?;
-                let mut sp = 0usize;
-                while sp < msg.len() {
-                    let (sf, sw) = read_proto_key(msg, &mut sp)?;
-                    if sf == 1 && sw == 2 {
-                        let sb = read_proto_bytes(msg, &mut sp)?;
-                        str_val = Some(String::from_utf8_lossy(sb).to_string());
-                    } else {
-                        skip_proto_field(msg, sw, &mut sp)?;
-                    }
-                }
-            }
-            (7, 2) => {
-                // Primitive message: field 6 = int_decimal_value, field 7 = int_hexadecimal_value
-                let prim = read_proto_bytes(bytes, &mut pos)?;
-                let mut pp = 0usize;
-                while pp < prim.len() {
-                    let (pf, pw) = read_proto_key(prim, &mut pp)?;
-                    if (pf == 6 || pf == 7) && pw == 0 {
-                        let v = read_varint(prim, &mut pp)?;
-                        int_val = Some(v as i32 as i64);
-                    } else {
-                        skip_proto_field(prim, pw, &mut pp)?;
-                    }
-                }
-            }
-            _ => skip_proto_field(bytes, wire_type, &mut pos)?,
-        }
-    }
-    Ok((str_val, int_val))
+    let info = parse_aapt_manifest(bytes)?;
+    Ok(ParsedAndroidManifest {
+        package_name: info.package_name,
+        version_code: info.version_code,
+        version_name: info.version_name,
+        min_sdk_version: info.min_sdk_version,
+        target_sdk_version: info.target_sdk_version,
+        permissions: info.permissions,
+        debuggable: info.debuggable,
+        allow_backup: info.allow_backup,
+        uses_cleartext_traffic: info.uses_cleartext_traffic,
+    })
 }
 
 /// Parse a `BundleConfig.pb` protobuf message from an Android App Bundle (`.aab`).
 pub fn parse_bundle_config_pb(bytes: &[u8]) -> Result<BundleConfigSummary, FastlaneError> {
-    let mut bundletool_version = None;
-    let mut uncompressed_globs = Vec::new();
-    let mut pos = 0usize;
-
-    while pos < bytes.len() {
-        let (field_num, wire_type) = read_proto_key(bytes, &mut pos)?;
-        match (field_num, wire_type) {
-            (1, 2) => {
-                // Bundletool { string version = 2; }
-                let bt = read_proto_bytes(bytes, &mut pos)?;
-                let mut bp = 0usize;
-                while bp < bt.len() {
-                    let (bf, bw) = read_proto_key(bt, &mut bp)?;
-                    if bf == 2 && bw == 2 {
-                        let vb = read_proto_bytes(bt, &mut bp)?;
-                        bundletool_version = Some(String::from_utf8_lossy(vb).to_string());
-                    } else {
-                        skip_proto_field(bt, bw, &mut bp)?;
-                    }
-                }
-            }
-            (3, 2) => {
-                // Compression { repeated string uncompressed_glob = 1; }
-                let comp = read_proto_bytes(bytes, &mut pos)?;
-                let mut cp = 0usize;
-                while cp < comp.len() {
-                    let (cf, cw) = read_proto_key(comp, &mut cp)?;
-                    if cf == 1 && cw == 2 {
-                        let gb = read_proto_bytes(comp, &mut cp)?;
-                        uncompressed_globs.push(String::from_utf8_lossy(gb).to_string());
-                    } else {
-                        skip_proto_field(comp, cw, &mut cp)?;
-                    }
-                }
-            }
-            _ => skip_proto_field(bytes, wire_type, &mut pos)?,
-        }
-    }
-
-    uncompressed_globs.sort();
+    let details = parse_bundle_config_detailed(bytes)?;
     Ok(BundleConfigSummary {
-        bundletool_version,
-        uncompressed_globs,
+        bundletool_version: details.bundletool_version,
+        uncompressed_globs: details.uncompressed_globs,
     })
 }
 
@@ -917,118 +723,40 @@ fn extract_xml_attr(tag: &str, attr_name: &str) -> Option<String> {
     rest.get(..end).map(String::from)
 }
 
-fn apply_manifest_attribute(
-    elem: &str,
-    attr: &str,
-    str_val: Option<&str>,
-    int_val: Option<i64>,
-    out: &mut ParsedAndroidManifest,
-) {
-    match (elem, attr) {
-        ("manifest", "package") => {
-            if let Some(s) = str_val {
-                out.package_name = Some(s.to_string());
-            }
-        }
-        ("manifest", "versionCode") => {
-            if let Some(n) = int_val {
-                out.version_code = Some(n);
-            }
-        }
-        ("manifest", "versionName") => {
-            if let Some(s) = str_val {
-                out.version_name = Some(s.to_string());
-            }
-        }
-        ("uses-sdk", "minSdkVersion") => {
-            if let Some(n) = int_val {
-                out.min_sdk_version = Some(n);
-            }
-        }
-        ("uses-sdk", "targetSdkVersion") => {
-            if let Some(n) = int_val {
-                out.target_sdk_version = Some(n);
-            }
-        }
-        _ => {}
-    }
-}
-
 // ---------------------------------------------------------------------------
 // Real Binary Encoders for Android Proto Manifest, BundleConfig.pb, and AXML
 // ---------------------------------------------------------------------------
 
 /// Encode an `aapt.pb.XmlNode` protobuf `AndroidManifest.xml` (for `.aab` fixtures & tests).
 pub fn encode_android_proto_manifest(manifest: &ParsedAndroidManifest) -> Vec<u8> {
-    let mut manifest_elem = Vec::new();
-    write_proto_string(3, "manifest", &mut manifest_elem);
-    if let Some(ref pkg) = manifest.package_name {
-        let attr = encode_proto_attr_string("package", pkg);
-        write_proto_bytes(4, &attr, &mut manifest_elem);
-    }
-    if let Some(vc) = manifest.version_code {
-        let attr = encode_proto_attr_int("versionCode", vc);
-        write_proto_bytes(4, &attr, &mut manifest_elem);
-    }
-    if let Some(ref vn) = manifest.version_name {
-        let attr = encode_proto_attr_string("versionName", vn);
-        write_proto_bytes(4, &attr, &mut manifest_elem);
-    }
-
-    if manifest.min_sdk_version.is_some() || manifest.target_sdk_version.is_some() {
-        let mut uses_sdk_elem = Vec::new();
-        write_proto_string(3, "uses-sdk", &mut uses_sdk_elem);
-        if let Some(min_sdk) = manifest.min_sdk_version {
-            let attr = encode_proto_attr_int("minSdkVersion", min_sdk);
-            write_proto_bytes(4, &attr, &mut uses_sdk_elem);
-        }
-        if let Some(target_sdk) = manifest.target_sdk_version {
-            let attr = encode_proto_attr_int("targetSdkVersion", target_sdk);
-            write_proto_bytes(4, &attr, &mut uses_sdk_elem);
-        }
-        let mut child_node = Vec::new();
-        write_proto_bytes(1, &uses_sdk_elem, &mut child_node);
-        write_proto_bytes(5, &child_node, &mut manifest_elem);
-    }
-
-    let mut root_node = Vec::new();
-    write_proto_bytes(1, &manifest_elem, &mut root_node);
-    root_node
-}
-
-fn encode_proto_attr_string(name: &str, val: &str) -> Vec<u8> {
-    let mut attr = Vec::new();
-    write_proto_string(2, name, &mut attr);
-    write_proto_string(3, val, &mut attr);
-    attr
-}
-
-fn encode_proto_attr_int(name: &str, val: i64) -> Vec<u8> {
-    let mut prim = Vec::new();
-    write_proto_varint_field(6, val as u32 as u64, &mut prim);
-    let mut item = Vec::new();
-    write_proto_bytes(7, &prim, &mut item);
-    let mut attr = Vec::new();
-    write_proto_string(2, name, &mut attr);
-    write_proto_string(3, &val.to_string(), &mut attr);
-    write_proto_bytes(6, &item, &mut attr);
-    attr
+    let spec = AabManifestSpec {
+        package_name: manifest.package_name.clone(),
+        version_code: manifest.version_code,
+        version_name: manifest.version_name.clone(),
+        min_sdk_version: manifest.min_sdk_version,
+        target_sdk_version: manifest.target_sdk_version,
+        compile_sdk_version: None,
+        debuggable: manifest.debuggable,
+        allow_backup: manifest.allow_backup,
+        uses_cleartext_traffic: manifest.uses_cleartext_traffic,
+        application_name: None,
+        permissions: manifest.permissions.clone(),
+        components: Vec::new(),
+    };
+    encode_aapt_manifest(&spec)
 }
 
 /// Encode a `BundleConfig.pb` protobuf message (`bundletool` version + compression globs).
 pub fn encode_bundle_config_pb(version: &str, uncompressed_globs: &[&str]) -> Vec<u8> {
-    let mut bt = Vec::new();
-    write_proto_string(2, version, &mut bt);
-    let mut out = Vec::new();
-    write_proto_bytes(1, &bt, &mut out);
-    if !uncompressed_globs.is_empty() {
-        let mut comp = Vec::new();
-        for g in uncompressed_globs {
-            write_proto_string(1, g, &mut comp);
-        }
-        write_proto_bytes(3, &comp, &mut out);
-    }
-    out
+    let details = BundleConfigDetails {
+        bundletool_version: Some(version.to_string()),
+        uncompressed_globs: uncompressed_globs
+            .iter()
+            .map(|s| (*s).to_string())
+            .collect(),
+        ..BundleConfigDetails::default()
+    };
+    encode_bundle_config_detailed(&details)
 }
 
 /// Encode an Android Binary XML (`AXML`, `0x0003`) `AndroidManifest.xml` (for `.apk` fixtures & tests).
@@ -1050,128 +778,8 @@ pub fn encode_android_axml_manifest(manifest: &ParsedAndroidManifest) -> Vec<u8>
 }
 
 // ---------------------------------------------------------------------------
-// Low-level Protobuf & Binary Helpers
+// Low-level Binary Helpers
 // ---------------------------------------------------------------------------
-
-fn read_proto_key(bytes: &[u8], pos: &mut usize) -> Result<(u32, u8), FastlaneError> {
-    let key = read_varint(bytes, pos)?;
-    let wire_type = (key & 0x07) as u8;
-    let field_num = (key >> 3) as u32;
-    if field_num == 0 {
-        return Err(FastlaneError::ArchiveError {
-            message: "invalid protobuf field number 0".to_string(),
-        });
-    }
-    Ok((field_num, wire_type))
-}
-
-fn read_varint(bytes: &[u8], pos: &mut usize) -> Result<u64, FastlaneError> {
-    let mut result = 0u64;
-    let mut shift = 0u32;
-    for _ in 0..10 {
-        let b = *bytes.get(*pos).ok_or_else(|| FastlaneError::ArchiveError {
-            message: "unexpected EOF reading protobuf varint".to_string(),
-        })?;
-        *pos += 1;
-        result |= ((b & 0x7f) as u64) << shift;
-        if (b & 0x80) == 0 {
-            return Ok(result);
-        }
-        shift += 7;
-    }
-    Err(FastlaneError::ArchiveError {
-        message: "protobuf varint exceeded 10 bytes".to_string(),
-    })
-}
-
-fn read_proto_bytes<'a>(bytes: &'a [u8], pos: &mut usize) -> Result<&'a [u8], FastlaneError> {
-    let len = read_varint(bytes, pos)? as usize;
-    let end = pos
-        .checked_add(len)
-        .ok_or_else(|| FastlaneError::ArchiveError {
-            message: "protobuf length-delimited field overflow".to_string(),
-        })?;
-    let slice = bytes
-        .get(*pos..end)
-        .ok_or_else(|| FastlaneError::ArchiveError {
-            message: "protobuf length-delimited field out of bounds".to_string(),
-        })?;
-    *pos = end;
-    Ok(slice)
-}
-
-fn skip_proto_field(bytes: &[u8], wire_type: u8, pos: &mut usize) -> Result<(), FastlaneError> {
-    match wire_type {
-        0 => {
-            let _ = read_varint(bytes, pos)?;
-            Ok(())
-        }
-        1 => {
-            let end = pos
-                .checked_add(8)
-                .ok_or_else(|| FastlaneError::ArchiveError {
-                    message: "protobuf fixed64 skip overflow".to_string(),
-                })?;
-            if end > bytes.len() {
-                return Err(FastlaneError::ArchiveError {
-                    message: "protobuf fixed64 truncated".to_string(),
-                });
-            }
-            *pos = end;
-            Ok(())
-        }
-        2 => {
-            let _ = read_proto_bytes(bytes, pos)?;
-            Ok(())
-        }
-        5 => {
-            let end = pos
-                .checked_add(4)
-                .ok_or_else(|| FastlaneError::ArchiveError {
-                    message: "protobuf fixed32 skip overflow".to_string(),
-                })?;
-            if end > bytes.len() {
-                return Err(FastlaneError::ArchiveError {
-                    message: "protobuf fixed32 truncated".to_string(),
-                });
-            }
-            *pos = end;
-            Ok(())
-        }
-        other => Err(FastlaneError::ArchiveError {
-            message: format!("unsupported protobuf wire type {other}"),
-        }),
-    }
-}
-
-fn write_varint(mut v: u64, out: &mut Vec<u8>) {
-    loop {
-        let mut byte = (v & 0x7f) as u8;
-        v >>= 7;
-        if v != 0 {
-            byte |= 0x80;
-            out.push(byte);
-        } else {
-            out.push(byte);
-            break;
-        }
-    }
-}
-
-fn write_proto_varint_field(field_num: u32, val: u64, out: &mut Vec<u8>) {
-    write_varint((field_num as u64) << 3, out);
-    write_varint(val, out);
-}
-
-fn write_proto_bytes(field_num: u32, data: &[u8], out: &mut Vec<u8>) {
-    write_varint(((field_num as u64) << 3) | 2, out);
-    write_varint(data.len() as u64, out);
-    out.extend_from_slice(data);
-}
-
-fn write_proto_string(field_num: u32, s: &str, out: &mut Vec<u8>) {
-    write_proto_bytes(field_num, s.as_bytes(), out);
-}
 
 fn read_be_u32(bytes: &[u8], offset: usize) -> Result<u32, FastlaneError> {
     let s = bytes

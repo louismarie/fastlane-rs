@@ -23,14 +23,18 @@ pub mod gradle;
 pub mod http;
 pub mod ios_preflight;
 pub mod lexer;
+pub mod macho;
 pub mod match_vault;
 pub mod metadata;
 pub mod migrate;
 pub mod parser;
+pub mod pb;
 pub mod pbxproj;
 pub mod plist;
 pub mod privacy_manifest;
 pub mod redact;
+pub mod release;
+pub mod store_sync;
 pub mod testers;
 pub mod x509;
 pub mod zip;
@@ -174,6 +178,21 @@ pub use ios_preflight::{
     EntitlementsVerifyOptions, ExportComplianceStatus, IosPreflightSeverity, IpaPreflightIssue,
     IpaPreflightOptions, IpaPreflightReport, UsageDescriptionRequirement,
 };
+pub use macho::{
+    build_macho_64, build_macho_fat_from_slices, format_macho_packed_version, format_macho_uuid,
+    inspect_dsym_zip_bytes, macho_arch_name, pack_macho_version, parse_macho_bytes,
+    parse_macho_file, parse_macho_uuid_str, verify_ipa_dsym_match_bytes,
+    verify_ipa_dsym_match_files, DsymBinaryMatch, DsymBundleInspection, DsymMatchStatus,
+    DsymUuidMismatch, DsymVerificationIssue, DsymVerificationReport, DsymVerificationSeverity,
+    DsymZipInspection, MachoBinaryInfo, MachoBuildTool, MachoBuildVersion, MachoBuildVersionSpec,
+    MachoCodeSignatureInfo, MachoEncryptionInfo, MachoFileType, MachoKind, MachoSliceInfo,
+    MachoSliceSpec, CPU_TYPE_ARM, CPU_TYPE_ARM64, CPU_TYPE_X86, CPU_TYPE_X86_64, FAT_CIGAM,
+    FAT_CIGAM_64, FAT_MAGIC, FAT_MAGIC_64, LC_BUILD_VERSION, LC_CODE_SIGNATURE, LC_ENCRYPTION_INFO,
+    LC_ENCRYPTION_INFO_64, LC_UUID, LC_VERSION_MIN_IPHONEOS, LC_VERSION_MIN_MACOSX,
+    LC_VERSION_MIN_TVOS, LC_VERSION_MIN_WATCHOS, MAX_BUILD_TOOLS, MAX_FAT_SLICES,
+    MAX_LOAD_COMMANDS, MH_BUNDLE, MH_CIGAM, MH_CIGAM_64, MH_DSYM, MH_DYLIB, MH_EXECUTE, MH_MAGIC,
+    MH_MAGIC_64, MH_OBJECT, MH_PIE, MH_TWOLEVEL,
+};
 pub use match_vault::{
     decrypt_match_file_auto, decrypt_match_file_with_kdf, decrypt_openssl_base64,
     decrypt_openssl_raw, encrypt_openssl_base64, encrypt_openssl_base64_with_salt,
@@ -203,6 +222,16 @@ pub use parser::{
     parse_scanfile, parse_snapfile, parse_supplyfile, resolve_confined_import_path,
     FastlaneConfigBundle,
 };
+pub use pb::{
+    decode_zigzag32, decode_zigzag64, encode_aapt_manifest, encode_bundle_config_detailed,
+    encode_zigzag32, encode_zigzag64, inspect_aab_protobuf_bytes, inspect_aab_protobuf_file,
+    parse_aapt_manifest, parse_aapt_xml_node, parse_bundle_config_detailed, validate_aab_release,
+    AabManifestComponent, AabManifestInfo, AabManifestSpec, AabPreflightIssue,
+    AabPreflightSeverity, AabProtobufReport, AabReleasePreflightReport, AaptXmlAttribute,
+    AaptXmlElement, AaptXmlValue, BundleConfigDetails, BundleSplitDimension, BundleType,
+    ProtoDecoder, ProtoEncoder, ProtoField, ProtoValue, SplitDimensionKind, WireType,
+    MAX_PROTO_DEPTH, MAX_PROTO_FIELDS, MAX_VARINT_BYTES,
+};
 pub use pbxproj::{
     format_openstep_string, increment_pbxproj_build_number, increment_pbxproj_version_number,
     inspect_pbxproj, parse_openstep_plist, update_pbxproj_app_identifier,
@@ -225,6 +254,23 @@ pub use privacy_manifest::{
 pub use redact::{
     is_sensitive_key, SecretRedactor, REDACTED_PLACEHOLDER, REDACTED_PRIVATE_KEY,
     REDACTED_SLACK_TOKEN, REDACTED_SLACK_WEBHOOK,
+};
+pub use release::{
+    build_github_release_payload, build_gitlab_release_payload, calculate_next_semver,
+    generate_grouped_changelog, parse_conventional_commit, parse_semver, publish_github_release,
+    publish_gitlab_release, start_stateful_github_release_mock, start_stateful_gitlab_release_mock,
+    CommitCategory, GitHubReleaseParams, GitHubReleaseResult, GitLabAssetLink, GitLabReleaseParams,
+    GitLabReleaseResult, GroupedChangelogOptions, ParsedConventionalCommit, ReleaseAsset,
+    ReleaseMockConfig, SemVer, SemVerBumpLevel, SemVerCalculation, SemVerCalculationOptions,
+};
+pub use store_sync::{
+    android_metadata_to_field_maps, execute_deliver_incremental_sync,
+    execute_supply_incremental_sync, ios_metadata_to_field_maps, plan_deliver_diff,
+    plan_store_diff_generic, plan_supply_diff, start_stateful_deliver_sync_mock,
+    start_stateful_supply_sync_mock, DeliverIncrementalSyncParams, LocalScreenshotAsset,
+    LocaleSyncAction, RemoteLocaleState, RemoteScreenshotAsset, ScreenshotSyncAction,
+    StoreDiffOptions, StoreSyncExecutionResult, StoreSyncMockConfig, StoreSyncPlan,
+    SupplyIncrementalSyncParams,
 };
 pub use testers::{
     is_valid_email, parse_rfc4180_csv, parse_testers_csv, sync_testflight_testers_csv,

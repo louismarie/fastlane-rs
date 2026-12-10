@@ -1,0 +1,43 @@
+{
+  "kind": "aab_protobuf_inspect",
+  "aab": {
+    "package_name": "com.example.broken",
+    "version_code": 99,
+    "version_name": "0.9.9",
+    "min_sdk_version": 21,
+    "target_sdk_version": 33,
+    "debuggable": true,
+    "uses_cleartext_traffic": true,
+    "components": [
+      {
+        "kind": "activity",
+        "name": ".DeepLinkActivity",
+        "has_intent_filter": true
+      }
+    ],
+    "bundle_config": {
+      "bundletool_version": "1.16.0",
+      "split_dimensions": [
+        {
+          "dimension": "abi",
+          "negate": true
+        }
+      ]
+    },
+    "native_abis": [
+      "arm64-v8a"
+    ]
+  },
+  "min_target_sdk": 34,
+  "expected_valid": false,
+  "expected_debuggable": true,
+  "expected_error_codes": [
+    "aab_debuggable_true",
+    "aab_target_sdk_too_low",
+    "aab_missing_android_exported"
+  ],
+  "expected_warning_codes": [
+    "aab_cleartext_traffic_enabled",
+    "aab_abi_splits_disabled"
+  ]
+}

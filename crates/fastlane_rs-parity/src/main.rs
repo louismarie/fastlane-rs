@@ -3,51 +3,68 @@
 use clap::{Parser, Subcommand};
 use fastlane_rs_core::{
     aggregate_cobertura_reports, aggregate_junit_reports, analyze_fastfile_call_graph,
-    analyze_fastfile_migration, base64_decode, base64_encode, build_jar_manifest_and_sf,
-    build_macho_fat, build_macho_thin, build_minimal_jpeg, build_minimal_png, build_x509_cert_der,
-    bump_gradle, bump_plist, compile_gradle_command, compile_gym_command, compile_scan_command,
-    decode_jwt, decrypt_match_file_auto, decrypt_openssl_base64, decrypt_openssl_raw,
-    detect_ci_provider, encode_android_axml_manifest, encode_android_proto_manifest,
-    encode_axml_manifest, encode_bplist, encode_bundle_config_pb, encrypt_openssl_base64_with_salt,
+    analyze_fastfile_migration, base64_decode, base64_encode, build_github_release_payload,
+    build_gitlab_release_payload, build_jar_manifest_and_sf, build_macho_64, build_macho_fat,
+    build_macho_fat_from_slices, build_macho_thin, build_minimal_jpeg, build_minimal_png,
+    build_x509_cert_der, bump_gradle, bump_plist, calculate_next_semver, compile_gradle_command,
+    compile_gym_command, compile_scan_command, decode_jwt, decode_zigzag32, decode_zigzag64,
+    decrypt_match_file_auto, decrypt_openssl_base64, decrypt_openssl_raw, detect_ci_provider,
+    encode_aapt_manifest, encode_android_axml_manifest, encode_android_proto_manifest,
+    encode_axml_manifest, encode_bplist, encode_bundle_config_detailed, encode_bundle_config_pb,
+    encode_zigzag32, encode_zigzag64, encrypt_openssl_base64_with_salt,
     encrypt_openssl_raw_with_salt, es256_generate_keypair_pem, es256_public_key_pem_from_private,
-    evaluate_coverage_gate, execute_fastfile, format_call_graph_dot, format_changelog_from_commits,
+    evaluate_coverage_gate, execute_deliver_incremental_sync, execute_fastfile,
+    execute_supply_incremental_sync, format_call_graph_dot, format_changelog_from_commits,
     format_ci_annotations, format_coverage_annotations, format_coverage_gitlab_code_quality,
     format_coverage_markdown, format_doctor_annotations, format_doctor_gitlab_code_quality,
     format_gitlab_code_quality_json, format_migration_report, generate_export_options_plist,
-    hex_decode, hex_encode, increment_pbxproj_build_number, increment_pbxproj_version_number,
-    inspect_android_archive_bytes, inspect_apk_axml_bytes, inspect_archive_privacy_manifests,
-    inspect_ipa_bytes, inspect_pbxproj, is_ci_env, list_lanes, load_fastlane_dotenv_from_map,
-    merge_coverage_reports, parse_android_metadata_map, parse_appfile, parse_axml_manifest,
-    parse_build_log, parse_cobertura_xml, parse_coverage_auto, parse_coverage_with_format,
-    parse_deliverfile, parse_dotenv, parse_export_options_plist_bytes, parse_fastfile,
-    parse_fastfile_with_imports, parse_gradle_config, parse_gradle_version, parse_gymfile,
-    parse_ios_metadata_map, parse_iso8601_utc_to_unix, parse_junit_xml, parse_matchfile,
-    parse_mobileprovision, parse_pluginfile, parse_scanfile, parse_snapfile, parse_supplyfile,
-    parse_testers_csv, parse_x509_der, parse_x509_pem, parse_xml_plist_value,
-    preflight_android_supply, preflight_ios_deliver, render_deliver_html_preview,
-    rs256_public_key_pem_from_private, run_doctor, scaffold_fastlane_project,
-    start_stateful_asc_mock, start_stateful_asc_mock_with_config, start_stateful_gplay_mock,
-    start_stateful_gplay_mock_with_config, sync_testflight_testers_csv, update_gradle_config,
-    update_pbxproj_app_identifier, update_pbxproj_code_signing, validate_android_metadata,
-    validate_appiconset_map, validate_axml_manifest_release, validate_entitlements_against_profile,
-    validate_ios_metadata, validate_ipa_preflight_bytes, validate_play_inapp_products,
-    validate_privacy_manifest_bytes, verify_apk_manifest_bytes, verify_es256_jwt, verify_rs256_jwt,
-    verify_signing_identity, wrap_plist_in_cms_envelope, x509_der_to_pem, AnnotationSeverity,
-    AppStoreConnectClient, AppStoreConnectJwtConfig, AscMockConfig, AscMockSeedBuild,
-    AxmlManifestSpec, AxmlStringPoolEncoding, BuildNumberUpdate, BuildTool, ChangelogOptions,
+    generate_grouped_changelog, hex_decode, hex_encode, increment_pbxproj_build_number,
+    increment_pbxproj_version_number, inspect_aab_protobuf_bytes, inspect_android_archive_bytes,
+    inspect_apk_axml_bytes, inspect_archive_privacy_manifests, inspect_ipa_bytes, inspect_pbxproj,
+    is_ci_env, list_lanes, load_fastlane_dotenv_from_map, merge_coverage_reports,
+    parse_aapt_manifest, parse_android_metadata_map, parse_appfile, parse_axml_manifest,
+    parse_build_log, parse_bundle_config_detailed, parse_cobertura_xml, parse_coverage_auto,
+    parse_coverage_with_format, parse_deliverfile, parse_dotenv, parse_export_options_plist_bytes,
+    parse_fastfile, parse_fastfile_with_imports, parse_gradle_config, parse_gradle_version,
+    parse_gymfile, parse_ios_metadata_map, parse_iso8601_utc_to_unix, parse_junit_xml,
+    parse_macho_bytes, parse_macho_uuid_str, parse_matchfile, parse_mobileprovision,
+    parse_pluginfile, parse_scanfile, parse_snapfile, parse_supplyfile, parse_testers_csv,
+    parse_x509_der, parse_x509_pem, parse_xml_plist_value, plan_deliver_diff, plan_supply_diff,
+    preflight_android_supply, preflight_ios_deliver, publish_github_release,
+    publish_gitlab_release, render_deliver_html_preview, rs256_public_key_pem_from_private,
+    run_doctor, scaffold_fastlane_project, start_stateful_asc_mock,
+    start_stateful_asc_mock_with_config, start_stateful_deliver_sync_mock,
+    start_stateful_github_release_mock, start_stateful_gitlab_release_mock,
+    start_stateful_gplay_mock, start_stateful_gplay_mock_with_config,
+    start_stateful_supply_sync_mock, sync_testflight_testers_csv, update_gradle_config,
+    update_pbxproj_app_identifier, update_pbxproj_code_signing, validate_aab_release,
+    validate_android_metadata, validate_appiconset_map, validate_axml_manifest_release,
+    validate_entitlements_against_profile, validate_ios_metadata, validate_ipa_preflight_bytes,
+    validate_play_inapp_products, validate_privacy_manifest_bytes, verify_apk_manifest_bytes,
+    verify_es256_jwt, verify_ipa_dsym_match_bytes, verify_rs256_jwt, verify_signing_identity,
+    wrap_plist_in_cms_envelope, x509_der_to_pem, AabManifestComponent, AabManifestSpec,
+    AnnotationSeverity, AppStoreConnectClient, AppStoreConnectJwtConfig, AscMockConfig,
+    AscMockSeedBuild, AxmlManifestSpec, AxmlStringPoolEncoding, BuildNumberUpdate, BuildTool,
+    BundleConfigDetails, BundleSplitDimension, BundleType, ChangelogOptions,
     ChunkedTestFlightUploadParams, CiAnnotation, CiProvider, CodeSigningUpdate, CoverageFormat,
-    CoverageGateOptions, DoctorOptions, EntitlementsVerifyOptions, ExecutionConfig, ExportOptions,
-    FastlaneError, FullTestFlightReleaseParams, GitCommit, GooglePlayClient,
-    GoogleServiceAccountJson, GplayMockConfig, GradleConfigUpdate, InitPlatform,
-    IpaPreflightOptions, MergeCommitFiltering, MockRouteResponse, OpenSslKdf,
-    ParsedAndroidManifest, PbxFilter, PlayBinaryReleaseParams, PlayBinaryReleaseWithMappingParams,
-    PlayInAppProduct, PlayPromoteTrackParams, PlayRolloutAction, PlayRolloutControlParams,
-    PlayStagedRolloutUpdateParams, PlayTrackRelease, ProvisioningProfileType, RecordingMockServer,
-    RetryPolicy, SecretRedactor, SigningVerifyOptions, StepPhase, TestFlightBulkSyncParams,
+    CoverageGateOptions, DeliverIncrementalSyncParams, DoctorOptions, DsymMatchStatus,
+    EntitlementsVerifyOptions, ExecutionConfig, ExportOptions, FastlaneError,
+    FullTestFlightReleaseParams, GitCommit, GitHubReleaseParams, GitLabAssetLink,
+    GitLabReleaseParams, GooglePlayClient, GoogleServiceAccountJson, GplayMockConfig,
+    GradleConfigUpdate, GroupedChangelogOptions, InitPlatform, IpaPreflightOptions,
+    LocalScreenshotAsset, MachoBuildVersionSpec, MachoFileType, MachoKind, MachoSliceSpec,
+    MergeCommitFiltering, MockRouteResponse, OpenSslKdf, ParsedAndroidManifest, PbxFilter,
+    PlayBinaryReleaseParams, PlayBinaryReleaseWithMappingParams, PlayInAppProduct,
+    PlayPromoteTrackParams, PlayRolloutAction, PlayRolloutControlParams,
+    PlayStagedRolloutUpdateParams, PlayTrackRelease, ProtoDecoder, ProtoEncoder, ProtoValue,
+    ProvisioningProfileType, RecordingMockServer, ReleaseAsset, ReleaseMockConfig,
+    RemoteLocaleState, RemoteScreenshotAsset, RetryPolicy, SecretRedactor,
+    SemVerCalculationOptions, SigningVerifyOptions, SplitDimensionKind, StepPhase,
+    StoreDiffOptions, StoreSyncMockConfig, SupplyIncrementalSyncParams, TestFlightBulkSyncParams,
     TestX509Spec, TransientFault, Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate,
-    ZipLimits, ZipWriter, MACHO_CPU_TYPE_ARM, MACHO_CPU_TYPE_ARM64, MACHO_CPU_TYPE_X86,
-    MACHO_CPU_TYPE_X86_64, RES_STRING_POOL_TYPE, RES_XML_END_ELEMENT_TYPE,
-    RES_XML_START_ELEMENT_TYPE, RES_XML_TYPE,
+    WireType, ZipLimits, ZipWriter, CPU_TYPE_ARM64, CPU_TYPE_X86_64, MACHO_CPU_TYPE_ARM,
+    MACHO_CPU_TYPE_ARM64, MACHO_CPU_TYPE_X86, MACHO_CPU_TYPE_X86_64, MH_PIE, MH_TWOLEVEL,
+    RES_STRING_POOL_TYPE, RES_XML_END_ELEMENT_TYPE, RES_XML_START_ELEMENT_TYPE, RES_XML_TYPE,
 };
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -3773,10 +3790,25 @@ fn eval_doctor_preflight(
         zw.add_stored("META-INF/CERT.RSA".to_string(), b"CERT-BLOCK");
         write_rel("build/app-release.apk", &zw.finish())?;
         apk_path = Some(tmp_dir.join("build/app-release.apk"));
+    } else if let Some(aab_cfg) = fixture.get("aab_proto").and_then(|v| v.as_object()) {
+        let aab_bytes = build_synthetic_aab_proto_from_json(aab_cfg);
+        write_rel("build/app-release.aab", &aab_bytes)?;
+        apk_path = Some(tmp_dir.join("build/app-release.aab"));
     } else if let Some(ipa_cfg) = fixture.get("ipa").and_then(|v| v.as_object()) {
         let ipa_bytes = build_synthetic_ipa_from_json(ipa_cfg)?;
         write_rel("build/App.ipa", &ipa_bytes)?;
         apk_path = Some(tmp_dir.join("build/App.ipa"));
+    }
+
+    // Optional separate IPA + dSYM pair for combined doctor runs
+    let mut doctor_ipa_path = None;
+    let mut doctor_dsym_path = None;
+    if let Some(dsym_cfg) = fixture.get("ipa_and_dsym").and_then(|v| v.as_object()) {
+        let (ipa_bytes, dsym_bytes) = build_synthetic_ipa_and_dsym_from_json(dsym_cfg)?;
+        write_rel("build/AppCombined.ipa", &ipa_bytes)?;
+        write_rel("build/AppCombined.app.dSYM.zip", &dsym_bytes)?;
+        doctor_ipa_path = Some(tmp_dir.join("build/AppCombined.ipa"));
+        doctor_dsym_path = Some(tmp_dir.join("build/AppCombined.app.dSYM.zip"));
     }
 
     // Optional AppIcon.appiconset synthetic PNGs
@@ -3833,6 +3865,8 @@ fn eval_doctor_preflight(
         entitlements: entitlements_path,
         app_icon: app_icon_path,
         apk_or_aab: apk_path,
+        ipa: doctor_ipa_path,
+        dsym_zip: doctor_dsym_path,
         bundle_id: fixture
             .get("bundle_id")
             .and_then(|v| v.as_str())
@@ -5638,8 +5672,1671 @@ fn eval_fixture(
         "testflight_testers_csv" => eval_testflight_testers_csv(&fixture),
         "testflight_testers_sync_http" => eval_testflight_testers_sync_http(&fixture),
         "fastfile_call_graph" => eval_fastfile_call_graph(&fixture),
+        "aab_protobuf_inspect" => eval_aab_protobuf_inspect(&fixture),
+        "macho_dsym_verify" => eval_macho_dsym_verify(&fixture),
+        "store_diff_plan" => eval_store_diff_plan(&fixture),
+        "store_diff_sync_http" => eval_store_diff_sync_http(&fixture),
+        "semver_changelog" => eval_semver_changelog(&fixture),
+        "release_publish_http" => eval_release_publish_http(&fixture),
+        "e2e_release_pipeline" => eval_e2e_release_pipeline(&fixture),
         other => Err(format!("unknown fixture kind: {other}").into()),
     }
+}
+
+// ===========================================================================
+// Pass 8 Parity Evaluators
+// ===========================================================================
+
+fn parse_split_dim_kind(raw: &str) -> SplitDimensionKind {
+    match raw {
+        "abi" => SplitDimensionKind::Abi,
+        "screen_density" => SplitDimensionKind::ScreenDensity,
+        "language" => SplitDimensionKind::Language,
+        "texture_compression_format" => SplitDimensionKind::TextureCompressionFormat,
+        "device_tier" => SplitDimensionKind::DeviceTier,
+        "country_set" => SplitDimensionKind::CountrySet,
+        _ => SplitDimensionKind::Unspecified,
+    }
+}
+
+fn build_synthetic_aab_proto_from_json(
+    cfg: &serde_json::Map<String, serde_json::Value>,
+) -> Vec<u8> {
+    let perms: Vec<String> = cfg
+        .get("permissions")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .filter_map(|x| x.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+    let components: Vec<AabManifestComponent> = cfg
+        .get("components")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .map(|c| AabManifestComponent {
+                    kind: c["kind"].as_str().unwrap_or("activity").to_string(),
+                    name: c.get("name").and_then(|v| v.as_str()).map(String::from),
+                    exported: c.get("exported").and_then(|v| v.as_bool()),
+                    has_intent_filter: c
+                        .get("has_intent_filter")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let manifest_spec = AabManifestSpec {
+        package_name: cfg
+            .get("package_name")
+            .and_then(|v| v.as_str())
+            .map(String::from),
+        version_code: cfg.get("version_code").and_then(|v| v.as_i64()),
+        version_name: cfg
+            .get("version_name")
+            .and_then(|v| v.as_str())
+            .map(String::from),
+        min_sdk_version: cfg.get("min_sdk_version").and_then(|v| v.as_i64()),
+        target_sdk_version: cfg.get("target_sdk_version").and_then(|v| v.as_i64()),
+        compile_sdk_version: cfg.get("compile_sdk_version").and_then(|v| v.as_i64()),
+        debuggable: cfg.get("debuggable").and_then(|v| v.as_bool()),
+        allow_backup: cfg.get("allow_backup").and_then(|v| v.as_bool()),
+        uses_cleartext_traffic: cfg.get("uses_cleartext_traffic").and_then(|v| v.as_bool()),
+        application_name: cfg
+            .get("application_name")
+            .and_then(|v| v.as_str())
+            .map(String::from),
+        permissions: perms,
+        components,
+    };
+    let manifest_pb = encode_aapt_manifest(&manifest_spec);
+
+    let mut zw = ZipWriter::new();
+    let sign_archive = cfg.get("signed").and_then(|v| v.as_bool()).unwrap_or(true);
+    let mut signed_entries: Vec<(String, Vec<u8>)> = Vec::new();
+    signed_entries.push((
+        "base/manifest/AndroidManifest.xml".to_string(),
+        manifest_pb.clone(),
+    ));
+    zw.add_stored("base/manifest/AndroidManifest.xml", &manifest_pb);
+
+    if let Some(bc) = cfg.get("bundle_config").and_then(|v| v.as_object()) {
+        let dims: Vec<BundleSplitDimension> = bc
+            .get("split_dimensions")
+            .and_then(|v| v.as_array())
+            .map(|a| {
+                a.iter()
+                    .map(|d| BundleSplitDimension {
+                        dimension: parse_split_dim_kind(d["dimension"].as_str().unwrap_or("abi")),
+                        negate: d.get("negate").and_then(|v| v.as_bool()).unwrap_or(false),
+                        suffix_stripping_enabled: d
+                            .get("suffix_stripping_enabled")
+                            .and_then(|v| v.as_bool())
+                            .unwrap_or(false),
+                        default_suffix: d
+                            .get("default_suffix")
+                            .and_then(|v| v.as_str())
+                            .map(String::from),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let globs: Vec<String> = bc
+            .get("uncompressed_globs")
+            .and_then(|v| v.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|s| s.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default();
+        let btype = match bc.get("bundle_type").and_then(|v| v.as_str()) {
+            Some("asset_only") => BundleType::AssetOnly,
+            _ => BundleType::Regular,
+        };
+        let pb_bytes = encode_bundle_config_detailed(&BundleConfigDetails {
+            bundletool_version: bc
+                .get("bundletool_version")
+                .and_then(|v| v.as_str())
+                .map(String::from),
+            bundle_type: btype,
+            split_dimensions: dims,
+            split_abi_enabled: true,
+            split_density_enabled: true,
+            split_language_enabled: true,
+            uncompress_native_libraries: bc
+                .get("uncompress_native_libraries")
+                .and_then(|v| v.as_bool()),
+            uncompress_dex_files: bc.get("uncompress_dex_files").and_then(|v| v.as_bool()),
+            uncompressed_globs: globs,
+            install_time_asset_compression: bc
+                .get("install_time_asset_compression")
+                .and_then(|v| v.as_str())
+                .map(String::from),
+        });
+        signed_entries.push(("BundleConfig.pb".to_string(), pb_bytes.clone()));
+        zw.add_stored("BundleConfig.pb", &pb_bytes);
+    }
+
+    if let Some(mods) = cfg.get("extra_modules").and_then(|v| v.as_array()) {
+        for m in mods.iter().filter_map(|v| v.as_str()) {
+            let p = format!("{m}/manifest/AndroidManifest.xml");
+            signed_entries.push((p.clone(), manifest_pb.clone()));
+            zw.add_stored(&p, &manifest_pb);
+        }
+    }
+    if let Some(abis) = cfg.get("native_abis").and_then(|v| v.as_array()) {
+        for abi in abis.iter().filter_map(|v| v.as_str()) {
+            let p = format!("base/lib/{abi}/libnative.so");
+            let data = b"\x7fELF-SYNTHETIC".to_vec();
+            signed_entries.push((p.clone(), data.clone()));
+            zw.add_stored(&p, &data);
+        }
+    }
+    if sign_archive {
+        let refs: Vec<(&str, &[u8])> = signed_entries
+            .iter()
+            .map(|(k, v)| (k.as_str(), v.as_slice()))
+            .collect();
+        let (mf, sf) = build_jar_manifest_and_sf(&refs, false);
+        zw.add_stored("META-INF/MANIFEST.MF", &mf);
+        zw.add_stored("META-INF/CERT.SF", &sf);
+        zw.add_stored("META-INF/CERT.RSA", b"CERT-BLOCK");
+    }
+    zw.finish()
+}
+
+fn eval_aab_protobuf_inspect(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let mode = fixture
+        .get("mode")
+        .and_then(|v| v.as_str())
+        .unwrap_or("aab_inspect");
+
+    if mode == "wire_roundtrip" {
+        let mut enc = ProtoEncoder::new();
+        enc.write_varint_field(1, 150);
+        enc.write_fixed64_field(2, 0x1122_3344_5566_7788);
+        enc.write_string_field(3, "android.bundle");
+        enc.write_fixed32_field(4, 0xfeed_face);
+        enc.write_sint32_field(5, -999);
+        enc.write_sint64_field(6, -9_876_543_210);
+        enc.write_packed_varints(7, &[0, 1, 127, 128, 16384]);
+
+        let mut dec = ProtoDecoder::new(enc.as_bytes());
+        let mut decoded_count = 0usize;
+        let mut ok = true;
+        while let Some(f) = dec.read_field()? {
+            decoded_count += 1;
+            match (f.field_number, f.wire_type, f.value) {
+                (1, WireType::Varint, ProtoValue::Varint(150)) => {}
+                (2, WireType::Fixed64, ProtoValue::Fixed64(0x1122_3344_5566_7788)) => {}
+                (3, WireType::LengthDelimited, ProtoValue::Bytes(b"android.bundle")) => {}
+                (4, WireType::Fixed32, ProtoValue::Fixed32(0xfeed_face)) => {}
+                (5, WireType::Varint, ProtoValue::Varint(v)) => {
+                    ok &=
+                        decode_zigzag32(v as u32) == -999 && v == u64::from(encode_zigzag32(-999));
+                }
+                (6, WireType::Varint, ProtoValue::Varint(v)) => {
+                    ok &= decode_zigzag64(v) == -9_876_543_210
+                        && v == encode_zigzag64(-9_876_543_210);
+                }
+                (7, WireType::LengthDelimited, ProtoValue::Bytes(packed)) => {
+                    let vals = ProtoDecoder::decode_packed_varints(packed)?;
+                    ok &= vals == vec![0, 1, 127, 128, 16384];
+                }
+                _ => ok = false,
+            }
+        }
+        // Also verify resource_id fallback when attribute name is empty
+        let mut res_only = ProtoEncoder::new();
+        res_only.write_submessage(1, |m| {
+            m.write_string_field(3, "manifest");
+            m.write_submessage(4, |a| {
+                a.write_string_field(2, "package");
+                a.write_string_field(3, "com.example.resid");
+            });
+            m.write_submessage(4, |a| {
+                a.write_varint_field(5, 0x0101_021b); // versionCode by resource_id only
+                a.write_submessage(6, |it| {
+                    it.write_submessage(7, |p| p.write_varint_field(6, 777));
+                });
+            });
+        });
+        let parsed = parse_aapt_manifest(res_only.as_bytes())?;
+        ok &= decoded_count == 7
+            && parsed.package_name.as_deref() == Some("com.example.resid")
+            && parsed.version_code == Some(777);
+        return Ok((
+            ok,
+            format!(
+                "wire_fields={decoded_count} resid_vc={:?}",
+                parsed.version_code
+            ),
+        ));
+    }
+
+    if mode == "adversarial" {
+        let mut rejected = 0usize;
+        let cases: Vec<Vec<u8>> = vec![
+            // 11-byte varint overflow
+            vec![
+                0x08, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x80, 0x01,
+            ],
+            // Truncated length-delimited field (declares len 50, has 2)
+            vec![0x0a, 50, 0x41, 0x42],
+            // Invalid wire type 6
+            vec![(1 << 3) | 6, 0x00],
+            // Field number 0
+            vec![0x00, 0x01],
+            // Deeply nested XmlNode exceeding MAX_PROTO_DEPTH (32)
+            {
+                let mut cur = Vec::new();
+                for _ in 0..40 {
+                    let mut e = ProtoEncoder::new();
+                    e.write_bytes_field(1, &cur);
+                    cur = e.into_bytes();
+                }
+                cur
+            },
+        ];
+        for buf in &cases {
+            if parse_aapt_manifest(buf).is_err() {
+                rejected += 1;
+            }
+        }
+        let ok = rejected == cases.len();
+        return Ok((
+            ok,
+            format!("adversarial_rejected={rejected}/{}", cases.len()),
+        ));
+    }
+
+    if mode == "bundle_config_only" {
+        let bc = fixture
+            .get("bundle_config")
+            .and_then(|v| v.as_object())
+            .ok_or("missing bundle_config")?;
+        let dims: Vec<BundleSplitDimension> = bc
+            .get("split_dimensions")
+            .and_then(|v| v.as_array())
+            .map(|a| {
+                a.iter()
+                    .map(|d| BundleSplitDimension {
+                        dimension: parse_split_dim_kind(d["dimension"].as_str().unwrap_or("abi")),
+                        negate: d.get("negate").and_then(|v| v.as_bool()).unwrap_or(false),
+                        suffix_stripping_enabled: d
+                            .get("suffix_stripping_enabled")
+                            .and_then(|v| v.as_bool())
+                            .unwrap_or(false),
+                        default_suffix: d
+                            .get("default_suffix")
+                            .and_then(|v| v.as_str())
+                            .map(String::from),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let pb = encode_bundle_config_detailed(&BundleConfigDetails {
+            bundletool_version: bc
+                .get("bundletool_version")
+                .and_then(|v| v.as_str())
+                .map(String::from),
+            bundle_type: match bc.get("bundle_type").and_then(|v| v.as_str()) {
+                Some("asset_only") => BundleType::AssetOnly,
+                _ => BundleType::Regular,
+            },
+            split_dimensions: dims,
+            split_abi_enabled: true,
+            split_density_enabled: true,
+            split_language_enabled: true,
+            uncompress_native_libraries: bc
+                .get("uncompress_native_libraries")
+                .and_then(|v| v.as_bool()),
+            uncompress_dex_files: bc.get("uncompress_dex_files").and_then(|v| v.as_bool()),
+            uncompressed_globs: bc
+                .get("uncompressed_globs")
+                .and_then(|v| v.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|s| s.as_str().map(String::from))
+                        .collect()
+                })
+                .unwrap_or_default(),
+            install_time_asset_compression: bc
+                .get("install_time_asset_compression")
+                .and_then(|v| v.as_str())
+                .map(String::from),
+        });
+        let dec = parse_bundle_config_detailed(&pb)?;
+        let mut ok = true;
+        if let Some(exp) = fixture.get("expected_split_abi").and_then(|v| v.as_bool()) {
+            ok &= dec.split_abi_enabled == exp;
+        }
+        if let Some(exp) = fixture
+            .get("expected_split_density")
+            .and_then(|v| v.as_bool())
+        {
+            ok &= dec.split_density_enabled == exp;
+        }
+        if let Some(exp) = fixture
+            .get("expected_split_language")
+            .and_then(|v| v.as_bool())
+        {
+            ok &= dec.split_language_enabled == exp;
+        }
+        if let Some(exp) = fixture.get("expected_bundle_type").and_then(|v| v.as_str()) {
+            let got = serde_json::to_value(dec.bundle_type)?;
+            ok &= got.as_str() == Some(exp);
+        }
+        if let Some(exp) = fixture
+            .get("expected_uncompress_native_libs")
+            .and_then(|v| v.as_bool())
+        {
+            ok &= dec.uncompress_native_libraries == Some(exp);
+        }
+        if let Some(exp) = fixture.get("expected_dim_count").and_then(|v| v.as_u64()) {
+            ok &= dec.split_dimensions.len() == exp as usize;
+        }
+        return Ok((
+            ok,
+            format!(
+                "bt={:?} abi={} density={} lang={} dims={}",
+                dec.bundletool_version,
+                dec.split_abi_enabled,
+                dec.split_density_enabled,
+                dec.split_language_enabled,
+                dec.split_dimensions.len()
+            ),
+        ));
+    }
+
+    let aab_cfg = fixture
+        .get("aab")
+        .and_then(|v| v.as_object())
+        .ok_or("missing aab object")?;
+    let aab_bytes = build_synthetic_aab_proto_from_json(aab_cfg);
+    let rep = inspect_aab_protobuf_bytes(&aab_bytes, ZipLimits::default())?;
+    let min_sdk = fixture
+        .get("min_target_sdk")
+        .and_then(|v| v.as_i64())
+        .unwrap_or(34);
+    let preflight = validate_aab_release(&rep, min_sdk);
+    // Also cross-check archive::inspect_android_archive_bytes parity
+    let arch_rep = inspect_android_archive_bytes(&aab_bytes, ZipLimits::default())?;
+
+    let mut ok = arch_rep.package_name == rep.manifest.package_name
+        && arch_rep.version_code == rep.manifest.version_code
+        && arch_rep.debuggable == rep.manifest.debuggable;
+    if let Some(v) = fixture.get("expected_valid").and_then(|v| v.as_bool()) {
+        ok &= preflight.valid == v;
+    }
+    if let Some(v) = fixture.get("expected_package").and_then(|v| v.as_str()) {
+        ok &= rep.manifest.package_name.as_deref() == Some(v);
+    }
+    if let Some(v) = fixture
+        .get("expected_version_code")
+        .and_then(|v| v.as_i64())
+    {
+        ok &= rep.manifest.version_code == Some(v);
+    }
+    if let Some(v) = fixture.get("expected_debuggable").and_then(|v| v.as_bool()) {
+        ok &= rep.manifest.debuggable == Some(v);
+    }
+    if let Some(v) = fixture
+        .get("expected_permission_count")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= rep.manifest.permissions.len() == v as usize;
+    }
+    if let Some(codes) = fixture
+        .get("expected_error_codes")
+        .and_then(|v| v.as_array())
+    {
+        for c in codes.iter().filter_map(|x| x.as_str()) {
+            ok &= preflight.errors.iter().any(|e| e.code == c);
+        }
+    }
+    if let Some(codes) = fixture
+        .get("expected_warning_codes")
+        .and_then(|v| v.as_array())
+    {
+        for c in codes.iter().filter_map(|x| x.as_str()) {
+            ok &= preflight.warnings.iter().any(|w| w.code == c);
+        }
+    }
+    if let Some(exp_mods) = fixture.get("expected_modules").and_then(|v| v.as_array()) {
+        let exp: Vec<String> = exp_mods
+            .iter()
+            .filter_map(|x| x.as_str().map(String::from))
+            .collect();
+        ok &= rep.modules == exp;
+    }
+    if let Some(exp_abis) = fixture.get("expected_abis").and_then(|v| v.as_array()) {
+        let exp: Vec<String> = exp_abis
+            .iter()
+            .filter_map(|x| x.as_str().map(String::from))
+            .collect();
+        ok &= rep.native_abis == exp;
+    }
+
+    Ok((
+        ok,
+        format!(
+            "pkg={:?} vc={:?} valid={} errs={} warns={} mods={} abis={}",
+            rep.manifest.package_name,
+            rep.manifest.version_code,
+            preflight.valid,
+            preflight.errors.len(),
+            preflight.warnings.len(),
+            rep.modules.len(),
+            rep.native_abis.len()
+        ),
+    ))
+}
+
+fn slice_spec_from_json(
+    obj: &serde_json::Value,
+    default_filetype: MachoFileType,
+) -> Result<MachoSliceSpec, Box<dyn std::error::Error>> {
+    let arch = obj["arch"].as_str().unwrap_or("arm64");
+    let (cputype, cpusubtype) = match arch {
+        "arm64e" => (CPU_TYPE_ARM64, 2),
+        "x86_64" => (CPU_TYPE_X86_64, 3),
+        _ => (CPU_TYPE_ARM64, 0),
+    };
+    let filetype = match obj.get("filetype").and_then(|v| v.as_str()) {
+        Some("execute") => MachoFileType::Execute,
+        Some("dylib") => MachoFileType::Dylib,
+        Some("dsym") => MachoFileType::Dsym,
+        _ => default_filetype,
+    };
+    let uuid = match obj.get("uuid").and_then(|v| v.as_str()) {
+        Some(s) => Some(parse_macho_uuid_str(s)?),
+        None => None,
+    };
+    let build_version = obj
+        .get("build_version")
+        .and_then(|v| v.as_object())
+        .map(|bv| {
+            let plat = bv["platform_id"].as_u64().unwrap_or(2) as u32;
+            let minos = (
+                bv["minos"][0].as_u64().unwrap_or(15) as u16,
+                bv["minos"][1].as_u64().unwrap_or(0) as u8,
+                bv["minos"][2].as_u64().unwrap_or(0) as u8,
+            );
+            let sdk = (
+                bv["sdk"][0].as_u64().unwrap_or(18) as u16,
+                bv["sdk"][1].as_u64().unwrap_or(0) as u8,
+                bv["sdk"][2].as_u64().unwrap_or(0) as u8,
+            );
+            let tools = bv
+                .get("tools")
+                .and_then(|v| v.as_array())
+                .map(|a| {
+                    a.iter()
+                        .map(|t| {
+                            (
+                                t["id"].as_u64().unwrap_or(2) as u32,
+                                (
+                                    t["ver"][0].as_u64().unwrap_or(6) as u16,
+                                    t["ver"][1].as_u64().unwrap_or(0) as u8,
+                                    t["ver"][2].as_u64().unwrap_or(0) as u8,
+                                ),
+                            )
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
+            MachoBuildVersionSpec {
+                platform_id: plat,
+                minos,
+                sdk,
+                tools,
+            }
+        });
+    let encryption = obj
+        .get("cryptid")
+        .and_then(|v| v.as_u64())
+        .map(|cid| (0x4000u32, 0x8000u32, cid as u32));
+    let has_sig = obj
+        .get("code_signature")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
+    Ok(MachoSliceSpec {
+        cputype,
+        cpusubtype,
+        filetype,
+        flags: MH_TWOLEVEL | MH_PIE,
+        uuid,
+        build_version,
+        encryption,
+        code_signature: if has_sig {
+            Some((0x10000, 0x2000))
+        } else {
+            None
+        },
+    })
+}
+
+fn build_macho_from_slice_list(
+    slices: &[serde_json::Value],
+    default_ft: MachoFileType,
+) -> Result<Vec<u8>, Box<dyn std::error::Error>> {
+    let mut specs = Vec::new();
+    for s in slices {
+        specs.push(slice_spec_from_json(s, default_ft)?);
+    }
+    if specs.len() == 1 {
+        Ok(build_macho_64(&specs[0]))
+    } else {
+        Ok(build_macho_fat_from_slices(&specs))
+    }
+}
+
+fn build_synthetic_ipa_and_dsym_from_json(
+    cfg: &serde_json::Map<String, serde_json::Value>,
+) -> Result<(Vec<u8>, Vec<u8>), Box<dyn std::error::Error>> {
+    let app_name = cfg
+        .get("app_name")
+        .and_then(|v| v.as_str())
+        .unwrap_or("DemoApp");
+    let bundle_id = cfg
+        .get("bundle_id")
+        .and_then(|v| v.as_str())
+        .unwrap_or("com.example.demo");
+    let short_ver = cfg
+        .get("short_version")
+        .and_then(|v| v.as_str())
+        .unwrap_or("1.0.0");
+    let build_ver = cfg
+        .get("build_version")
+        .and_then(|v| v.as_str())
+        .unwrap_or("100");
+
+    let main_plist = format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>{bundle_id}</string>
+  <key>CFBundleExecutable</key><string>{app_name}</string>
+  <key>CFBundleShortVersionString</key><string>{short_ver}</string>
+  <key>CFBundleVersion</key><string>{build_ver}</string>
+  <key>ITSAppUsesNonExemptEncryption</key><false/>
+</dict></plist>"#
+    );
+
+    let mut ipa_w = ZipWriter::new();
+    ipa_w.add_stored(
+        format!("Payload/{app_name}.app/Info.plist"),
+        main_plist.as_bytes(),
+    );
+    let main_slices = cfg["ipa_main_slices"]
+        .as_array()
+        .ok_or("missing ipa_main_slices")?;
+    let main_bin = build_macho_from_slice_list(main_slices, MachoFileType::Execute)?;
+    ipa_w.add_stored(format!("Payload/{app_name}.app/{app_name}"), &main_bin);
+
+    if let Some(exts) = cfg.get("ipa_extensions").and_then(|v| v.as_array()) {
+        for ext in exts {
+            let ename = ext["name"].as_str().unwrap_or("Widget");
+            let eplist = format!(
+                r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>{bundle_id}.{ename}</string>
+  <key>CFBundleExecutable</key><string>{ename}</string>
+  <key>CFBundleShortVersionString</key><string>{short_ver}</string>
+  <key>CFBundleVersion</key><string>{build_ver}</string>
+</dict></plist>"#
+            );
+            ipa_w.add_stored(
+                format!("Payload/{app_name}.app/PlugIns/{ename}.appex/Info.plist"),
+                eplist.as_bytes(),
+            );
+            if let Some(eslices) = ext.get("slices").and_then(|v| v.as_array()) {
+                let ebin = build_macho_from_slice_list(eslices, MachoFileType::Execute)?;
+                ipa_w.add_stored(
+                    format!("Payload/{app_name}.app/PlugIns/{ename}.appex/{ename}"),
+                    &ebin,
+                );
+            }
+        }
+    }
+
+    let mut dsym_w = ZipWriter::new();
+    if let Some(dsyms) = cfg.get("dsym_binaries").and_then(|v| v.as_array()) {
+        for d in dsyms {
+            let bname = d["name"].as_str().unwrap_or(app_name);
+            let bundle_dir = d["bundle_dir"]
+                .as_str()
+                .map(String::from)
+                .unwrap_or_else(|| format!("{bname}.app.dSYM"));
+            let dslices = d["slices"].as_array().ok_or("dsym missing slices")?;
+            let dbin = build_macho_from_slice_list(dslices, MachoFileType::Dsym)?;
+            dsym_w.add_stored(
+                format!("{bundle_dir}/Contents/Resources/DWARF/{bname}"),
+                &dbin,
+            );
+            let dplist = format!(
+                r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>com.apple.xcode.dsym.{bundle_id}</string>
+  <key>CFBundleShortVersionString</key><string>{short_ver}</string>
+  <key>CFBundleVersion</key><string>{build_ver}</string>
+</dict></plist>"#
+            );
+            dsym_w.add_stored(
+                format!("{bundle_dir}/Contents/Info.plist"),
+                dplist.as_bytes(),
+            );
+        }
+    }
+
+    Ok((ipa_w.finish(), dsym_w.finish()))
+}
+
+fn eval_macho_dsym_verify(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let mode = fixture
+        .get("mode")
+        .and_then(|v| v.as_str())
+        .unwrap_or("dsym_verify");
+
+    if mode == "macho_only" {
+        let slices = fixture["slices"].as_array().ok_or("missing slices")?;
+        let bin = build_macho_from_slice_list(slices, MachoFileType::Execute)?;
+        let parsed = parse_macho_bytes(&bin)?;
+        let mut ok = true;
+        if let Some(exp_kind) = fixture.get("expected_kind").and_then(|v| v.as_str()) {
+            let got = match parsed.kind {
+                MachoKind::Thin => "thin",
+                MachoKind::Fat => "fat",
+            };
+            ok &= got == exp_kind;
+        }
+        if let Some(exp_uuids) = fixture.get("expected_uuids").and_then(|v| v.as_object()) {
+            let map = parsed.uuids_by_arch();
+            for (arch, u) in exp_uuids {
+                ok &= map.get(arch).map(String::as_str) == u.as_str();
+            }
+        }
+        if let Some(exp_plat) = fixture.get("expected_platform").and_then(|v| v.as_str()) {
+            ok &= parsed.slices.iter().any(|s| {
+                s.build_version
+                    .as_ref()
+                    .is_some_and(|bv| bv.platform == exp_plat)
+            });
+        }
+        if let Some(exp_minos) = fixture.get("expected_minos").and_then(|v| v.as_str()) {
+            ok &= parsed.slices.iter().any(|s| {
+                s.build_version
+                    .as_ref()
+                    .is_some_and(|bv| bv.minos == exp_minos)
+            });
+        }
+        if let Some(exp_enc) = fixture.get("expected_encrypted").and_then(|v| v.as_bool()) {
+            ok &= parsed.slices.iter().any(|s| {
+                s.encryption
+                    .as_ref()
+                    .is_some_and(|e| e.is_encrypted == exp_enc)
+            });
+        }
+        if let Some(exp_sig) = fixture
+            .get("expected_has_code_sig")
+            .and_then(|v| v.as_bool())
+        {
+            ok &= parsed
+                .slices
+                .iter()
+                .all(|s| s.has_code_signature == exp_sig);
+        }
+        return Ok((
+            ok,
+            format!(
+                "kind={:?} slices={} uuids={}",
+                parsed.kind,
+                parsed.slices.len(),
+                parsed.uuids_by_arch().len()
+            ),
+        ));
+    }
+
+    if mode == "adversarial" {
+        let mut rejected = 0usize;
+        let bad_bins: Vec<Vec<u8>> = vec![
+            vec![0x00, 0x01, 0x02],
+            vec![
+                0xde, 0xad, 0xbe, 0xef, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0,
+            ],
+            // Truncated LC_UUID command (sizeofcmds = 24, ncmds = 1, only 12 bytes follow)
+            {
+                let mut v = Vec::new();
+                v.extend_from_slice(&0xfeed_facfu32.to_le_bytes());
+                v.extend_from_slice(&CPU_TYPE_ARM64.to_le_bytes());
+                v.extend_from_slice(&0u32.to_le_bytes());
+                v.extend_from_slice(&2u32.to_le_bytes());
+                v.extend_from_slice(&1u32.to_le_bytes());
+                v.extend_from_slice(&24u32.to_le_bytes());
+                v.extend_from_slice(&0u32.to_le_bytes());
+                v.extend_from_slice(&0u32.to_le_bytes());
+                v.extend_from_slice(&[0u8; 12]);
+                v
+            },
+            // FAT with nfat = 99 (> MAX_FAT_SLICES)
+            {
+                let mut v = Vec::new();
+                v.extend_from_slice(&0xcafe_babeu32.to_be_bytes());
+                v.extend_from_slice(&99u32.to_be_bytes());
+                v
+            },
+            // Load command cmdsize = 4 (< 8)
+            {
+                let mut v = Vec::new();
+                v.extend_from_slice(&0xfeed_facfu32.to_le_bytes());
+                v.extend_from_slice(&CPU_TYPE_ARM64.to_le_bytes());
+                v.extend_from_slice(&0u32.to_le_bytes());
+                v.extend_from_slice(&2u32.to_le_bytes());
+                v.extend_from_slice(&1u32.to_le_bytes());
+                v.extend_from_slice(&16u32.to_le_bytes());
+                v.extend_from_slice(&0u32.to_le_bytes());
+                v.extend_from_slice(&0u32.to_le_bytes());
+                v.extend_from_slice(&0x1bu32.to_le_bytes());
+                v.extend_from_slice(&4u32.to_le_bytes());
+                v.extend_from_slice(&[0u8; 8]);
+                v
+            },
+        ];
+        for b in &bad_bins {
+            if parse_macho_bytes(b).is_err() {
+                rejected += 1;
+            }
+        }
+        let ok = rejected == bad_bins.len();
+        return Ok((
+            ok,
+            format!("malformed_macho_rejected={rejected}/{}", bad_bins.len()),
+        ));
+    }
+
+    let cfg = fixture.as_object().ok_or("fixture not object")?;
+    let (ipa_bytes, dsym_bytes) = build_synthetic_ipa_and_dsym_from_json(cfg)?;
+    let rep = verify_ipa_dsym_match_bytes(&ipa_bytes, &dsym_bytes, ZipLimits::default())?;
+
+    let mut ok = true;
+    if let Some(v) = fixture.get("expected_valid").and_then(|v| v.as_bool()) {
+        ok &= rep.valid == v;
+    }
+    if let Some(v) = fixture.get("expected_ready").and_then(|v| v.as_bool()) {
+        ok &= rep.ready_for_symbol_upload == v;
+    }
+    if let Some(v) = fixture
+        .get("expected_matched_slices")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= rep.matched_slices == v as usize;
+    }
+    if let Some(v) = fixture
+        .get("expected_total_slices")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= rep.total_slices_checked == v as usize;
+    }
+    if let Some(codes) = fixture
+        .get("expected_error_codes")
+        .and_then(|v| v.as_array())
+    {
+        for c in codes.iter().filter_map(|x| x.as_str()) {
+            ok &= rep.errors.iter().any(|e| e.code == c);
+        }
+    }
+    if let Some(codes) = fixture
+        .get("expected_warning_codes")
+        .and_then(|v| v.as_array())
+    {
+        for c in codes.iter().filter_map(|x| x.as_str()) {
+            ok &= rep.warnings.iter().any(|w| w.code == c);
+        }
+    }
+    if let Some(st) = fixture.get("expected_main_status").and_then(|v| v.as_str()) {
+        let got = rep.matches.first().map(|m| match m.status {
+            DsymMatchStatus::Matched => "matched",
+            DsymMatchStatus::UuidMismatch => "uuid_mismatch",
+            DsymMatchStatus::MissingArch => "missing_arch",
+            DsymMatchStatus::MissingDsym => "missing_dsym",
+            DsymMatchStatus::MissingIpaUuid => "missing_ipa_uuid",
+        });
+        ok &= got == Some(st);
+    }
+
+    Ok((
+        ok,
+        format!(
+            "valid={} ready={} slices={}/{} errs={} warns={}",
+            rep.valid,
+            rep.ready_for_symbol_upload,
+            rep.matched_slices,
+            rep.total_slices_checked,
+            rep.errors.len(),
+            rep.warnings.len()
+        ),
+    ))
+}
+
+type StoreSyncFixtureInputs = (
+    BTreeMap<String, String>,
+    Vec<LocalScreenshotAsset>,
+    Vec<RemoteLocaleState>,
+    Vec<RemoteScreenshotAsset>,
+    StoreDiffOptions,
+);
+
+fn parse_store_sync_fixture_inputs(fixture: &serde_json::Value) -> StoreSyncFixtureInputs {
+    let mut local_files = BTreeMap::new();
+    if let Some(obj) = fixture.get("local_metadata").and_then(|v| v.as_object()) {
+        for (k, v) in obj {
+            if let Some(s) = v.as_str() {
+                local_files.insert(k.clone(), s.to_string());
+            }
+        }
+    }
+    let mut local_shots = Vec::new();
+    if let Some(arr) = fixture.get("local_screenshots").and_then(|v| v.as_array()) {
+        for s in arr {
+            let locale = s["locale"].as_str().unwrap_or("en-US");
+            let dtype = s["display_type"].as_str().unwrap_or("APP_IPHONE_67");
+            let fname = s["file_name"].as_str().unwrap_or("01.png");
+            let tag = s["content_tag"].as_str().unwrap_or("v1");
+            let mut png = build_minimal_png(1290, 2796, 2, false);
+            png.extend_from_slice(tag.as_bytes());
+            local_shots.push(LocalScreenshotAsset::from_bytes(locale, dtype, fname, png));
+        }
+    }
+    let mut remote_locs = Vec::new();
+    if let Some(arr) = fixture.get("remote_locales").and_then(|v| v.as_array()) {
+        for r in arr {
+            let mut fields = BTreeMap::new();
+            if let Some(fobj) = r.get("fields").and_then(|v| v.as_object()) {
+                for (k, v) in fobj {
+                    if let Some(s) = v.as_str() {
+                        fields.insert(k.clone(), s.to_string());
+                    }
+                }
+            }
+            remote_locs.push(RemoteLocaleState {
+                remote_id: r
+                    .get("remote_id")
+                    .and_then(|v| v.as_str())
+                    .map(String::from),
+                locale: r["locale"].as_str().unwrap_or("en-US").to_string(),
+                fields,
+            });
+        }
+    }
+    let mut remote_shots = Vec::new();
+    if let Some(arr) = fixture.get("remote_screenshots").and_then(|v| v.as_array()) {
+        for r in arr {
+            let locale = r["locale"].as_str().unwrap_or("en-US");
+            let dtype = r["display_type"].as_str().unwrap_or("APP_IPHONE_67");
+            let fname = r["file_name"].as_str().unwrap_or("01.png");
+            let tag = r["content_tag"].as_str().unwrap_or("v1");
+            let mut png = build_minimal_png(1290, 2796, 2, false);
+            png.extend_from_slice(tag.as_bytes());
+            let tmp = LocalScreenshotAsset::from_bytes(locale, dtype, fname, png);
+            remote_shots.push(RemoteScreenshotAsset {
+                id: r["id"].as_str().unwrap_or("rem-1").to_string(),
+                locale: locale.to_string(),
+                display_type: dtype.to_string(),
+                file_name: fname.to_string(),
+                sha256: tmp.sha256,
+                byte_size: tmp.byte_size,
+            });
+        }
+    }
+    let opts = StoreDiffOptions {
+        delete_stale_screenshots: fixture
+            .get("delete_stale_screenshots")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
+        only_locales: fixture
+            .get("only_locales")
+            .and_then(|v| v.as_array())
+            .map(|a| {
+                a.iter()
+                    .filter_map(|x| x.as_str().map(String::from))
+                    .collect()
+            })
+            .unwrap_or_default(),
+    };
+    (local_files, local_shots, remote_locs, remote_shots, opts)
+}
+
+fn eval_store_diff_plan(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let platform = fixture["platform"].as_str().unwrap_or("ios");
+    let (local_files, local_shots, remote_locs, remote_shots, opts) =
+        parse_store_sync_fixture_inputs(fixture);
+
+    let (p1, p2) = if platform == "android" {
+        let meta = parse_android_metadata_map(&local_files);
+        (
+            plan_supply_diff(&meta, &local_shots, &remote_locs, &remote_shots, &opts),
+            plan_supply_diff(&meta, &local_shots, &remote_locs, &remote_shots, &opts),
+        )
+    } else {
+        let meta = parse_ios_metadata_map(&local_files);
+        (
+            plan_deliver_diff(&meta, &local_shots, &remote_locs, &remote_shots, &opts),
+            plan_deliver_diff(&meta, &local_shots, &remote_locs, &remote_shots, &opts),
+        )
+    };
+
+    let mut ok = p1 == p2;
+    if let Some(v) = fixture
+        .get("expected_locales_created")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= p1.locales_created == v as usize;
+    }
+    if let Some(v) = fixture
+        .get("expected_locales_updated")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= p1.locales_updated == v as usize;
+    }
+    if let Some(v) = fixture
+        .get("expected_locales_unchanged")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= p1.locales_unchanged == v as usize;
+    }
+    if let Some(v) = fixture
+        .get("expected_screenshots_uploaded")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= p1.screenshots_uploaded == v as usize;
+    }
+    if let Some(v) = fixture
+        .get("expected_screenshots_skipped")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= p1.screenshots_skipped == v as usize;
+    }
+    if let Some(v) = fixture
+        .get("expected_screenshots_deleted")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= p1.screenshots_deleted == v as usize;
+    }
+    if fixture
+        .get("expected_bytes_saved_positive")
+        .and_then(|v| v.as_bool())
+        == Some(true)
+    {
+        ok &= p1.bytes_saved_by_diff > 0;
+    }
+
+    Ok((
+        ok,
+        format!(
+            "plat={platform} loc=+{}/~{}/={} shots=+{}/={} /-{} saved={}B",
+            p1.locales_created,
+            p1.locales_updated,
+            p1.locales_unchanged,
+            p1.screenshots_uploaded,
+            p1.screenshots_skipped,
+            p1.screenshots_deleted,
+            p1.bytes_saved_by_diff
+        ),
+    ))
+}
+
+fn eval_store_diff_sync_http(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let platform = fixture["platform"].as_str().unwrap_or("ios");
+    let (local_files, local_shots, remote_locs, remote_shots, opts) =
+        parse_store_sync_fixture_inputs(fixture);
+
+    let faults: Vec<TransientFault> = fixture
+        .get("transient_faults")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .map(|f| TransientFault {
+                    method: f["method"].as_str().unwrap_or("POST").to_string(),
+                    path_contains: f["path_contains"].as_str().unwrap_or("").to_string(),
+                    status_code: f["status_code"].as_u64().unwrap_or(429) as u16,
+                    retry_after: Some("0".to_string()),
+                    remaining: f["count"].as_u64().unwrap_or(1) as usize,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let retry_policy = RetryPolicy {
+        max_retries: 3,
+        base_backoff_ms: 1,
+        max_backoff_ms: 5,
+        ..RetryPolicy::default()
+    };
+
+    let mock_cfg = StoreSyncMockConfig {
+        seeded_locales: remote_locs,
+        seeded_screenshots: remote_shots,
+        transient_faults: faults,
+    };
+
+    let (res, recorded) = if platform == "android" {
+        let server = start_stateful_supply_sync_mock(mock_cfg)?;
+        let client = GooglePlayClient::new(server.base_url(), "ya29.parity");
+        let meta = parse_android_metadata_map(&local_files);
+        let r = execute_supply_incremental_sync(
+            &client,
+            &SupplyIncrementalSyncParams {
+                package_name: fixture
+                    .get("package_name")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("com.example.app")
+                    .to_string(),
+                metadata: meta,
+                screenshots: local_shots,
+                options: opts,
+                retry_policy,
+            },
+        )?;
+        let recs = server.finish();
+        (r, recs)
+    } else {
+        let server = start_stateful_deliver_sync_mock(mock_cfg)?;
+        let client = AppStoreConnectClient::new(server.base_url(), "eyJ.parity");
+        let meta = parse_ios_metadata_map(&local_files);
+        let r = execute_deliver_incremental_sync(
+            &client,
+            &DeliverIncrementalSyncParams {
+                app_store_version_id: "ver-1".to_string(),
+                metadata: meta,
+                screenshots: local_shots,
+                options: opts,
+                retry_policy,
+            },
+        )?;
+        let recs = server.finish();
+        (r, recs)
+    };
+
+    let mut ok = true;
+    if let Some(v) = fixture.get("expected_committed").and_then(|v| v.as_bool()) {
+        ok &= res.committed == v;
+    }
+    if let Some(v) = fixture.get("expected_mutations").and_then(|v| v.as_u64()) {
+        ok &= res.mutation_requests_sent == v as usize;
+    }
+    if let Some(v) = fixture
+        .get("expected_uploaded_count")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= res.uploaded_asset_ids.len() == v as usize;
+    }
+    if let Some(v) = fixture
+        .get("expected_deleted_count")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= res.deleted_asset_ids.len() == v as usize;
+    }
+    if let Some(v) = fixture
+        .get("expected_skipped_screenshots")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= res.plan.screenshots_skipped == v as usize;
+    }
+    if let Some(v) = fixture.get("expected_min_retries").and_then(|v| v.as_u64()) {
+        ok &= res.total_retries >= v as usize;
+    }
+
+    Ok((
+        ok,
+        format!(
+            "plat={platform} muts={} up={} skip={} del={} retries={} http={}",
+            res.mutation_requests_sent,
+            res.uploaded_asset_ids.len(),
+            res.plan.screenshots_skipped,
+            res.deleted_asset_ids.len(),
+            res.total_retries,
+            recorded.len()
+        ),
+    ))
+}
+
+fn eval_semver_changelog(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let cases = fixture["cases"].as_array().ok_or("missing cases")?;
+    let mut ok = true;
+    let mut passed_sub = 0usize;
+
+    for c in cases {
+        let cur = c["current_version"].as_str().unwrap_or("1.0.0");
+        let commits: Vec<GitCommit> = c["commits"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .enumerate()
+                    .map(|(i, x)| GitCommit {
+                        hash: format!("{:040x}", i + 1),
+                        short_hash: x
+                            .get("short_hash")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("abc1234")
+                            .to_string(),
+                        author: x
+                            .get("author")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("Dev")
+                            .to_string(),
+                        date: "2026-12-10".to_string(),
+                        subject: x["subject"].as_str().unwrap_or("").to_string(),
+                        body: x
+                            .get("body")
+                            .and_then(|v| v.as_str())
+                            .unwrap_or("")
+                            .to_string(),
+                        is_merge: x.get("is_merge").and_then(|v| v.as_bool()).unwrap_or(false),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let opts = SemVerCalculationOptions {
+            pre_1_0_breaking_is_minor: c
+                .get("pre_1_0_breaking_is_minor")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(true),
+            prerelease_tag: c
+                .get("prerelease_tag")
+                .and_then(|v| v.as_str())
+                .map(String::from),
+            exclude_merges: true,
+            force_patch: c
+                .get("force_patch")
+                .and_then(|v| v.as_bool())
+                .unwrap_or(false),
+        };
+        let calc = calculate_next_semver(cur, &commits, &opts)?;
+        let mut sub_ok = true;
+        if let Some(exp) = c.get("expected_next").and_then(|v| v.as_str()) {
+            sub_ok &= calc.next_version == exp;
+        }
+        if let Some(exp) = c.get("expected_bump").and_then(|v| v.as_str()) {
+            let got = serde_json::to_value(calc.bump_level)?;
+            sub_ok &= got.as_str() == Some(exp);
+        }
+        if let Some(needles) = c
+            .get("expected_changelog_contains")
+            .and_then(|v| v.as_array())
+        {
+            let md1 = generate_grouped_changelog(
+                &calc.parsed_commits,
+                &GroupedChangelogOptions {
+                    version_tag: format!("v{}", calc.next_version),
+                    previous_tag: Some(format!("v{cur}")),
+                    release_date: Some("2026-12-10".to_string()),
+                    repo_url: Some("https://github.com/acme/mobile".to_string()),
+                    include_misc_sections: false,
+                    include_authors: c
+                        .get("include_authors")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false),
+                },
+            );
+            let md2 = generate_grouped_changelog(
+                &calc.parsed_commits,
+                &GroupedChangelogOptions {
+                    version_tag: format!("v{}", calc.next_version),
+                    previous_tag: Some(format!("v{cur}")),
+                    release_date: Some("2026-12-10".to_string()),
+                    repo_url: Some("https://github.com/acme/mobile".to_string()),
+                    include_misc_sections: false,
+                    include_authors: c
+                        .get("include_authors")
+                        .and_then(|v| v.as_bool())
+                        .unwrap_or(false),
+                },
+            );
+            sub_ok &= md1 == md2;
+            for n in needles.iter().filter_map(|v| v.as_str()) {
+                sub_ok &= md1.contains(n);
+            }
+        }
+        if sub_ok {
+            passed_sub += 1;
+        }
+        ok &= sub_ok;
+    }
+
+    Ok((ok, format!("semver_cases={passed_sub}/{}", cases.len())))
+}
+
+fn eval_release_publish_http(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let provider = fixture["provider"].as_str().unwrap_or("github");
+    let token = fixture
+        .get("token")
+        .and_then(|v| v.as_str())
+        .unwrap_or("tok_test_release_secret");
+    let existing_tags: Vec<(u64, String)> = fixture
+        .get("existing_tags")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .map(|x| {
+                    (
+                        x["id"].as_u64().unwrap_or(50),
+                        x["tag"].as_str().unwrap_or("v1.0.0").to_string(),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let faults: Vec<TransientFault> = fixture
+        .get("transient_faults")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .map(|f| TransientFault {
+                    method: f["method"].as_str().unwrap_or("POST").to_string(),
+                    path_contains: f["path_contains"].as_str().unwrap_or("").to_string(),
+                    status_code: f["status_code"].as_u64().unwrap_or(503) as u16,
+                    retry_after: Some("0".to_string()),
+                    remaining: f["count"].as_u64().unwrap_or(1) as usize,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let retry_policy = RetryPolicy {
+        max_retries: 3,
+        base_backoff_ms: 1,
+        max_backoff_ms: 5,
+        ..RetryPolicy::default()
+    };
+
+    if provider == "gitlab" {
+        let server = start_stateful_gitlab_release_mock(ReleaseMockConfig {
+            existing_tags,
+            transient_faults: faults,
+        })?;
+        let links: Vec<GitLabAssetLink> = fixture
+            .get("asset_links")
+            .and_then(|v| v.as_array())
+            .map(|a| {
+                a.iter()
+                    .map(|l| GitLabAssetLink {
+                        name: l["name"].as_str().unwrap_or("app.aab").to_string(),
+                        url: l["url"]
+                            .as_str()
+                            .unwrap_or("https://example.com/app.aab")
+                            .to_string(),
+                        link_type: l
+                            .get("link_type")
+                            .and_then(|v| v.as_str())
+                            .map(String::from),
+                        direct_asset_path: l
+                            .get("direct_asset_path")
+                            .and_then(|v| v.as_str())
+                            .map(String::from),
+                    })
+                    .collect()
+            })
+            .unwrap_or_default();
+        let params = GitLabReleaseParams {
+            project: fixture["project"]
+                .as_str()
+                .unwrap_or("acme/app")
+                .to_string(),
+            name: fixture["name"].as_str().unwrap_or("v1.0.0").to_string(),
+            tag_name: fixture["tag_name"].as_str().unwrap_or("v1.0.0").to_string(),
+            ref_name: fixture
+                .get("ref_name")
+                .and_then(|v| v.as_str())
+                .map(String::from),
+            description: fixture["body"].as_str().unwrap_or("notes").to_string(),
+            milestones: fixture
+                .get("milestones")
+                .and_then(|v| v.as_array())
+                .map(|a| {
+                    a.iter()
+                        .filter_map(|x| x.as_str().map(String::from))
+                        .collect()
+                })
+                .unwrap_or_default(),
+            asset_links: links,
+        };
+        let payload = build_gitlab_release_payload(&params, None);
+        let res = publish_gitlab_release(&server.base_url(), token, &params, &retry_policy)?;
+        let recs = server.finish();
+        let mut ok = payload["tag_name"] == params.tag_name
+            && res.tag_name == params.tag_name
+            && !recs.iter().any(|r| r.body.contains(token));
+        if let Some(v) = fixture.get("expected_asset_links").and_then(|v| v.as_u64()) {
+            ok &= res.asset_links_count == v as usize;
+        }
+        if let Some(v) = fixture.get("expected_min_retries").and_then(|v| v.as_u64()) {
+            ok &= res.total_retries >= v as usize;
+        }
+        if let Some(needle) = fixture
+            .get("expected_url_contains")
+            .and_then(|v| v.as_str())
+        {
+            ok &= res.web_url.contains(needle);
+        }
+        return Ok((
+            ok,
+            format!(
+                "gitlab tag={} links={} retries={}",
+                res.tag_name, res.asset_links_count, res.total_retries
+            ),
+        ));
+    }
+
+    let server = start_stateful_github_release_mock(ReleaseMockConfig {
+        existing_tags,
+        transient_faults: faults,
+    })?;
+    let params = GitHubReleaseParams {
+        owner: fixture["owner"].as_str().unwrap_or("acme").to_string(),
+        repo: fixture["repo"].as_str().unwrap_or("app").to_string(),
+        tag_name: fixture["tag_name"].as_str().unwrap_or("v1.0.0").to_string(),
+        target_commitish: Some("main".to_string()),
+        name: fixture["name"].as_str().unwrap_or("v1.0.0").to_string(),
+        body: fixture["body"].as_str().unwrap_or("notes").to_string(),
+        draft: fixture
+            .get("draft")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
+        prerelease: fixture
+            .get("prerelease")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
+        generate_release_notes: false,
+        upsert: fixture
+            .get("upsert")
+            .and_then(|v| v.as_bool())
+            .unwrap_or(false),
+    };
+    let assets: Vec<ReleaseAsset> = fixture
+        .get("assets")
+        .and_then(|v| v.as_array())
+        .map(|a| {
+            a.iter()
+                .map(|x| {
+                    ReleaseAsset::from_bytes(
+                        x["name"].as_str().unwrap_or("app.bin"),
+                        x["content_type"]
+                            .as_str()
+                            .unwrap_or("application/octet-stream"),
+                        x["content"].as_str().unwrap_or("BIN").as_bytes().to_vec(),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let payload = build_github_release_payload(&params, None);
+    let res = publish_github_release(&server.base_url(), token, &params, &assets, &retry_policy)?;
+    let recs = server.finish();
+
+    let mut ok = payload["tag_name"] == params.tag_name
+        && res.tag_name == params.tag_name
+        && !recs.iter().any(|r| r.body.contains(token));
+    if let Some(v) = fixture
+        .get("expected_updated_existing")
+        .and_then(|v| v.as_bool())
+    {
+        ok &= res.updated_existing == v;
+    }
+    if let Some(v) = fixture
+        .get("expected_assets_count")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= res.uploaded_assets.len() == v as usize;
+    }
+    if let Some(v) = fixture.get("expected_min_retries").and_then(|v| v.as_u64()) {
+        ok &= res.total_retries >= v as usize;
+    }
+
+    Ok((
+        ok,
+        format!(
+            "github id={} upsert={} assets={} retries={}",
+            res.release_id,
+            res.updated_existing,
+            res.uploaded_assets.len(),
+            res.total_retries
+        ),
+    ))
+}
+
+fn eval_e2e_release_pipeline(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let mut ok = true;
+    let mut stages = Vec::new();
+    let retry_policy = RetryPolicy {
+        max_retries: 2,
+        base_backoff_ms: 1,
+        max_backoff_ms: 5,
+        ..RetryPolicy::default()
+    };
+
+    // 1. Optional iOS IPA + dSYM verification
+    let mut ios_version: Option<String> = None;
+    let mut ipa_bytes_opt: Option<Vec<u8>> = None;
+    if let Some(ios_cfg) = fixture.get("ios_ipa_dsym").and_then(|v| v.as_object()) {
+        let (ipa_bytes, dsym_bytes) = build_synthetic_ipa_and_dsym_from_json(ios_cfg)?;
+        let ipa_insp = inspect_ipa_bytes(&ipa_bytes, ZipLimits::default())?;
+        ios_version = ipa_insp.short_version.clone();
+        let dsym_rep = verify_ipa_dsym_match_bytes(&ipa_bytes, &dsym_bytes, ZipLimits::default())?;
+        ok &= dsym_rep.valid && dsym_rep.ready_for_symbol_upload;
+        ipa_bytes_opt = Some(ipa_bytes);
+        stages.push(format!(
+            "ipa+dsym({}/{})",
+            dsym_rep.matched_slices, dsym_rep.total_slices_checked
+        ));
+    }
+
+    // 2. Optional Android AAB protobuf inspection & preflight
+    let mut android_version: Option<String> = None;
+    if let Some(aab_cfg) = fixture.get("android_aab").and_then(|v| v.as_object()) {
+        let aab_bytes = build_synthetic_aab_proto_from_json(aab_cfg);
+        let rep = inspect_aab_protobuf_bytes(&aab_bytes, ZipLimits::default())?;
+        android_version = rep.manifest.version_name.clone();
+        let pf = validate_aab_release(&rep, 34);
+        ok &= pf.valid;
+        stages.push(format!(
+            "aab_pb(vc={})",
+            rep.manifest.version_code.unwrap_or(0)
+        ));
+    }
+
+    // Cross-platform version parity check if requested
+    if fixture
+        .get("require_version_parity")
+        .and_then(|v| v.as_bool())
+        == Some(true)
+    {
+        ok &= ios_version.is_some() && ios_version == android_version;
+    }
+
+    // 3. Optional live HTTP deliver diff sync
+    if let Some(del_cfg) = fixture.get("deliver_sync") {
+        let (local_files, local_shots, remote_locs, remote_shots, opts) =
+            parse_store_sync_fixture_inputs(del_cfg);
+        let server = start_stateful_deliver_sync_mock(StoreSyncMockConfig {
+            seeded_locales: remote_locs,
+            seeded_screenshots: remote_shots,
+            transient_faults: Vec::new(),
+        })?;
+        let client = AppStoreConnectClient::new(server.base_url(), "eyJ.e2e");
+        let meta = parse_ios_metadata_map(&local_files);
+        let res = execute_deliver_incremental_sync(
+            &client,
+            &DeliverIncrementalSyncParams {
+                app_store_version_id: "ver-e2e".to_string(),
+                metadata: meta,
+                screenshots: local_shots,
+                options: opts,
+                retry_policy: retry_policy.clone(),
+            },
+        )?;
+        let _ = server.finish();
+        ok &= res.committed && res.plan.screenshots_skipped >= 1;
+        stages.push(format!(
+            "deliver(up={},skip={})",
+            res.uploaded_asset_ids.len(),
+            res.plan.screenshots_skipped
+        ));
+    }
+
+    // 4. Optional live HTTP supply diff sync
+    if let Some(sup_cfg) = fixture.get("supply_sync") {
+        let (local_files, local_shots, remote_locs, remote_shots, opts) =
+            parse_store_sync_fixture_inputs(sup_cfg);
+        let server = start_stateful_supply_sync_mock(StoreSyncMockConfig {
+            seeded_locales: remote_locs,
+            seeded_screenshots: remote_shots,
+            transient_faults: Vec::new(),
+        })?;
+        let client = GooglePlayClient::new(server.base_url(), "ya29.e2e");
+        let meta = parse_android_metadata_map(&local_files);
+        let res = execute_supply_incremental_sync(
+            &client,
+            &SupplyIncrementalSyncParams {
+                package_name: "com.example.e2e".to_string(),
+                metadata: meta,
+                screenshots: local_shots,
+                options: opts,
+                retry_policy: retry_policy.clone(),
+            },
+        )?;
+        let _ = server.finish();
+        ok &= res.committed && res.plan.screenshots_skipped >= 1;
+        stages.push(format!(
+            "supply(up={},skip={})",
+            res.uploaded_asset_ids.len(),
+            res.plan.screenshots_skipped
+        ));
+    }
+
+    // 5. SemVer calculation + grouped changelog + GitHub/GitLab release publish
+    let cur_ver = fixture["current_version"].as_str().unwrap_or("1.0.0");
+    let commits: Vec<GitCommit> = fixture["commits"]
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .enumerate()
+                .map(|(i, s)| GitCommit {
+                    hash: format!("{:040x}", i + 1),
+                    short_hash: format!("c0ffee{i}"),
+                    author: "ReleaseBot".to_string(),
+                    date: "2026-12-10".to_string(),
+                    subject: s.as_str().unwrap_or("").to_string(),
+                    body: String::new(),
+                    is_merge: false,
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let calc = calculate_next_semver(cur_ver, &commits, &SemVerCalculationOptions::default())?;
+    if let Some(exp_ver) = fixture
+        .get("expected_next_version")
+        .and_then(|v| v.as_str())
+    {
+        ok &= calc.next_version == exp_ver;
+    }
+    let tag = format!("v{}", calc.next_version);
+    let changelog = generate_grouped_changelog(
+        &calc.parsed_commits,
+        &GroupedChangelogOptions {
+            version_tag: tag.clone(),
+            previous_tag: Some(format!("v{cur_ver}")),
+            release_date: Some("2026-12-10".to_string()),
+            repo_url: Some("https://github.com/acme/mobile".to_string()),
+            include_misc_sections: false,
+            include_authors: false,
+        },
+    );
+
+    match fixture.get("release_provider").and_then(|v| v.as_str()) {
+        Some("github") => {
+            let server = start_stateful_github_release_mock(ReleaseMockConfig::default())?;
+            let assets = match ipa_bytes_opt {
+                Some(b) => vec![ReleaseAsset::from_bytes(
+                    "App.ipa",
+                    "application/octet-stream",
+                    b,
+                )],
+                None => Vec::new(),
+            };
+            let rel = publish_github_release(
+                &server.base_url(),
+                "tok_e2e_gh",
+                &GitHubReleaseParams {
+                    owner: "acme".to_string(),
+                    repo: "mobile".to_string(),
+                    tag_name: tag.clone(),
+                    target_commitish: Some("main".to_string()),
+                    name: format!("Release {tag}"),
+                    body: changelog,
+                    draft: false,
+                    prerelease: false,
+                    generate_release_notes: false,
+                    upsert: true,
+                },
+                &assets,
+                &retry_policy,
+            )?;
+            let _ = server.finish();
+            ok &= rel.tag_name == tag;
+            stages.push(format!(
+                "gh_release({tag},assets={})",
+                rel.uploaded_assets.len()
+            ));
+        }
+        Some("gitlab") => {
+            let server = start_stateful_gitlab_release_mock(ReleaseMockConfig::default())?;
+            let rel = publish_gitlab_release(
+                &server.base_url(),
+                "glpat_e2e_token",
+                &GitLabReleaseParams {
+                    project: "acme/mobile".to_string(),
+                    name: format!("Release {tag}"),
+                    tag_name: tag.clone(),
+                    ref_name: Some("main".to_string()),
+                    description: changelog,
+                    milestones: Vec::new(),
+                    asset_links: vec![GitLabAssetLink {
+                        name: "app-release.aab".to_string(),
+                        url: "https://artifacts.example.com/app-release.aab".to_string(),
+                        link_type: Some("package".to_string()),
+                        direct_asset_path: None,
+                    }],
+                },
+                &retry_policy,
+            )?;
+            let _ = server.finish();
+            ok &= rel.tag_name == tag && rel.asset_links_count == 1;
+            stages.push(format!("gl_release({tag})"));
+        }
+        _ => {
+            stages.push(format!("semver({tag})"));
+        }
+    }
+
+    Ok((ok, stages.join(" -> ")))
 }
 
 fn run_verify(

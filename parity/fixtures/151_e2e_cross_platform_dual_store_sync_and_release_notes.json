@@ -1,0 +1,105 @@
+{
+  "kind": "e2e_release_pipeline",
+  "require_version_parity": true,
+  "ios_ipa_dsym": {
+    "app_name": "CrossApp",
+    "bundle_id": "com.example.cross",
+    "short_version": "5.0.0",
+    "build_version": "500",
+    "ipa_main_slices": [
+      {
+        "arch": "arm64",
+        "uuid": "55555555-1111-4222-8333-444444444444"
+      }
+    ],
+    "dsym_binaries": [
+      {
+        "name": "CrossApp",
+        "slices": [
+          {
+            "arch": "arm64",
+            "uuid": "55555555-1111-4222-8333-444444444444"
+          }
+        ]
+      }
+    ]
+  },
+  "android_aab": {
+    "package_name": "com.example.cross",
+    "version_code": 500,
+    "version_name": "5.0.0",
+    "min_sdk_version": 26,
+    "target_sdk_version": 35,
+    "debuggable": false,
+    "bundle_config": {
+      "bundletool_version": "1.17.2"
+    }
+  },
+  "deliver_sync": {
+    "local_metadata": {
+      "en-US/description.txt": "CrossApp 5.0"
+    },
+    "remote_locales": [
+      {
+        "remote_id": "l1",
+        "locale": "en-US",
+        "fields": {
+          "description": "CrossApp 4.9"
+        }
+      }
+    ],
+    "local_screenshots": [
+      {
+        "locale": "en-US",
+        "display_type": "APP_IPHONE_67",
+        "file_name": "1.png",
+        "content_tag": "ios_keep"
+      }
+    ],
+    "remote_screenshots": [
+      {
+        "id": "is1",
+        "locale": "en-US",
+        "display_type": "APP_IPHONE_67",
+        "file_name": "1.png",
+        "content_tag": "ios_keep"
+      }
+    ]
+  },
+  "supply_sync": {
+    "local_metadata": {
+      "en-US/title.txt": "CrossApp 5.0"
+    },
+    "remote_locales": [
+      {
+        "locale": "en-US",
+        "fields": {
+          "title": "CrossApp 4.9"
+        }
+      }
+    ],
+    "local_screenshots": [
+      {
+        "locale": "en-US",
+        "display_type": "phoneScreenshots",
+        "file_name": "1.png",
+        "content_tag": "and_keep"
+      }
+    ],
+    "remote_screenshots": [
+      {
+        "id": "as1",
+        "locale": "en-US",
+        "display_type": "phoneScreenshots",
+        "file_name": "1.png",
+        "content_tag": "and_keep"
+      }
+    ]
+  },
+  "current_version": "4.9.1",
+  "commits": [
+    "feat!: unify mobile release engine across iOS and Android"
+  ],
+  "expected_next_version": "5.0.0",
+  "release_provider": "github"
+}

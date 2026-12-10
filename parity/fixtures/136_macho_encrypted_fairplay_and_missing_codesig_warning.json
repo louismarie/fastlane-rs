@@ -1,0 +1,30 @@
+{
+  "kind": "macho_dsym_verify",
+  "app_name": "LegacyApp",
+  "ipa_main_slices": [
+    {
+      "arch": "arm64",
+      "uuid": "ABCDEF01-2345-4678-9ABC-DEF012345678",
+      "cryptid": 1,
+      "code_signature": false
+    }
+  ],
+  "dsym_binaries": [
+    {
+      "name": "LegacyApp",
+      "slices": [
+        {
+          "arch": "arm64",
+          "uuid": "ABCDEF01-2345-4678-9ABC-DEF012345678"
+        }
+      ]
+    }
+  ],
+  "expected_valid": true,
+  "expected_ready": true,
+  "expected_matched_slices": 1,
+  "expected_warning_codes": [
+    "macho_encrypted_binary",
+    "macho_missing_code_signature"
+  ]
+}

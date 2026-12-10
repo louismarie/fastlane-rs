@@ -2,31 +2,35 @@
 
 use clap::{Parser, Subcommand};
 use fastlane_rs_core::{
-    analyze_fastfile_call_graph, analyze_fastfile_migration, bump_gradle, bump_plist,
+    analyze_fastfile_call_graph, analyze_fastfile_migration, build_github_release_payload,
+    build_gitlab_release_payload, bump_gradle, bump_plist, calculate_next_semver,
     decrypt_match_file_auto, detect_ci_provider, encrypt_openssl_base64, encrypt_openssl_raw,
     evaluate_coverage_gate, execute_fastfile, format_call_graph_dot, format_coverage_annotations,
     format_coverage_gitlab_code_quality, format_coverage_markdown, format_doctor_annotations,
     format_doctor_gitlab_code_quality, format_migration_report, format_pct_x100,
-    increment_pbxproj_build_number, increment_pbxproj_version_number, inspect_apk_axml_bytes,
-    inspect_archive_file, inspect_archive_privacy_manifests, inspect_pbxproj,
-    inspect_xcframework_dir_privacy_manifests, list_lanes, load_android_metadata,
-    load_fastfile_with_imports, load_fastlane_dotenv, load_ios_metadata, merge_coverage_reports,
-    parse_appfile, parse_axml_manifest, parse_build_log, parse_coverage_auto,
-    parse_coverage_pct_x100, parse_coverage_with_format, parse_deliverfile,
-    parse_export_options_plist_file, parse_fastfile, parse_gymfile, parse_matchfile,
-    parse_mobileprovision, parse_pluginfile, parse_scanfile, parse_snapfile, parse_supplyfile,
-    parse_testers_csv, parse_x509_auto, preflight_android_dir, preflight_ios_dir,
-    render_deliver_html_preview, run_doctor, scaffold_fastlane_project,
-    sync_testflight_testers_csv, update_pbxproj_app_identifier, update_pbxproj_code_signing,
-    validate_android_metadata, validate_appiconset_dir, validate_axml_manifest_release,
-    validate_entitlements_against_profile, validate_ios_metadata, validate_ipa_preflight_file,
-    validate_privacy_manifest_file, verify_apk_manifest_file, verify_signing_identity,
+    generate_grouped_changelog, increment_pbxproj_build_number, increment_pbxproj_version_number,
+    inspect_aab_protobuf_file, inspect_apk_axml_bytes, inspect_archive_file,
+    inspect_archive_privacy_manifests, inspect_pbxproj, inspect_xcframework_dir_privacy_manifests,
+    list_lanes, load_android_metadata, load_fastfile_with_imports, load_fastlane_dotenv,
+    load_ios_metadata, merge_coverage_reports, parse_appfile, parse_axml_manifest, parse_build_log,
+    parse_coverage_auto, parse_coverage_pct_x100, parse_coverage_with_format, parse_deliverfile,
+    parse_export_options_plist_file, parse_fastfile, parse_git_log_records, parse_gymfile,
+    parse_matchfile, parse_mobileprovision, parse_pluginfile, parse_scanfile, parse_snapfile,
+    parse_supplyfile, parse_testers_csv, parse_x509_auto, plan_deliver_diff, plan_supply_diff,
+    preflight_android_dir, preflight_ios_dir, render_deliver_html_preview, run_doctor,
+    scaffold_fastlane_project, sync_testflight_testers_csv, update_pbxproj_app_identifier,
+    update_pbxproj_code_signing, validate_aab_release, validate_android_metadata,
+    validate_appiconset_dir, validate_axml_manifest_release, validate_entitlements_against_profile,
+    validate_ios_metadata, validate_ipa_preflight_file, validate_privacy_manifest_file,
+    verify_apk_manifest_file, verify_ipa_dsym_match_files, verify_signing_identity,
     write_scaffold_to_dir, AppStoreConnectClient, AppStoreConnectJwtConfig, BuildNumberUpdate,
     BuildTool, CiProvider, CodeSigningUpdate, CoverageFormat, CoverageGateOptions, DoctorOptions,
-    EntitlementsVerifyOptions, ExecutionConfig, GoogleServiceAccountJson, InitPlatform,
-    IpaPreflightOptions, MobileArchiveReport, OpenSslKdf, PbxFilter, ProvisioningProfileType,
-    SecretRedactor, SigningVerifyOptions, TestFlightBulkSyncParams, Value, VersionBumpKind,
-    VersionCodeUpdate, VersionUpdate, ZipLimits, DEFAULT_MIN_PLAY_TARGET_SDK,
+    EntitlementsVerifyOptions, ExecutionConfig, GitHubReleaseParams, GitLabReleaseParams,
+    GoogleServiceAccountJson, GroupedChangelogOptions, InitPlatform, IpaPreflightOptions,
+    MobileArchiveReport, OpenSslKdf, PbxFilter, ProvisioningProfileType, RemoteLocaleState,
+    RemoteScreenshotAsset, SecretRedactor, SemVerCalculationOptions, SigningVerifyOptions,
+    StoreDiffOptions, TestFlightBulkSyncParams, Value, VersionBumpKind, VersionCodeUpdate,
+    VersionUpdate, ZipLimits, DEFAULT_MIN_PLAY_TARGET_SDK,
 };
 use std::collections::BTreeMap;
 use std::fs;
@@ -422,9 +426,17 @@ enum Command {
         #[arg(long)]
         app_icon: Option<PathBuf>,
 
-        /// Explicit `.apk` or `.aab` archive for `META-INF/MANIFEST.MF` verification
+        /// Explicit `.apk` or `.aab` archive for `META-INF/MANIFEST.MF` + AXML/Protobuf verification
         #[arg(long)]
         archive: Option<PathBuf>,
+
+        /// Explicit `.ipa` archive for PlugIns/.appex ITMS preflight
+        #[arg(long)]
+        ipa: Option<PathBuf>,
+
+        /// Explicit `.dSYM.zip` archive for Mach-O `LC_UUID` verification against `--ipa` or `--archive`
+        #[arg(long)]
+        dsym: Option<PathBuf>,
 
         /// Expected iOS bundle identifier for signing verification
         #[arg(long)]
@@ -632,6 +644,97 @@ enum Command {
         /// Validate & deduplicate CSV locally without making HTTP requests
         #[arg(long)]
         dry_run: bool,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Decode Android `.aab` Protobuf `AndroidManifest.xml` (`aapt.pb.XmlNode`) & `BundleConfig.pb` and run Play Store release preflight
+    InspectAab {
+        /// Path to `.aab` Android App Bundle
+        path: PathBuf,
+
+        /// Minimum required Google Play `targetSdkVersion` (default 34)
+        #[arg(long, default_value_t = DEFAULT_MIN_PLAY_TARGET_SDK)]
+        min_target_sdk: u32,
+
+        /// Maximum uncompressed size cap in MiB (default 64 MiB)
+        #[arg(long, default_value_t = 64)]
+        max_mb: usize,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Verify `.ipa` Mach-O `LC_UUID`s match accompanying `.dSYM.zip` DWARF binaries per architecture before uploading crash symbols
+    VerifyDsym {
+        /// Path to `.ipa` archive
+        #[arg(long)]
+        ipa: PathBuf,
+
+        /// Path to `.dSYM.zip` archive
+        #[arg(long)]
+        dsym: PathBuf,
+
+        /// Maximum uncompressed size cap in MiB (default 64 MiB)
+        #[arg(long, default_value_t = 64)]
+        max_mb: usize,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Plan deterministic incremental `deliver` (iOS) or `supply` (Android) metadata & screenshot diff against a remote state JSON snapshot
+    DiffMetadata {
+        /// Target store platform (`ios` or `android`)
+        #[arg(long, default_value = "ios")]
+        platform: String,
+
+        /// Path to local Fastlane metadata directory
+        #[arg(long)]
+        metadata: PathBuf,
+
+        /// Path to remote store snapshot JSON (`{"locales":[...],"screenshots":[...]}`)
+        #[arg(long = "remote-json")]
+        remote_json: PathBuf,
+
+        /// Schedule deletion of stale remote screenshots not present locally
+        #[arg(long)]
+        delete_stale: bool,
+
+        /// Output as JSON
+        #[arg(long)]
+        json: bool,
+    },
+    /// Compute next SemVer from Conventional Commits, generate grouped Markdown changelog, and optionally emit GitHub/GitLab release JSON payload
+    ReleaseNotes {
+        /// Current SemVer version (e.g. `1.4.2`)
+        #[arg(long = "current-version")]
+        current_version: String,
+
+        /// Git repository directory (defaults to `.`)
+        #[arg(long, default_value = ".")]
+        repo: PathBuf,
+
+        /// Starting git ref (exclusive)
+        #[arg(long)]
+        from: Option<String>,
+
+        /// Ending git ref (inclusive, defaults to HEAD)
+        #[arg(long, default_value = "HEAD")]
+        to: String,
+
+        /// Optional prerelease channel (e.g. `rc`, `beta`)
+        #[arg(long)]
+        prerelease: Option<String>,
+
+        /// Optional release provider payload (`github` or `gitlab`)
+        #[arg(long)]
+        provider: Option<String>,
+
+        /// Repository slug (`owner/repo` for GitHub, or project path/ID for GitLab)
+        #[arg(long = "owner-repo")]
+        owner_repo: Option<String>,
 
         /// Output as JSON
         #[arg(long)]
@@ -1532,6 +1635,8 @@ fn run(cli: Cli) -> Result<(), String> {
             entitlements,
             app_icon,
             archive,
+            ipa,
+            dsym,
             bundle_id,
             team_id,
             min_target_sdk,
@@ -1553,6 +1658,8 @@ fn run(cli: Cli) -> Result<(), String> {
                 entitlements,
                 app_icon,
                 apk_or_aab: archive,
+                ipa,
+                dsym_zip: dsym,
                 bundle_id,
                 team_id,
                 min_target_sdk,
@@ -2076,6 +2183,250 @@ fn run(cli: Cli) -> Result<(), String> {
                     "TestFlight bulk tester sync had {} failure(s)",
                     res.failed_count
                 ));
+            }
+            Ok(())
+        }
+        Some(Command::InspectAab {
+            path,
+            min_target_sdk,
+            max_mb,
+            json,
+        }) => {
+            let limits = ZipLimits {
+                max_total_uncompressed_bytes: max_mb.saturating_mul(1024 * 1024),
+                ..ZipLimits::default()
+            };
+            let report = inspect_aab_protobuf_file(&path, limits).map_err(|e| e.to_string())?;
+            let preflight = validate_aab_release(&report, i64::from(min_target_sdk));
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&preflight).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "AAB Protobuf Preflight ({}): {} (pkg={} vc={} vn={} targetSdk={:?} debuggable={:?} splits_abi={:?})",
+                    path.display(),
+                    if preflight.valid { "VALID" } else { "FAILED" },
+                    preflight.report.manifest.package_name.as_deref().unwrap_or("<none>"),
+                    preflight.report.manifest.version_code.map(|v| v.to_string()).unwrap_or_else(|| "<none>".to_string()),
+                    preflight.report.manifest.version_name.as_deref().unwrap_or("<none>"),
+                    preflight.report.manifest.target_sdk_version,
+                    preflight.report.manifest.debuggable,
+                    preflight.report.bundle_config.as_ref().map(|c| c.split_abi_enabled)
+                );
+                for iss in preflight.errors.iter().chain(&preflight.warnings) {
+                    println!("  [{:?}] {}: {}", iss.severity, iss.code, iss.message);
+                }
+            }
+            if !preflight.valid {
+                return Err(format!(
+                    "AAB protobuf release preflight failed with {} error(s)",
+                    preflight.errors.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::VerifyDsym {
+            ipa,
+            dsym,
+            max_mb,
+            json,
+        }) => {
+            let limits = ZipLimits {
+                max_total_uncompressed_bytes: max_mb.saturating_mul(1024 * 1024),
+                ..ZipLimits::default()
+            };
+            let report =
+                verify_ipa_dsym_match_files(&ipa, &dsym, limits).map_err(|e| e.to_string())?;
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "dSYM UUID Verification: {} ({}/{} slices matched across {} binaries)",
+                    if report.ready_for_symbol_upload {
+                        "READY"
+                    } else {
+                        "MISMATCH"
+                    },
+                    report.matched_slices,
+                    report.total_slices_checked,
+                    report.total_binaries_checked
+                );
+                for iss in report.errors.iter().chain(&report.warnings) {
+                    println!(
+                        "  [{:?}] {} ({}): {}",
+                        iss.severity, iss.code, iss.binary, iss.message
+                    );
+                }
+            }
+            if !report.valid {
+                return Err(format!(
+                    "dSYM UUID verification failed with {} error(s)",
+                    report.errors.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::DiffMetadata {
+            platform,
+            metadata,
+            remote_json,
+            delete_stale,
+            json,
+        }) => {
+            let raw = fs::read_to_string(&remote_json)
+                .map_err(|e| format!("failed reading {}: {e}", remote_json.display()))?;
+            let remote_val: serde_json::Value =
+                serde_json::from_str(&raw).map_err(|e| e.to_string())?;
+            let remote_locales: Vec<RemoteLocaleState> = remote_val
+                .get("locales")
+                .cloned()
+                .map(serde_json::from_value)
+                .transpose()
+                .map_err(|e| e.to_string())?
+                .unwrap_or_default();
+            let remote_screenshots: Vec<RemoteScreenshotAsset> = remote_val
+                .get("screenshots")
+                .cloned()
+                .map(serde_json::from_value)
+                .transpose()
+                .map_err(|e| e.to_string())?
+                .unwrap_or_default();
+            let opts = StoreDiffOptions {
+                delete_stale_screenshots: delete_stale,
+                only_locales: Vec::new(),
+            };
+            let plan = if platform.eq_ignore_ascii_case("android") {
+                let meta = load_android_metadata(&metadata).map_err(|e| e.to_string())?;
+                plan_supply_diff(&meta, &[], &remote_locales, &remote_screenshots, &opts)
+            } else {
+                let meta = load_ios_metadata(&metadata).map_err(|e| e.to_string())?;
+                plan_deliver_diff(&meta, &[], &remote_locales, &remote_screenshots, &opts)
+            };
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&plan).map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "Store Diff ({}): locales create={} update={} unchanged={} | screenshots upload={} skip={} delete={} | bytes_saved={}",
+                    plan.platform,
+                    plan.locales_created,
+                    plan.locales_updated,
+                    plan.locales_unchanged,
+                    plan.screenshots_uploaded,
+                    plan.screenshots_skipped,
+                    plan.screenshots_deleted,
+                    plan.bytes_saved_by_diff
+                );
+            }
+            Ok(())
+        }
+        Some(Command::ReleaseNotes {
+            current_version,
+            repo,
+            from,
+            to,
+            prerelease,
+            provider,
+            owner_repo,
+            json,
+        }) => {
+            let mut cmd = std::process::Command::new("git");
+            cmd.current_dir(&repo)
+                .arg("log")
+                .arg("--date=short")
+                .arg("--pretty=format:%H%x1f%h%x1f%an%x1f%ad%x1f%P%x1f%s%x1f%b%x1e");
+            if let Some(ref f) = from {
+                cmd.arg(format!("{f}..{to}"));
+            } else {
+                cmd.arg(&to);
+            }
+            let out = cmd
+                .output()
+                .map_err(|e| format!("failed running git log: {e}"))?;
+            if !out.status.success() {
+                return Err(format!(
+                    "git log failed: {}",
+                    String::from_utf8_lossy(&out.stderr).trim()
+                ));
+            }
+            let commits = parse_git_log_records(&String::from_utf8_lossy(&out.stdout));
+            let calc = calculate_next_semver(
+                &current_version,
+                &commits,
+                &SemVerCalculationOptions {
+                    prerelease_tag: prerelease,
+                    ..SemVerCalculationOptions::default()
+                },
+            )
+            .map_err(|e| e.to_string())?;
+            let tag = format!("v{}", calc.next_version);
+            let changelog = generate_grouped_changelog(
+                &calc.parsed_commits,
+                &GroupedChangelogOptions {
+                    version_tag: tag.clone(),
+                    previous_tag: from,
+                    ..GroupedChangelogOptions::default()
+                },
+            );
+            let payload = match provider.as_deref() {
+                Some("github") => {
+                    let slug = owner_repo.as_deref().unwrap_or("owner/repo");
+                    let (owner, repo_name) = slug.split_once('/').unwrap_or((slug, "repo"));
+                    Some(build_github_release_payload(
+                        &GitHubReleaseParams {
+                            owner: owner.to_string(),
+                            repo: repo_name.to_string(),
+                            tag_name: tag.clone(),
+                            target_commitish: None,
+                            name: tag.clone(),
+                            body: changelog.clone(),
+                            draft: false,
+                            prerelease: calc.next_version.contains('-'),
+                            generate_release_notes: false,
+                            upsert: true,
+                        },
+                        None,
+                    ))
+                }
+                Some("gitlab") => Some(build_gitlab_release_payload(
+                    &GitLabReleaseParams {
+                        project: owner_repo.unwrap_or_else(|| "group/project".to_string()),
+                        name: tag.clone(),
+                        tag_name: tag.clone(),
+                        ref_name: None,
+                        description: changelog.clone(),
+                        milestones: Vec::new(),
+                        asset_links: Vec::new(),
+                    },
+                    None,
+                )),
+                _ => None,
+            };
+
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&serde_json::json!({
+                        "semver": calc,
+                        "tag": tag,
+                        "changelog": changelog,
+                        "provider_payload": payload,
+                    }))
+                    .map_err(|e| e.to_string())?
+                );
+            } else {
+                println!(
+                    "Next version: {} ({:?})\n",
+                    calc.next_version, calc.bump_level
+                );
+                println!("{changelog}");
             }
             Ok(())
         }
@@ -2650,6 +3001,81 @@ mod tests {
                 json: true,
                 ..
             })
+        ));
+    }
+
+    #[test]
+    fn cli_parses_pass8_subcommands() {
+        let aab = Cli::try_parse_from([
+            "fastlane-rs",
+            "inspect-aab",
+            "app/build/outputs/bundle/release/app-release.aab",
+            "--min-target-sdk",
+            "35",
+            "--json",
+        ])
+        .expect("parse inspect-aab");
+        assert!(matches!(
+            aab.command,
+            Some(Command::InspectAab {
+                min_target_sdk: 35,
+                json: true,
+                ..
+            })
+        ));
+
+        let dsym = Cli::try_parse_from([
+            "fastlane-rs",
+            "verify-dsym",
+            "--ipa",
+            "build/App.ipa",
+            "--dsym",
+            "build/App.app.dSYM.zip",
+            "--json",
+        ])
+        .expect("parse verify-dsym");
+        assert!(matches!(
+            dsym.command,
+            Some(Command::VerifyDsym { json: true, .. })
+        ));
+
+        let diff = Cli::try_parse_from([
+            "fastlane-rs",
+            "diff-metadata",
+            "--platform",
+            "ios",
+            "--metadata",
+            "fastlane/metadata",
+            "--remote-json",
+            "remote.json",
+            "--delete-stale",
+            "--json",
+        ])
+        .expect("parse diff-metadata");
+        assert!(matches!(
+            diff.command,
+            Some(Command::DiffMetadata {
+                delete_stale: true,
+                json: true,
+                ..
+            })
+        ));
+
+        let rn = Cli::try_parse_from([
+            "fastlane-rs",
+            "release-notes",
+            "--current-version",
+            "1.4.2",
+            "--provider",
+            "github",
+            "--owner-repo",
+            "acme/app",
+            "--json",
+        ])
+        .expect("parse release-notes");
+        assert!(matches!(
+            rn.command,
+            Some(Command::ReleaseNotes { json: true, .. })
         ));
     }
 }

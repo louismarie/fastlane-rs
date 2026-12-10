@@ -1,0 +1,56 @@
+{
+  "kind": "store_diff_plan",
+  "platform": "android",
+  "delete_stale_screenshots": false,
+  "local_metadata": {
+    "en-US/title.txt": "RocketApp",
+    "en-US/short_description.txt": "Instant delivery",
+    "fr-FR/title.txt": "RocketApp FR",
+    "es-ES/title.txt": "RocketApp ES"
+  },
+  "remote_locales": [
+    {
+      "locale": "en-US",
+      "fields": {
+        "title": "RocketApp",
+        "shortDescription": "Instant delivery"
+      }
+    },
+    {
+      "locale": "fr-FR",
+      "fields": {
+        "title": "Old RocketApp FR"
+      }
+    }
+  ],
+  "local_screenshots": [
+    {
+      "locale": "en-US",
+      "display_type": "phoneScreenshots",
+      "file_name": "1.png",
+      "content_tag": "p1"
+    },
+    {
+      "locale": "en-US",
+      "display_type": "sevenInchScreenshots",
+      "file_name": "t1.png",
+      "content_tag": "t1_new"
+    }
+  ],
+  "remote_screenshots": [
+    {
+      "id": "g1",
+      "locale": "en-US",
+      "display_type": "phoneScreenshots",
+      "file_name": "1.png",
+      "content_tag": "p1"
+    }
+  ],
+  "expected_locales_created": 1,
+  "expected_locales_updated": 1,
+  "expected_locales_unchanged": 1,
+  "expected_screenshots_uploaded": 1,
+  "expected_screenshots_skipped": 1,
+  "expected_screenshots_deleted": 0,
+  "expected_bytes_saved_positive": true
+}

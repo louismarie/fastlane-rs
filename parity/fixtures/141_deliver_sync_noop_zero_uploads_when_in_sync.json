@@ -1,0 +1,37 @@
+{
+  "kind": "store_diff_sync_http",
+  "platform": "ios",
+  "local_metadata": {
+    "en-US/description.txt": "Already synced"
+  },
+  "remote_locales": [
+    {
+      "remote_id": "loc-1",
+      "locale": "en-US",
+      "fields": {
+        "description": "Already synced"
+      }
+    }
+  ],
+  "local_screenshots": [
+    {
+      "locale": "en-US",
+      "display_type": "APP_IPHONE_67",
+      "file_name": "1.png",
+      "content_tag": "exact_match"
+    }
+  ],
+  "remote_screenshots": [
+    {
+      "id": "s-1",
+      "locale": "en-US",
+      "display_type": "APP_IPHONE_67",
+      "file_name": "1.png",
+      "content_tag": "exact_match"
+    }
+  ],
+  "expected_committed": true,
+  "expected_mutations": 0,
+  "expected_uploaded_count": 0,
+  "expected_skipped_screenshots": 1
+}

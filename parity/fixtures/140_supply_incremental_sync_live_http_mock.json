@@ -1,0 +1,50 @@
+{
+  "kind": "store_diff_sync_http",
+  "platform": "android",
+  "package_name": "com.example.supplydiff",
+  "local_metadata": {
+    "en-US/title.txt": "App v3",
+    "fr-FR/title.txt": "App v3 FR"
+  },
+  "remote_locales": [
+    {
+      "locale": "en-US",
+      "fields": {
+        "title": "App v3"
+      }
+    },
+    {
+      "locale": "fr-FR",
+      "fields": {
+        "title": "App v2 FR"
+      }
+    }
+  ],
+  "local_screenshots": [
+    {
+      "locale": "en-US",
+      "display_type": "phoneScreenshots",
+      "file_name": "1.png",
+      "content_tag": "unchanged"
+    },
+    {
+      "locale": "en-US",
+      "display_type": "phoneScreenshots",
+      "file_name": "2.png",
+      "content_tag": "brand_new"
+    }
+  ],
+  "remote_screenshots": [
+    {
+      "id": "g-1",
+      "locale": "en-US",
+      "display_type": "phoneScreenshots",
+      "file_name": "1.png",
+      "content_tag": "unchanged"
+    }
+  ],
+  "expected_committed": true,
+  "expected_uploaded_count": 1,
+  "expected_deleted_count": 0,
+  "expected_skipped_screenshots": 1
+}

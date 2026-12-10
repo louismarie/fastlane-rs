@@ -1,0 +1,4 @@
+{
+  "kind": "macho_dsym_verify",
+  "mode": "adversarial"
+}

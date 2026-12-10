@@ -1,0 +1,47 @@
+{
+  "kind": "semver_changelog",
+  "cases": [
+    {
+      "current_version": "1.4.0-rc.1",
+      "prerelease_tag": "rc",
+      "commits": [
+        {
+          "subject": "fix(aab): handle empty resource map"
+        }
+      ],
+      "expected_next": "1.4.0-rc.2",
+      "expected_bump": "prerelease"
+    },
+    {
+      "current_version": "1.4.0",
+      "prerelease_tag": "beta",
+      "include_authors": true,
+      "commits": [
+        {
+          "subject": "feat(macho): parse LC_UUID & LC_BUILD_VERSION",
+          "author": "Alice",
+          "short_hash": "111aaaa"
+        },
+        {
+          "subject": "fix(deliver): skip unchanged SHA-256 screenshots",
+          "author": "Bob",
+          "short_hash": "222bbbb"
+        },
+        {
+          "subject": "perf(pb): zero-copy varint cursor",
+          "author": "Cara",
+          "short_hash": "333cccc"
+        }
+      ],
+      "expected_next": "1.5.0-beta.1",
+      "expected_bump": "prerelease",
+      "expected_changelog_contains": [
+        "## [v1.5.0-beta.1](https://github.com/acme/mobile/compare/v1.4.0...v1.5.0-beta.1)",
+        "### Features",
+        "**macho**: parse LC_UUID & LC_BUILD_VERSION (`111aaaa`) \u2014 Alice",
+        "### Bug Fixes",
+        "### Performance Improvements"
+      ]
+    }
+  ]
+}

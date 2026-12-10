@@ -1,0 +1,22 @@
+{
+  "kind": "macho_dsym_verify",
+  "mode": "macho_only",
+  "slices": [
+    {
+      "arch": "arm64",
+      "uuid": "11111111-2222-4333-8444-555555555555",
+      "code_signature": true
+    },
+    {
+      "arch": "x86_64",
+      "uuid": "AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE",
+      "code_signature": true
+    }
+  ],
+  "expected_kind": "fat",
+  "expected_uuids": {
+    "arm64": "11111111-2222-4333-8444-555555555555",
+    "x86_64": "AAAAAAAA-BBBB-4CCC-8DDD-EEEEEEEEEEEE"
+  },
+  "expected_has_code_sig": true
+}

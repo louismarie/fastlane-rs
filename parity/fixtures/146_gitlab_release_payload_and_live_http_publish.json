@@ -1,0 +1,36 @@
+{
+  "kind": "release_publish_http",
+  "provider": "gitlab",
+  "project": "acme/mobile/ios-android",
+  "tag_name": "v4.0.0",
+  "ref_name": "main",
+  "name": "Release v4.0.0",
+  "body": "## v4.0.0\n\n- Unified release",
+  "milestones": [
+    "Q4-Release"
+  ],
+  "asset_links": [
+    {
+      "name": "App.ipa",
+      "url": "https://cdn.example.com/App.ipa",
+      "link_type": "package",
+      "direct_asset_path": "/App.ipa"
+    },
+    {
+      "name": "app-release.aab",
+      "url": "https://cdn.example.com/app-release.aab",
+      "link_type": "package"
+    }
+  ],
+  "transient_faults": [
+    {
+      "method": "POST",
+      "path_contains": "/releases",
+      "status_code": 429,
+      "count": 1
+    }
+  ],
+  "expected_asset_links": 2,
+  "expected_min_retries": 1,
+  "expected_url_contains": "acme%2Fmobile%2Fios-android"
+}

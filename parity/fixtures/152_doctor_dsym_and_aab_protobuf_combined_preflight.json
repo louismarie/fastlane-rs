@@ -1,0 +1,45 @@
+{
+  "kind": "doctor_preflight",
+  "files": {
+    "fastlane/Fastfile": "default_platform(:ios)\nplatform :ios do\n  lane :beta do\n    pilot\n  end\nend\n"
+  },
+  "aab_proto": {
+    "package_name": "com.example.combo",
+    "version_code": 10,
+    "version_name": "1.0.10",
+    "min_sdk_version": 24,
+    "target_sdk_version": 35,
+    "debuggable": true,
+    "bundle_config": {
+      "bundletool_version": "1.17.2"
+    }
+  },
+  "ipa_and_dsym": {
+    "app_name": "ComboApp",
+    "bundle_id": "com.example.combo",
+    "short_version": "1.0.10",
+    "build_version": "10",
+    "ipa_main_slices": [
+      {
+        "arch": "arm64",
+        "uuid": "11111111-1111-4111-8111-111111111111"
+      }
+    ],
+    "dsym_binaries": [
+      {
+        "name": "ComboApp",
+        "slices": [
+          {
+            "arch": "arm64",
+            "uuid": "99999999-9999-4999-8999-999999999999"
+          }
+        ]
+      }
+    ]
+  },
+  "expected_ok": false,
+  "expected_diagnostic_codes": [
+    "aab_debuggable_true",
+    "dsym_uuid_mismatch"
+  ]
+}

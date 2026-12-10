@@ -1,0 +1,45 @@
+{
+  "kind": "macho_dsym_verify",
+  "app_name": "MediaApp",
+  "ipa_main_slices": [
+    {
+      "arch": "arm64",
+      "uuid": "11111111-0000-4000-8000-000000000001"
+    },
+    {
+      "arch": "x86_64",
+      "uuid": "22222222-0000-4000-8000-000000000002"
+    }
+  ],
+  "ipa_extensions": [
+    {
+      "name": "ShareExt",
+      "slices": [
+        {
+          "arch": "arm64",
+          "uuid": "33333333-0000-4000-8000-000000000003"
+        }
+      ]
+    }
+  ],
+  "dsym_binaries": [
+    {
+      "name": "MediaApp",
+      "slices": [
+        {
+          "arch": "arm64",
+          "uuid": "11111111-0000-4000-8000-000000000001"
+        }
+      ]
+    }
+  ],
+  "expected_valid": false,
+  "expected_ready": false,
+  "expected_matched_slices": 1,
+  "expected_total_slices": 3,
+  "expected_main_status": "missing_arch",
+  "expected_error_codes": [
+    "dsym_missing_arch_slice",
+    "missing_dsym_binary"
+  ]
+}

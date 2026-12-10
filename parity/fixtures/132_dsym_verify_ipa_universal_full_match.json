@@ -1,0 +1,59 @@
+{
+  "kind": "macho_dsym_verify",
+  "app_name": "PulseApp",
+  "bundle_id": "com.example.pulse",
+  "short_version": "3.2.0",
+  "build_version": "320",
+  "ipa_main_slices": [
+    {
+      "arch": "arm64",
+      "uuid": "10000000-0000-4000-8000-000000000001"
+    },
+    {
+      "arch": "x86_64",
+      "uuid": "20000000-0000-4000-8000-000000000002"
+    }
+  ],
+  "ipa_extensions": [
+    {
+      "name": "PulseWidget",
+      "slices": [
+        {
+          "arch": "arm64",
+          "uuid": "30000000-0000-4000-8000-000000000003"
+        }
+      ]
+    }
+  ],
+  "dsym_binaries": [
+    {
+      "name": "PulseApp",
+      "bundle_dir": "PulseApp.app.dSYM",
+      "slices": [
+        {
+          "arch": "arm64",
+          "uuid": "10000000-0000-4000-8000-000000000001"
+        },
+        {
+          "arch": "x86_64",
+          "uuid": "20000000-0000-4000-8000-000000000002"
+        }
+      ]
+    },
+    {
+      "name": "PulseWidget",
+      "bundle_dir": "PulseWidget.appex.dSYM",
+      "slices": [
+        {
+          "arch": "arm64",
+          "uuid": "30000000-0000-4000-8000-000000000003"
+        }
+      ]
+    }
+  ],
+  "expected_valid": true,
+  "expected_ready": true,
+  "expected_matched_slices": 3,
+  "expected_total_slices": 3,
+  "expected_main_status": "matched"
+}

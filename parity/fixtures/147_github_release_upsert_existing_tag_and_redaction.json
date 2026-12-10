@@ -1,0 +1,19 @@
+{
+  "kind": "release_publish_http",
+  "provider": "github",
+  "token": "tok_super_secret_release_999",
+  "owner": "acme",
+  "repo": "mobile-app",
+  "tag_name": "v2.5.0",
+  "name": "v2.5.0 (updated)",
+  "body": "Notes accidentally containing tok_super_secret_release_999",
+  "upsert": true,
+  "existing_tags": [
+    {
+      "id": 505,
+      "tag": "v2.5.0"
+    }
+  ],
+  "expected_updated_existing": true,
+  "expected_assets_count": 0
+}

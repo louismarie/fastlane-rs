@@ -1,0 +1,68 @@
+{
+  "kind": "e2e_release_pipeline",
+  "android_aab": {
+    "package_name": "com.example.ship",
+    "version_code": 230,
+    "version_name": "2.3.0",
+    "min_sdk_version": 24,
+    "target_sdk_version": 35,
+    "debuggable": false,
+    "permissions": [
+      "android.permission.INTERNET"
+    ],
+    "bundle_config": {
+      "bundletool_version": "1.17.2",
+      "split_dimensions": [
+        {
+          "dimension": "abi",
+          "negate": false
+        }
+      ]
+    },
+    "native_abis": [
+      "arm64-v8a"
+    ]
+  },
+  "supply_sync": {
+    "local_metadata": {
+      "en-US/title.txt": "ShipApp 2.3"
+    },
+    "remote_locales": [
+      {
+        "locale": "en-US",
+        "fields": {
+          "title": "ShipApp 2.2"
+        }
+      }
+    ],
+    "local_screenshots": [
+      {
+        "locale": "en-US",
+        "display_type": "phoneScreenshots",
+        "file_name": "1.png",
+        "content_tag": "same_android"
+      },
+      {
+        "locale": "en-US",
+        "display_type": "phoneScreenshots",
+        "file_name": "2.png",
+        "content_tag": "new_android"
+      }
+    ],
+    "remote_screenshots": [
+      {
+        "id": "ga1",
+        "locale": "en-US",
+        "display_type": "phoneScreenshots",
+        "file_name": "1.png",
+        "content_tag": "same_android"
+      }
+    ]
+  },
+  "current_version": "2.2.0",
+  "commits": [
+    "feat(android): adaptive icon support"
+  ],
+  "expected_next_version": "2.3.0",
+  "release_provider": "gitlab"
+}

@@ -1,0 +1,41 @@
+{
+  "kind": "aab_protobuf_inspect",
+  "aab": {
+    "package_name": "com.example.superapp",
+    "version_code": 1200,
+    "version_name": "12.0.0",
+    "min_sdk_version": 26,
+    "target_sdk_version": 35,
+    "debuggable": false,
+    "permissions": [
+      "android.permission.INTERNET"
+    ],
+    "bundle_config": {
+      "bundletool_version": "1.17.2",
+      "split_dimensions": [
+        {
+          "dimension": "abi",
+          "negate": false
+        }
+      ]
+    },
+    "extra_modules": [
+      "dynamic_pay",
+      "ondemand_ar"
+    ],
+    "native_abis": [
+      "arm64-v8a",
+      "x86_64"
+    ]
+  },
+  "expected_valid": true,
+  "expected_modules": [
+    "base",
+    "dynamic_pay",
+    "ondemand_ar"
+  ],
+  "expected_abis": [
+    "arm64-v8a",
+    "x86_64"
+  ]
+}

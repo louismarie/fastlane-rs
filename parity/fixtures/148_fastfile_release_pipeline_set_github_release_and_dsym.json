@@ -1,0 +1,12 @@
+{
+  "kind": "lane_plan",
+  "platform": "ios",
+  "lane": "ship",
+  "fastfile": "default_platform(:ios)\nplatform :ios do\n  lane :ship do\n    notes = changelog_from_git_commits(pretty: '- %s')\n    upload_symbols_to_crashlytics(dsym_path: './build/App.app.dSYM.zip')\n    deliver(skip_binary_upload: true)\n    set_github_release(repository_name: 'acme/app', tag_name: 'v3.0.0', description: notes)\n  end\nend\n",
+  "expected_steps": [
+    "changelog_from_git_commits",
+    "upload_symbols_to_crashlytics",
+    "deliver",
+    "set_github_release"
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "kind": "macho_dsym_verify",
+  "mode": "macho_only",
+  "slices": [
+    {
+      "arch": "arm64",
+      "uuid": "A1B2C3D4-E5F6-4789-ABCD-0123456789AB",
+      "build_version": {
+        "platform_id": 2,
+        "minos": [
+          15,
+          0,
+          0
+        ],
+        "sdk": [
+          18,
+          0,
+          0
+        ],
+        "tools": [
+          {
+            "id": 2,
+            "ver": [
+              6,
+              0,
+              0
+            ]
+          },
+          {
+            "id": 1,
+            "ver": [
+              16,
+              0,
+              0
+            ]
+          }
+        ]
+      },
+      "cryptid": 0,
+      "code_signature": true
+    }
+  ],
+  "expected_kind": "thin",
+  "expected_uuids": {
+    "arm64": "A1B2C3D4-E5F6-4789-ABCD-0123456789AB"
+  },
+  "expected_platform": "IOS",
+  "expected_minos": "15.0.0",
+  "expected_encrypted": false,
+  "expected_has_code_sig": true
+}

@@ -1,0 +1,61 @@
+{
+  "kind": "store_diff_sync_http",
+  "platform": "ios",
+  "delete_stale_screenshots": true,
+  "local_metadata": {
+    "en-US/description.txt": "Same desc",
+    "en-US/release_notes.txt": "Updated notes",
+    "de-DE/description.txt": "Identisch"
+  },
+  "remote_locales": [
+    {
+      "remote_id": "loc-en",
+      "locale": "en-US",
+      "fields": {
+        "description": "Same desc",
+        "whatsNew": "Old notes"
+      }
+    },
+    {
+      "remote_id": "loc-de",
+      "locale": "de-DE",
+      "fields": {
+        "description": "Identisch"
+      }
+    }
+  ],
+  "local_screenshots": [
+    {
+      "locale": "en-US",
+      "display_type": "APP_IPHONE_67",
+      "file_name": "01.png",
+      "content_tag": "keep_me"
+    },
+    {
+      "locale": "en-US",
+      "display_type": "APP_IPHONE_67",
+      "file_name": "02.png",
+      "content_tag": "new_shot"
+    }
+  ],
+  "remote_screenshots": [
+    {
+      "id": "sh-1",
+      "locale": "en-US",
+      "display_type": "APP_IPHONE_67",
+      "file_name": "01.png",
+      "content_tag": "keep_me"
+    },
+    {
+      "id": "sh-stale",
+      "locale": "en-US",
+      "display_type": "APP_IPHONE_67",
+      "file_name": "99.png",
+      "content_tag": "old_stale"
+    }
+  ],
+  "expected_committed": true,
+  "expected_uploaded_count": 1,
+  "expected_deleted_count": 1,
+  "expected_skipped_screenshots": 1
+}

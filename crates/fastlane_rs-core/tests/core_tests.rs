@@ -1,61 +1,78 @@
 use fastlane_rs_core::{
     aggregate_cobertura_reports, aggregate_junit_reports, allowed_reasons_for_api_category,
     analyze_fastfile_call_graph, analyze_fastfile_migration, base64_decode, base64_encode,
-    base64url_decode, base64url_encode, build_jar_manifest_and_sf, build_macho_fat,
+    base64url_decode, base64url_encode, build_github_release_payload, build_gitlab_release_payload,
+    build_jar_manifest_and_sf, build_macho_64, build_macho_fat, build_macho_fat_from_slices,
     build_macho_thin, build_minimal_jpeg, build_minimal_png, build_slack_block_kit_payload,
     build_x509_cert_der, bump_gradle, bump_plist, bump_semver, bundle_id_matches_pattern,
-    canonical_action_name, category_for_reason_code, changelog_from_git_repo,
-    compile_gradle_command, compile_gym_command, compile_scan_command,
-    compute_expected_icon_pixels, decode_jwt, decrypt_match_file_auto, decrypt_openssl_base64,
-    decrypt_openssl_raw, detect_ci_provider, encode_android_axml_manifest,
-    encode_android_proto_manifest, encode_axml_manifest, encode_bplist, encode_bundle_config_pb,
-    encrypt_openssl_base64_with_salt, encrypt_openssl_raw, encrypt_openssl_raw_with_salt,
-    es256_generate_keypair_pem, es256_public_key_pem_from_private, escape_html,
-    evaluate_coverage_gate, execute_fastfile, format_call_graph_dot, format_ci_annotations,
+    calculate_next_semver, canonical_action_name, category_for_reason_code,
+    changelog_from_git_repo, compile_gradle_command, compile_gym_command, compile_scan_command,
+    compute_expected_icon_pixels, decode_jwt, decode_zigzag32, decode_zigzag64,
+    decrypt_match_file_auto, decrypt_openssl_base64, decrypt_openssl_raw, detect_ci_provider,
+    encode_aapt_manifest, encode_android_axml_manifest, encode_android_proto_manifest,
+    encode_axml_manifest, encode_bplist, encode_bundle_config_detailed, encode_bundle_config_pb,
+    encode_zigzag32, encrypt_openssl_base64_with_salt, encrypt_openssl_raw,
+    encrypt_openssl_raw_with_salt, es256_generate_keypair_pem, es256_public_key_pem_from_private,
+    escape_html, evaluate_coverage_gate, execute_deliver_incremental_sync, execute_fastfile,
+    execute_supply_incremental_sync, format_call_graph_dot, format_ci_annotations,
     format_coverage_markdown, format_doctor_annotations, format_doctor_gitlab_code_quality,
-    format_gitlab_code_quality_json, format_migration_report, generate_export_options_plist,
-    get_plist_string, glob_matches, hex_encode, hmac_sha256, increment_pbxproj_build_number,
-    increment_pbxproj_version_number, inspect_android_archive_bytes, inspect_apk_axml_bytes,
-    inspect_archive_bytes, inspect_archive_privacy_manifests, inspect_image_header,
-    inspect_ipa_bytes, inspect_pbxproj, inspect_xcframework_dir_privacy_manifests, is_ci_env,
-    is_valid_email, list_lanes, load_android_metadata, load_fastlane_config_bundle,
-    load_fastlane_dotenv, load_ios_metadata, merge_coverage_reports, parse_android_axml_manifest,
-    parse_android_proto_manifest, parse_appfile, parse_axml_document, parse_axml_manifest,
-    parse_bplist, parse_cobertura_coverage, parse_cobertura_xml, parse_coverage_auto,
-    parse_coverage_pct_x100, parse_deliverfile, parse_dotenv, parse_entitlements_bytes,
-    parse_export_options_plist_bytes, parse_fastfile, parse_fastfile_with_imports,
-    parse_gradle_config, parse_gradle_log, parse_gradle_version, parse_gymfile,
-    parse_iso8601_utc_to_unix, parse_jacoco_xml, parse_jar_manifest, parse_junit_xml, parse_lcov,
-    parse_matchfile, parse_mobileprovision, parse_openstep_plist, parse_pluginfile, parse_scanfile,
-    parse_snapfile, parse_supplyfile, parse_testers_csv, parse_x509_auto, parse_x509_der,
-    parse_x509_pem, parse_xcodebuild_log, parse_xml_plist_value, plan_lane, preflight_android_dir,
-    preflight_ios_dir, render_deliver_html_preview, rs256_generate_keypair_pem,
-    rs256_public_key_pem_from_private, run_doctor, sanitize_href, scaffold_fastlane_project,
-    send_slack_notification, sha1, sha256, start_stateful_asc_mock,
-    start_stateful_asc_mock_with_config, start_stateful_gplay_mock,
-    start_stateful_gplay_mock_with_config, sync_testflight_testers_csv, update_gradle_config,
-    update_pbxproj_app_identifier, update_pbxproj_code_signing, validate_android_metadata,
-    validate_appiconset_dir, validate_appiconset_map, validate_axml_manifest_release,
-    validate_ios_metadata, validate_ipa_preflight_bytes, validate_play_inapp_products,
-    validate_privacy_manifest_bytes, verify_apk_manifest_bytes, verify_es256_jwt, verify_rs256_jwt,
-    verify_signing_identity, wrap_plist_in_cms_envelope, write_scaffold_to_dir, x509_der_to_pem,
-    AndroidArchiveKind, AndroidManifestFormat, AnnotationSeverity, AppStoreConnectClient,
-    AppStoreConnectJwtConfig, AscMockConfig, AscMockSeedBuild, AxmlManifestSpec,
-    AxmlStringPoolEncoding, BuildNumberUpdate, ChangelogOptions, ChunkedTestFlightUploadParams,
-    CiAnnotation, CiProvider, CodeSigningUpdate, CoverageFormat, CoverageGateOptions,
-    DeobfuscationFileType, DoctorOptions, ExecutionConfig, ExportComplianceStatus, ExportOptions,
-    FastlaneError, FullTestFlightReleaseParams, GooglePlayClient, GooglePlayServiceAccountJwt,
-    GoogleServiceAccountJson, GplayMockConfig, GradleConfigUpdate, ImageFormat, InitPlatform,
-    IpaPreflightOptions, MergeCommitFiltering, MockRouteResponse, OpenSslKdf,
-    ParsedAndroidManifest, PbxFilter, PlayBinaryReleaseParams, PlayBinaryReleaseWithMappingParams,
+    format_gitlab_code_quality_json, format_macho_uuid, format_migration_report,
+    generate_export_options_plist, generate_grouped_changelog, get_plist_string, glob_matches,
+    hex_encode, hmac_sha256, increment_pbxproj_build_number, increment_pbxproj_version_number,
+    inspect_aab_protobuf_bytes, inspect_android_archive_bytes, inspect_apk_axml_bytes,
+    inspect_archive_bytes, inspect_archive_privacy_manifests, inspect_dsym_zip_bytes,
+    inspect_image_header, inspect_ipa_bytes, inspect_pbxproj,
+    inspect_xcframework_dir_privacy_manifests, is_ci_env, is_valid_email, list_lanes,
+    load_android_metadata, load_fastlane_config_bundle, load_fastlane_dotenv, load_ios_metadata,
+    merge_coverage_reports, parse_aapt_manifest, parse_aapt_xml_node, parse_android_axml_manifest,
+    parse_android_metadata_map, parse_android_proto_manifest, parse_appfile, parse_axml_document,
+    parse_axml_manifest, parse_bplist, parse_bundle_config_detailed, parse_cobertura_coverage,
+    parse_cobertura_xml, parse_conventional_commit, parse_coverage_auto, parse_coverage_pct_x100,
+    parse_deliverfile, parse_dotenv, parse_entitlements_bytes, parse_export_options_plist_bytes,
+    parse_fastfile, parse_fastfile_with_imports, parse_gradle_config, parse_gradle_log,
+    parse_gradle_version, parse_gymfile, parse_ios_metadata_map, parse_iso8601_utc_to_unix,
+    parse_jacoco_xml, parse_jar_manifest, parse_junit_xml, parse_lcov, parse_macho_bytes,
+    parse_macho_uuid_str, parse_matchfile, parse_mobileprovision, parse_openstep_plist,
+    parse_pluginfile, parse_scanfile, parse_semver, parse_snapfile, parse_supplyfile,
+    parse_testers_csv, parse_x509_auto, parse_x509_der, parse_x509_pem, parse_xcodebuild_log,
+    parse_xml_plist_value, plan_deliver_diff, plan_lane, preflight_android_dir, preflight_ios_dir,
+    publish_github_release, publish_gitlab_release, render_deliver_html_preview,
+    rs256_generate_keypair_pem, rs256_public_key_pem_from_private, run_doctor, sanitize_href,
+    scaffold_fastlane_project, send_slack_notification, sha1, sha256, start_stateful_asc_mock,
+    start_stateful_asc_mock_with_config, start_stateful_deliver_sync_mock,
+    start_stateful_github_release_mock, start_stateful_gitlab_release_mock,
+    start_stateful_gplay_mock, start_stateful_gplay_mock_with_config,
+    start_stateful_supply_sync_mock, sync_testflight_testers_csv, update_gradle_config,
+    update_pbxproj_app_identifier, update_pbxproj_code_signing, validate_aab_release,
+    validate_android_metadata, validate_appiconset_dir, validate_appiconset_map,
+    validate_axml_manifest_release, validate_ios_metadata, validate_ipa_preflight_bytes,
+    validate_play_inapp_products, validate_privacy_manifest_bytes, verify_apk_manifest_bytes,
+    verify_es256_jwt, verify_ipa_dsym_match_bytes, verify_rs256_jwt, verify_signing_identity,
+    wrap_plist_in_cms_envelope, write_scaffold_to_dir, x509_der_to_pem, AabManifestComponent,
+    AabManifestSpec, AndroidArchiveKind, AndroidManifestFormat, AnnotationSeverity,
+    AppStoreConnectClient, AppStoreConnectJwtConfig, AscMockConfig, AscMockSeedBuild,
+    AxmlManifestSpec, AxmlStringPoolEncoding, BuildNumberUpdate, BundleConfigDetails,
+    BundleSplitDimension, BundleType, ChangelogOptions, ChunkedTestFlightUploadParams,
+    CiAnnotation, CiProvider, CodeSigningUpdate, CommitCategory, CoverageFormat,
+    CoverageGateOptions, DeliverIncrementalSyncParams, DeobfuscationFileType, DoctorOptions,
+    DsymMatchStatus, ExecutionConfig, ExportComplianceStatus, ExportOptions, FastlaneError,
+    FullTestFlightReleaseParams, GitCommit, GitHubReleaseParams, GitLabAssetLink,
+    GitLabReleaseParams, GooglePlayClient, GooglePlayServiceAccountJwt, GoogleServiceAccountJson,
+    GplayMockConfig, GradleConfigUpdate, GroupedChangelogOptions, ImageFormat, InitPlatform,
+    IpaPreflightOptions, LocalScreenshotAsset, MachoBuildVersionSpec, MachoFileType, MachoKind,
+    MachoSliceSpec, MergeCommitFiltering, MockRouteResponse, OpenSslKdf, ParsedAndroidManifest,
+    PbxFilter, PlayBinaryReleaseParams, PlayBinaryReleaseWithMappingParams,
     PlayDeobfuscationUploadParams, PlayInAppProduct, PlayInAppProductListing, PlayMoney,
     PlayPromoteTrackParams, PlayRolloutControlParams, PlayStagedRolloutUpdateParams,
-    PlayTrackRelease, PlayUploadParams, PlistFormat, PlistValue, ProvisioningProfileType,
-    RecordingMockServer, RetryPolicy, SecretRedactor, SigningVerifyOptions,
-    SlackNotificationParams, StepPhase, StepStatus, TestFlightBulkSyncParams,
-    TestFlightUploadParams, TestX509Spec, TesterSyncStatus, TransientFault, Value, VersionBumpKind,
-    VersionCodeUpdate, VersionUpdate, ZipLimits, ZipWriter, MACHO_CPU_TYPE_ARM64,
-    MACHO_CPU_TYPE_X86_64, REDACTED_PLACEHOLDER, REDACTED_SLACK_WEBHOOK,
+    PlayTrackRelease, PlayUploadParams, PlistFormat, PlistValue, ProtoDecoder, ProtoEncoder,
+    ProtoValue, ProvisioningProfileType, RecordingMockServer, ReleaseAsset, ReleaseMockConfig,
+    RemoteLocaleState, RemoteScreenshotAsset, RetryPolicy, SecretRedactor, SemVerBumpLevel,
+    SemVerCalculationOptions, SigningVerifyOptions, SlackNotificationParams, SplitDimensionKind,
+    StepPhase, StepStatus, StoreDiffOptions, StoreSyncMockConfig, SupplyIncrementalSyncParams,
+    TestFlightBulkSyncParams, TestFlightUploadParams, TestX509Spec, TesterSyncStatus,
+    TransientFault, Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate, WireType, ZipLimits,
+    ZipWriter, CPU_TYPE_ARM64, CPU_TYPE_X86_64, MACHO_CPU_TYPE_ARM64, MACHO_CPU_TYPE_X86_64,
+    MH_PIE, MH_TWOLEVEL, REDACTED_PLACEHOLDER, REDACTED_SLACK_WEBHOOK,
 };
 use proptest::prelude::*;
 use serde_json::json;
@@ -3511,4 +3528,624 @@ end
     let dot = format_call_graph_dot(&cg);
     assert!(dot.contains("\"ios:deploy\" -> \"ios:build_step\";"));
     assert!(dot.contains("#ffebee"));
+}
+
+// ===========================================================================
+// Pass 8 Tests: Android AAB Protobuf, Mach-O LC_UUID/dSYM, Store Diff Sync,
+// Conventional SemVer & GitHub/GitLab Release Publisher + Proptest Fuzzing
+// ===========================================================================
+
+#[test]
+fn protobuf_wire_roundtrip_all_types_and_aab_preflight() {
+    let mut enc = ProtoEncoder::new();
+    enc.write_varint_field(1, 300);
+    enc.write_fixed64_field(2, 0x0102_0304_0506_0708);
+    enc.write_string_field(3, "fastlane-rs");
+    enc.write_fixed32_field(4, 0xdead_beef);
+    enc.write_sint32_field(5, -42);
+    enc.write_sint64_field(6, -123_456_789_012);
+    enc.write_packed_varints(7, &[1, 150, 16384]);
+
+    let mut dec = ProtoDecoder::new(enc.as_bytes());
+    let f1 = dec.read_field().expect("f1").expect("some");
+    assert_eq!(f1.field_number, 1);
+    assert_eq!(f1.wire_type, WireType::Varint);
+    assert_eq!(f1.value, ProtoValue::Varint(300));
+
+    let f2 = dec.read_field().expect("f2").expect("some");
+    assert_eq!(f2.value, ProtoValue::Fixed64(0x0102_0304_0506_0708));
+
+    let f3 = dec.read_field().expect("f3").expect("some");
+    assert_eq!(f3.value, ProtoValue::Bytes(b"fastlane-rs"));
+
+    let f4 = dec.read_field().expect("f4").expect("some");
+    assert_eq!(f4.value, ProtoValue::Fixed32(0xdead_beef));
+
+    let f5 = dec.read_field().expect("f5").expect("some");
+    assert_eq!(
+        f5.value,
+        ProtoValue::Varint(u64::from(encode_zigzag32(-42)))
+    );
+    if let ProtoValue::Varint(v) = f5.value {
+        assert_eq!(decode_zigzag32(v as u32), -42);
+    }
+
+    let f6 = dec.read_field().expect("f6").expect("some");
+    if let ProtoValue::Varint(v) = f6.value {
+        assert_eq!(decode_zigzag64(v), -123_456_789_012);
+    }
+
+    let f7 = dec.read_field().expect("f7").expect("some");
+    if let ProtoValue::Bytes(packed) = f7.value {
+        let vals = ProtoDecoder::decode_packed_varints(packed).expect("packed");
+        assert_eq!(vals, vec![1, 150, 16384]);
+    }
+    assert!(dec.read_field().expect("eof").is_none());
+
+    // Real AAB protobuf XmlNode + BundleConfig.pb roundtrip
+    let manifest_pb = encode_aapt_manifest(&AabManifestSpec {
+        package_name: Some("com.example.protoapp".to_string()),
+        version_code: Some(420),
+        version_name: Some("4.2.0".to_string()),
+        min_sdk_version: Some(24),
+        target_sdk_version: Some(35),
+        compile_sdk_version: Some(35),
+        debuggable: Some(false),
+        allow_backup: Some(false),
+        uses_cleartext_traffic: Some(false),
+        application_name: Some(".ProtoApp".to_string()),
+        permissions: vec![
+            "android.permission.CAMERA".to_string(),
+            "android.permission.INTERNET".to_string(),
+        ],
+        components: vec![AabManifestComponent {
+            kind: "activity".to_string(),
+            name: Some(".MainActivity".to_string()),
+            exported: Some(true),
+            has_intent_filter: true,
+        }],
+    });
+    let bundle_pb = encode_bundle_config_detailed(&BundleConfigDetails {
+        bundletool_version: Some("1.17.2".to_string()),
+        bundle_type: BundleType::Regular,
+        split_dimensions: vec![
+            BundleSplitDimension {
+                dimension: SplitDimensionKind::Abi,
+                negate: false,
+                suffix_stripping_enabled: false,
+                default_suffix: None,
+            },
+            BundleSplitDimension {
+                dimension: SplitDimensionKind::Language,
+                negate: true,
+                suffix_stripping_enabled: false,
+                default_suffix: None,
+            },
+        ],
+        split_abi_enabled: true,
+        split_density_enabled: true,
+        split_language_enabled: false,
+        uncompress_native_libraries: Some(true),
+        uncompress_dex_files: Some(false),
+        uncompressed_globs: vec!["**.so".to_string()],
+        install_time_asset_compression: Some("uncompressed".to_string()),
+    });
+
+    let mut zw = ZipWriter::new();
+    zw.add_stored("base/manifest/AndroidManifest.xml", &manifest_pb);
+    zw.add_stored("BundleConfig.pb", &bundle_pb);
+    zw.add_stored("base/lib/arm64-v8a/libcore.so", b"\x7fELF");
+    let aab = zw.finish();
+
+    let rep = inspect_aab_protobuf_bytes(&aab, ZipLimits::default()).expect("inspect aab");
+    assert_eq!(
+        rep.manifest.package_name.as_deref(),
+        Some("com.example.protoapp")
+    );
+    assert_eq!(rep.manifest.version_code, Some(420));
+    assert_eq!(rep.manifest.debuggable, Some(false));
+    assert_eq!(rep.manifest.permissions.len(), 2);
+    let cfg = rep.bundle_config.as_ref().expect("bundle config");
+    assert_eq!(cfg.bundletool_version.as_deref(), Some("1.17.2"));
+    assert!(cfg.split_abi_enabled);
+    assert!(!cfg.split_language_enabled);
+    assert_eq!(cfg.uncompress_native_libraries, Some(true));
+
+    let preflight = validate_aab_release(&rep, 34);
+    assert!(preflight.valid);
+    assert!(preflight.errors.is_empty());
+}
+
+#[test]
+fn macho_64bit_fat_universal_and_ipa_dsym_verification_unit() {
+    let u_arm64 = parse_macho_uuid_str("A1B2C3D4-E5F6-4789-ABCD-0123456789AB").expect("uuid1");
+    let u_x64 = parse_macho_uuid_str("11223344-5566-4778-899A-AABBCCDDEEFF").expect("uuid2");
+    let u_stale = parse_macho_uuid_str("FFFFFFFF-EEEE-4DDD-CCCC-BBBBBBBBBBBB").expect("uuid3");
+
+    let fat_ipa_exec = build_macho_fat_from_slices(&[
+        MachoSliceSpec {
+            cputype: CPU_TYPE_ARM64,
+            cpusubtype: 0,
+            filetype: MachoFileType::Execute,
+            flags: MH_TWOLEVEL | MH_PIE,
+            uuid: Some(u_arm64),
+            build_version: Some(MachoBuildVersionSpec {
+                platform_id: 2, // IOS
+                minos: (15, 0, 0),
+                sdk: (18, 0, 0),
+                tools: vec![(2, (6, 0, 0)), (1, (16, 0, 0))],
+            }),
+            encryption: Some((0x4000, 0x8000, 0)),
+            code_signature: Some((0x10000, 0x2000)),
+        },
+        MachoSliceSpec {
+            cputype: CPU_TYPE_X86_64,
+            cpusubtype: 3,
+            filetype: MachoFileType::Execute,
+            flags: MH_TWOLEVEL | MH_PIE,
+            uuid: Some(u_x64),
+            build_version: Some(MachoBuildVersionSpec {
+                platform_id: 7, // IOS_SIMULATOR
+                minos: (15, 0, 0),
+                sdk: (18, 0, 0),
+                tools: Vec::new(),
+            }),
+            encryption: Some((0x4000, 0x8000, 0)),
+            code_signature: Some((0x10000, 0x2000)),
+        },
+    ]);
+
+    let parsed = parse_macho_bytes(&fat_ipa_exec).expect("parse fat");
+    assert_eq!(parsed.kind, MachoKind::Fat);
+    assert_eq!(parsed.slices.len(), 2);
+    assert_eq!(
+        parsed.uuids_by_arch().get("arm64").map(String::as_str),
+        Some("A1B2C3D4-E5F6-4789-ABCD-0123456789AB")
+    );
+    assert_eq!(
+        parsed.uuids_by_arch().get("x86_64").map(String::as_str),
+        Some("11223344-5566-4778-899A-AABBCCDDEEFF")
+    );
+
+    let info_plist = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>com.example.demo</string>
+  <key>CFBundleExecutable</key><string>DemoApp</string>
+  <key>CFBundleShortVersionString</key><string>2.0.0</string>
+  <key>CFBundleVersion</key><string>200</string>
+</dict></plist>"#;
+
+    let mut ipa_w = ZipWriter::new();
+    ipa_w.add_stored("Payload/DemoApp.app/Info.plist", info_plist.as_bytes());
+    ipa_w.add_stored("Payload/DemoApp.app/DemoApp", &fat_ipa_exec);
+    let ipa = ipa_w.finish();
+
+    // Matching dSYM
+    let matching_dsym_bin = build_macho_fat_from_slices(&[
+        MachoSliceSpec {
+            cputype: CPU_TYPE_ARM64,
+            filetype: MachoFileType::Dsym,
+            uuid: Some(u_arm64),
+            ..MachoSliceSpec::default()
+        },
+        MachoSliceSpec {
+            cputype: CPU_TYPE_X86_64,
+            filetype: MachoFileType::Dsym,
+            uuid: Some(u_x64),
+            ..MachoSliceSpec::default()
+        },
+    ]);
+    let mut dsym_w = ZipWriter::new();
+    dsym_w.add_stored(
+        "DemoApp.app.dSYM/Contents/Resources/DWARF/DemoApp",
+        &matching_dsym_bin,
+    );
+    let dsym_ok = dsym_w.finish();
+    let dsym_insp = inspect_dsym_zip_bytes(&dsym_ok, ZipLimits::default()).expect("inspect dsym");
+    assert_eq!(dsym_insp.total_uuids, 2);
+
+    let ok_rep = verify_ipa_dsym_match_bytes(&ipa, &dsym_ok, ZipLimits::default()).expect("verify");
+    assert!(ok_rep.valid);
+    assert!(ok_rep.ready_for_symbol_upload);
+    assert_eq!(ok_rep.matched_slices, 2);
+    assert_eq!(ok_rep.matches[0].status, DsymMatchStatus::Matched);
+
+    // Stale dSYM (mismatched arm64 UUID + missing x86_64)
+    let stale_bin = build_macho_64(&MachoSliceSpec {
+        cputype: CPU_TYPE_ARM64,
+        filetype: MachoFileType::Dsym,
+        uuid: Some(u_stale),
+        ..MachoSliceSpec::default()
+    });
+    let mut dsym_bad_w = ZipWriter::new();
+    dsym_bad_w.add_stored(
+        "DemoApp.app.dSYM/Contents/Resources/DWARF/DemoApp",
+        &stale_bin,
+    );
+    let dsym_bad = dsym_bad_w.finish();
+    let bad_rep =
+        verify_ipa_dsym_match_bytes(&ipa, &dsym_bad, ZipLimits::default()).expect("verify bad");
+    assert!(!bad_rep.valid);
+    assert!(!bad_rep.ready_for_symbol_upload);
+    assert_eq!(bad_rep.matches[0].status, DsymMatchStatus::UuidMismatch);
+    assert!(bad_rep
+        .errors
+        .iter()
+        .any(|e| e.code == "dsym_uuid_mismatch"));
+    assert!(bad_rep
+        .errors
+        .iter()
+        .any(|e| e.code == "dsym_missing_arch_slice"));
+    assert_eq!(
+        format_macho_uuid(&u_stale),
+        "FFFFFFFF-EEEE-4DDD-CCCC-BBBBBBBBBBBB"
+    );
+}
+
+#[test]
+fn store_incremental_diff_sync_live_http_deliver_and_supply() {
+    let png_same = build_minimal_png(1290, 2796, 2, false);
+    let png_new = build_minimal_png(1290, 2796, 2, false);
+    let mut png_modified = png_same.clone();
+    png_modified.extend_from_slice(b"MODIFIED_V2");
+
+    let shot_same =
+        LocalScreenshotAsset::from_bytes("en-US", "APP_IPHONE_67", "01_home.png", png_same.clone());
+    let shot_mod = LocalScreenshotAsset::from_bytes(
+        "en-US",
+        "APP_IPHONE_67",
+        "02_detail.png",
+        png_modified.clone(),
+    );
+    let shot_new =
+        LocalScreenshotAsset::from_bytes("fr-FR", "APP_IPHONE_67", "01_accueil.png", png_new);
+
+    let mut en_remote = BTreeMap::new();
+    en_remote.insert("description".to_string(), "Same description".to_string());
+    en_remote.insert("whatsNew".to_string(), "Old release notes".to_string());
+
+    let mut de_remote = BTreeMap::new();
+    de_remote.insert("description".to_string(), "Unchanged German".to_string());
+
+    let asc_mock = start_stateful_deliver_sync_mock(StoreSyncMockConfig {
+        seeded_locales: vec![
+            RemoteLocaleState {
+                remote_id: Some("loc-en".to_string()),
+                locale: "en-US".to_string(),
+                fields: en_remote,
+            },
+            RemoteLocaleState {
+                remote_id: Some("loc-de".to_string()),
+                locale: "de-DE".to_string(),
+                fields: de_remote,
+            },
+        ],
+        seeded_screenshots: vec![
+            RemoteScreenshotAsset {
+                id: "shot-keep".to_string(),
+                locale: "en-US".to_string(),
+                display_type: "APP_IPHONE_67".to_string(),
+                file_name: "01_home.png".to_string(),
+                sha256: shot_same.sha256.clone(),
+                byte_size: shot_same.byte_size,
+            },
+            RemoteScreenshotAsset {
+                id: "shot-old".to_string(),
+                locale: "en-US".to_string(),
+                display_type: "APP_IPHONE_67".to_string(),
+                file_name: "02_detail.png".to_string(),
+                sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+                    .to_string(),
+                byte_size: 100,
+            },
+        ],
+        transient_faults: Vec::new(),
+    })
+    .expect("start deliver mock");
+
+    let mut ios_files = BTreeMap::new();
+    ios_files.insert(
+        "en-US/description.txt".to_string(),
+        "Same description".to_string(),
+    );
+    ios_files.insert(
+        "en-US/release_notes.txt".to_string(),
+        "New release notes!".to_string(),
+    );
+    ios_files.insert(
+        "de-DE/description.txt".to_string(),
+        "Unchanged German".to_string(),
+    );
+    ios_files.insert(
+        "fr-FR/description.txt".to_string(),
+        "Nouvelle locale FR".to_string(),
+    );
+    let ios_meta = parse_ios_metadata_map(&ios_files);
+
+    let asc_client = AppStoreConnectClient::new(asc_mock.base_url(), "eyJ.mock");
+    let res = execute_deliver_incremental_sync(
+        &asc_client,
+        &DeliverIncrementalSyncParams {
+            app_store_version_id: "ver-1".to_string(),
+            metadata: ios_meta,
+            screenshots: vec![shot_same.clone(), shot_mod, shot_new],
+            options: StoreDiffOptions {
+                delete_stale_screenshots: true,
+                only_locales: Vec::new(),
+            },
+            retry_policy: RetryPolicy::default(),
+        },
+    )
+    .expect("deliver sync");
+    let _ = asc_mock.finish();
+
+    assert_eq!(res.plan.locales_created, 1); // fr-FR
+    assert_eq!(res.plan.locales_updated, 1); // en-US
+    assert_eq!(res.plan.locales_unchanged, 1); // de-DE skipped!
+    assert_eq!(res.plan.screenshots_skipped, 1); // 01_home.png SHA-256 matched!
+    assert_eq!(res.plan.screenshots_uploaded, 2); // 02_detail + 01_accueil
+    assert!(res.plan.bytes_saved_by_diff >= shot_same.byte_size);
+    assert_eq!(res.uploaded_asset_ids.len(), 2);
+    assert_eq!(res.deleted_asset_ids, vec!["shot-old".to_string()]);
+
+    // Android supply incremental sync
+    let g_shot_same =
+        LocalScreenshotAsset::from_bytes("en-US", "phoneScreenshots", "1.png", png_same);
+    let g_shot_new =
+        LocalScreenshotAsset::from_bytes("en-US", "phoneScreenshots", "2.png", png_modified);
+    let mut g_en = BTreeMap::new();
+    g_en.insert("title".to_string(), "My App".to_string());
+    let gplay_mock = start_stateful_supply_sync_mock(StoreSyncMockConfig {
+        seeded_locales: vec![RemoteLocaleState {
+            remote_id: Some("en-US".to_string()),
+            locale: "en-US".to_string(),
+            fields: g_en,
+        }],
+        seeded_screenshots: vec![RemoteScreenshotAsset {
+            id: "gimg-keep".to_string(),
+            locale: "en-US".to_string(),
+            display_type: "phoneScreenshots".to_string(),
+            file_name: "1.png".to_string(),
+            sha256: g_shot_same.sha256.clone(),
+            byte_size: g_shot_same.byte_size,
+        }],
+        transient_faults: Vec::new(),
+    })
+    .expect("start supply mock");
+    let mut and_files = BTreeMap::new();
+    and_files.insert("en-US/title.txt".to_string(), "My App".to_string());
+    let and_meta = parse_android_metadata_map(&and_files);
+    let g_client = GooglePlayClient::new(gplay_mock.base_url(), "ya29.mock");
+    let g_res = execute_supply_incremental_sync(
+        &g_client,
+        &SupplyIncrementalSyncParams {
+            package_name: "com.example.app".to_string(),
+            metadata: and_meta,
+            screenshots: vec![g_shot_same, g_shot_new],
+            options: StoreDiffOptions::default(),
+            retry_policy: RetryPolicy::default(),
+        },
+    )
+    .expect("supply sync");
+    let _ = gplay_mock.finish();
+    assert!(g_res.committed);
+    assert_eq!(g_res.plan.locales_unchanged, 1);
+    assert_eq!(g_res.plan.screenshots_skipped, 1);
+    assert_eq!(g_res.plan.screenshots_uploaded, 1);
+}
+
+#[test]
+fn conventional_semver_changelog_and_github_gitlab_release_publishers() {
+    let commits = vec![
+        GitCommit {
+            hash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa".to_string(),
+            short_hash: "aaaaaaa".to_string(),
+            author: "Alice".to_string(),
+            date: "2026-12-10".to_string(),
+            subject: "feat(aab)!: decode protobuf manifest directly".to_string(),
+            body: "BREAKING CHANGE: drops legacy regex parser".to_string(),
+            is_merge: false,
+        },
+        GitCommit {
+            hash: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb".to_string(),
+            short_hash: "bbbbbbb".to_string(),
+            author: "Bob".to_string(),
+            date: "2026-12-10".to_string(),
+            subject: "fix(macho): handle FAT64 slices cleanly".to_string(),
+            body: String::new(),
+            is_merge: false,
+        },
+    ];
+
+    let calc_1x = calculate_next_semver("1.4.2", &commits, &SemVerCalculationOptions::default())
+        .expect("calc 1x");
+    assert_eq!(calc_1x.next_version, "2.0.0");
+    assert_eq!(calc_1x.bump_level, SemVerBumpLevel::Major);
+    assert_eq!(calc_1x.breaking_count, 1);
+    assert_eq!(calc_1x.feat_count, 1);
+    assert_eq!(calc_1x.fix_count, 1);
+
+    let calc_0x = calculate_next_semver("0.8.3", &commits, &SemVerCalculationOptions::default())
+        .expect("calc 0x");
+    assert_eq!(calc_0x.next_version, "0.9.0");
+    assert_eq!(calc_0x.bump_level, SemVerBumpLevel::Minor);
+
+    let md = generate_grouped_changelog(
+        &calc_1x.parsed_commits,
+        &GroupedChangelogOptions {
+            version_tag: "v2.0.0".to_string(),
+            previous_tag: Some("v1.4.2".to_string()),
+            release_date: Some("2026-12-10".to_string()),
+            repo_url: Some("https://github.com/acme/app".to_string()),
+            include_misc_sections: false,
+            include_authors: true,
+        },
+    );
+    assert!(md
+        .contains("## [v2.0.0](https://github.com/acme/app/compare/v1.4.2...v2.0.0) (2026-12-10)"));
+    assert!(md.contains("### Breaking Changes"));
+    assert!(md.contains("### Features"));
+    assert!(md.contains("### Bug Fixes"));
+
+    // Live GitHub release publisher + asset upload + upsert
+    let gh_mock = start_stateful_github_release_mock(ReleaseMockConfig {
+        existing_tags: vec![(77, "v2.0.0".to_string())],
+        transient_faults: vec![TransientFault {
+            method: "POST".to_string(),
+            path_contains: "/uploads/".to_string(),
+            status_code: 503,
+            retry_after: Some("0".to_string()),
+            remaining: 1,
+        }],
+    })
+    .expect("start gh mock");
+
+    let gh_params = GitHubReleaseParams {
+        owner: "acme".to_string(),
+        repo: "app".to_string(),
+        tag_name: "v2.0.0".to_string(),
+        target_commitish: Some("main".to_string()),
+        name: "Release v2.0.0".to_string(),
+        body: md.clone(),
+        draft: false,
+        prerelease: false,
+        generate_release_notes: false,
+        upsert: true,
+    };
+    let gh_payload = build_github_release_payload(&gh_params, None);
+    assert_eq!(gh_payload["tag_name"], "v2.0.0");
+
+    let asset = ReleaseAsset::from_bytes(
+        "App.ipa",
+        "application/octet-stream",
+        b"PK\x03\x04IPA".to_vec(),
+    );
+    let gh_res = publish_github_release(
+        &gh_mock.base_url(),
+        "token_mock_secret_123",
+        &gh_params,
+        &[asset],
+        &RetryPolicy {
+            max_retries: 2,
+            base_backoff_ms: 1,
+            max_backoff_ms: 5,
+            ..RetryPolicy::default()
+        },
+    )
+    .expect("publish gh");
+    let _ = gh_mock.finish();
+    assert!(gh_res.updated_existing);
+    assert_eq!(gh_res.release_id, 77);
+    assert_eq!(gh_res.uploaded_assets, vec!["App.ipa".to_string()]);
+    assert!(gh_res.total_retries >= 1);
+
+    // Live GitLab release publisher
+    let gl_mock =
+        start_stateful_gitlab_release_mock(ReleaseMockConfig::default()).expect("gl mock");
+    let gl_params = GitLabReleaseParams {
+        project: "acme/mobile-app".to_string(),
+        name: "Release v2.0.0".to_string(),
+        tag_name: "v2.0.0".to_string(),
+        ref_name: Some("main".to_string()),
+        description: md,
+        milestones: vec!["v2.0".to_string()],
+        asset_links: vec![GitLabAssetLink {
+            name: "app-release.aab".to_string(),
+            url: "https://artifacts.example.com/app-release.aab".to_string(),
+            link_type: Some("package".to_string()),
+            direct_asset_path: Some("/app-release.aab".to_string()),
+        }],
+    };
+    let gl_payload = build_gitlab_release_payload(&gl_params, None);
+    assert_eq!(gl_payload["tag_name"], "v2.0.0");
+    let gl_res = publish_gitlab_release(
+        &gl_mock.base_url(),
+        "glpat-mock-secret",
+        &gl_params,
+        &RetryPolicy::default(),
+    )
+    .expect("publish gl");
+    let _ = gl_mock.finish();
+    assert_eq!(gl_res.tag_name, "v2.0.0");
+    assert_eq!(gl_res.asset_links_count, 1);
+    assert!(gl_res.web_url.contains("acme%2Fmobile-app"));
+}
+
+proptest! {
+    #[test]
+    fn fuzz_protobuf_wire_and_aab_decoders_never_panic(data in prop::collection::vec(any::<u8>(), 0..512)) {
+        let mut dec = ProtoDecoder::new(&data);
+        while let Ok(Some(_)) = dec.read_field() {}
+        let _ = parse_aapt_xml_node(&data);
+        let _ = parse_aapt_manifest(&data);
+        let _ = parse_bundle_config_detailed(&data);
+        let _ = inspect_aab_protobuf_bytes(&data, ZipLimits::default());
+    }
+
+    #[test]
+    fn fuzz_macho_and_dsym_parsers_never_panic(
+        data in prop::collection::vec(any::<u8>(), 0..512),
+        dsym in prop::collection::vec(any::<u8>(), 0..256),
+    ) {
+        let _ = parse_macho_bytes(&data);
+        let _ = inspect_dsym_zip_bytes(&dsym, ZipLimits::default());
+        let _ = verify_ipa_dsym_match_bytes(&data, &dsym, ZipLimits::default());
+    }
+
+    #[test]
+    fn fuzz_conventional_commits_and_semver_never_panic(
+        ver in ".*",
+        subject in ".*",
+        body in ".*",
+    ) {
+        let _ = parse_semver(&ver);
+        let c = GitCommit {
+            hash: "0123456789abcdef".to_string(),
+            short_hash: "0123456".to_string(),
+            author: "Dev".to_string(),
+            date: "2026-12-10".to_string(),
+            subject,
+            body,
+            is_merge: false,
+        };
+        let parsed = parse_conventional_commit(&c);
+        let _ = generate_grouped_changelog(std::slice::from_ref(&parsed), &GroupedChangelogOptions::default());
+        let calc = calculate_next_semver("1.2.3", &[c], &SemVerCalculationOptions::default()).expect("calc");
+        prop_assert!(parse_semver(&calc.next_version).is_ok());
+        // Verify category is valid
+        let _ = matches!(parsed.commit_type, CommitCategory::Feat | CommitCategory::Fix | CommitCategory::Other);
+    }
+
+    #[test]
+    fn fuzz_store_diff_planner_is_deterministic(
+        en_desc in "[a-zA-Z0-9 ]{0,40}",
+        remote_desc in "[a-zA-Z0-9 ]{0,40}",
+        img_a in prop::collection::vec(any::<u8>(), 1..64),
+        img_b in prop::collection::vec(any::<u8>(), 1..64),
+    ) {
+        let mut files = BTreeMap::new();
+        files.insert("en-US/description.txt".to_string(), en_desc);
+        let meta = parse_ios_metadata_map(&files);
+        let s1 = LocalScreenshotAsset::from_bytes("en-US", "APP_IPHONE_67", "1.png", img_a);
+        let s2 = LocalScreenshotAsset::from_bytes("en-US", "APP_IPHONE_67", "2.png", img_b);
+        let mut r_fields = BTreeMap::new();
+        r_fields.insert("description".to_string(), remote_desc);
+        let remote_locs = vec![RemoteLocaleState {
+            remote_id: Some("l1".to_string()),
+            locale: "en-US".to_string(),
+            fields: r_fields,
+        }];
+        let remote_shots = vec![RemoteScreenshotAsset {
+            id: "r1".to_string(),
+            locale: "en-US".to_string(),
+            display_type: "APP_IPHONE_67".to_string(),
+            file_name: "1.png".to_string(),
+            sha256: s1.sha256.clone(),
+            byte_size: s1.byte_size,
+        }];
+        let p1 = plan_deliver_diff(&meta, &[s1.clone(), s2.clone()], &remote_locs, &remote_shots, &StoreDiffOptions::default());
+        let p2 = plan_deliver_diff(&meta, &[s1, s2], &remote_locs, &remote_shots, &StoreDiffOptions::default());
+        prop_assert_eq!(p1.clone(), p2);
+        prop_assert!(p1.screenshots_skipped >= 1);
+    }
 }

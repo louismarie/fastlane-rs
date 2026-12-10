@@ -1,0 +1,64 @@
+{
+  "kind": "aab_protobuf_inspect",
+  "aab": {
+    "package_name": "com.example.shop",
+    "version_code": 812,
+    "version_name": "8.1.2",
+    "min_sdk_version": 24,
+    "target_sdk_version": 35,
+    "compile_sdk_version": 35,
+    "debuggable": false,
+    "allow_backup": false,
+    "uses_cleartext_traffic": false,
+    "application_name": ".ShopApplication",
+    "permissions": [
+      "android.permission.INTERNET",
+      "android.permission.CAMERA",
+      "android.permission.POST_NOTIFICATIONS"
+    ],
+    "components": [
+      {
+        "kind": "activity",
+        "name": ".MainActivity",
+        "exported": true,
+        "has_intent_filter": true
+      }
+    ],
+    "bundle_config": {
+      "bundletool_version": "1.17.2",
+      "split_dimensions": [
+        {
+          "dimension": "abi",
+          "negate": false
+        },
+        {
+          "dimension": "screen_density",
+          "negate": false
+        },
+        {
+          "dimension": "language",
+          "negate": false
+        }
+      ],
+      "uncompress_native_libraries": true,
+      "uncompressed_globs": [
+        "**.so",
+        "assets/models/**"
+      ]
+    },
+    "native_abis": [
+      "arm64-v8a",
+      "armeabi-v7a"
+    ]
+  },
+  "min_target_sdk": 34,
+  "expected_valid": true,
+  "expected_package": "com.example.shop",
+  "expected_version_code": 812,
+  "expected_debuggable": false,
+  "expected_permission_count": 3,
+  "expected_abis": [
+    "arm64-v8a",
+    "armeabi-v7a"
+  ]
+}
