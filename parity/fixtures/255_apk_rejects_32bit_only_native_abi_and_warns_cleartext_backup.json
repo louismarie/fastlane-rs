@@ -1,0 +1,39 @@
+{
+  "kind": "inspect_apk_detailed",
+  "min_target_sdk": 34,
+  "apk": {
+    "package_name": "com.example.legacy32",
+    "version_code": 90,
+    "version_name": "1.9.0",
+    "min_sdk": 23,
+    "target_sdk": 34,
+    "debuggable": false,
+    "allow_backup": true,
+    "uses_cleartext_traffic": true,
+    "permissions": [
+      "android.permission.INTERNET",
+      "android.permission.ACCESS_FINE_LOCATION",
+      "android.permission.READ_CONTACTS"
+    ],
+    "dex_files": [
+      { "name": "classes.dex", "size_bytes": 2048, "deflated": true }
+    ],
+    "native_libs": [
+      { "abi": "armeabi-v7a", "lib": "liblegacy.so", "size_bytes": 4096 }
+    ],
+    "sign_v1": true,
+    "sign_v2": true,
+    "sign_v3": false
+  },
+  "expected_valid": false,
+  "expected_has_64bit_abi": false,
+  "expected_dangerous_permissions": [
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.READ_CONTACTS"
+  ],
+  "expected_error_codes": ["APK_MISSING_64BIT_ABI"],
+  "expected_warning_codes": [
+    "APK_CLEARTEXT_TRAFFIC_ENABLED",
+    "APK_ALLOW_BACKUP_ENABLED"
+  ]
+}

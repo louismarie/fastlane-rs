@@ -1,0 +1,22 @@
+{
+  "kind": "inspect_ipa_detailed",
+  "ipa": {
+    "app_name": "WarnApp.app",
+    "bundle_id": "com.example.warnapp",
+    "short_version": "1.2.0",
+    "build_version": "12",
+    "min_os": "15.0",
+    "executable_name": "WarnApp",
+    "ats_allows_arbitrary_loads": true,
+    "macho_slices": [
+      { "arch": "arm64", "uuid": "55555555-1111-2222-3333-444444444444" }
+    ]
+  },
+  "expected_valid": true,
+  "expected_has_app_privacy_manifest": false,
+  "expected_warning_codes": [
+    "IPA_ATS_ARBITRARY_LOADS",
+    "IPA_MISSING_MOBILEPROVISION",
+    "IPA_MISSING_PRIVACY_MANIFEST"
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "kind": "inspect_apk_detailed",
+  "min_target_sdk": 34,
+  "apk": {
+    "package_name": "com.example.debugapk",
+    "version_code": 12,
+    "version_name": "0.1.2",
+    "min_sdk": 21,
+    "target_sdk": 31,
+    "debuggable": true,
+    "permissions": ["android.permission.INTERNET"],
+    "dex_files": [
+      { "name": "classes.dex", "size_bytes": 2048, "deflated": true }
+    ],
+    "sign_v1": false,
+    "sign_v2": false,
+    "sign_v3": false
+  },
+  "expected_valid": false,
+  "expected_error_codes": [
+    "APK_DEBUGGABLE_ENABLED",
+    "APK_TARGET_SDK_TOO_LOW",
+    "APK_UNSIGNED"
+  ]
+}

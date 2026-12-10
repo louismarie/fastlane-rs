@@ -1,0 +1,20 @@
+{
+  "kind": "lane_plan",
+  "platform": "android",
+  "lane": "binary_preflight",
+  "fastfile": "platform :android do\n  lane :binary_preflight do\n    ipa_inspect(path: \"build/App.ipa\")\n    apk_inspect(path: \"build/app-release.apk\", min_target_sdk: 35)\n    build_diff(old: \"releases/prev.apk\", new: \"build/app-release.apk\", max_size_delta_mb: 2)\n    proguard_retrace(mapping: \"build/mapping.txt\", trace: \"build/crash.txt\")\n    sarif_audit(format: \"sarif\", output: \"build/audit.sarif\")\n  end\nend\n",
+  "expected_steps": [
+    "ipa_inspect",
+    "apk_inspect",
+    "build_diff",
+    "proguard_retrace",
+    "sarif_audit"
+  ],
+  "expected_canonical_steps": [
+    "inspect_ipa",
+    "inspect_apk",
+    "diff_builds",
+    "retrace",
+    "audit"
+  ]
+}

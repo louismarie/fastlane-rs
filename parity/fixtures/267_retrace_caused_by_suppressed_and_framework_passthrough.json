@@ -1,0 +1,19 @@
+{
+  "kind": "proguard_retrace",
+  "mapping": "com.example.net.ApiClient -> n.a:\n    1:8:void execute(java.lang.String):50:57 -> a\ncom.example.net.ApiException -> n.b:\ncom.example.net.TlsHandshakeException -> n.c:\ncom.example.ui.HomeFragment$SyncTask -> u.a$a:\n    10:15:void run():200:205 -> run\n",
+  "trace": "n.b: HTTP 503\n\tat n.a.a(SourceFile:5)\n\tat u.a$a.run(SourceFile:13)\n\tat android.os.Handler.handleCallback(Handler.java:942)\n\tat android.os.Looper.loop(Looper.java:288)\nCaused by: n.c: Cert pin mismatch\n\tat n.a.a(SourceFile:2)\n\t... 18 more\nSuppressed: n.b: Secondary error\n",
+  "expected_frames_total": 5,
+  "expected_frames_mapped": 3,
+  "expected_unmapped_frames": 2,
+  "expected_exception_classes_mapped": 3,
+  "expected_retraced_contains": [
+    "com.example.net.ApiException: HTTP 503",
+    "com.example.net.ApiClient.execute(ApiClient.java:54)",
+    "com.example.ui.HomeFragment$SyncTask.run(HomeFragment.java:203)",
+    "android.os.Handler.handleCallback(Handler.java:942)",
+    "Caused by: com.example.net.TlsHandshakeException: Cert pin mismatch",
+    "com.example.net.ApiClient.execute(ApiClient.java:51)",
+    "... 18 more",
+    "Suppressed: com.example.net.ApiException: Secondary error"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "kind": "proguard_retrace",
+  "malformed_mapping_cases": [
+    "com.example.BrokenClassWithoutArrow:",
+    "    int orphanFieldBeforeClass -> a",
+    "com.example.A -> a:\n    10:5:void invertedRange():1:2 -> a",
+    "com.example.B -> b:\n    abc:def:void badInts():1:2 -> a",
+    "com.example.C -> c:\n    1:5:void badOrigRange():20:10 -> a",
+    "com.example.D -> d:\n    missing_arrow_member"
+  ],
+  "empty_trace_test": true
+}

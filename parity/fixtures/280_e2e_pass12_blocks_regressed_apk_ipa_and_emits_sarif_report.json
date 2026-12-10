@@ -1,0 +1,109 @@
+{
+  "kind": "e2e_pass12",
+  "ipa_check": {
+    "ipa": {
+      "app_name": "Regressed.app",
+      "bundle_id": "com.example.regressed",
+      "short_version": "6.0.0",
+      "build_version": "600",
+      "min_os": "16.0",
+      "executable_name": "Regressed",
+      "macho_slices": [
+        { "arch": "arm64", "uuid": "88888888-1111-2222-3333-444444444444" },
+        { "arch": "x86_64", "uuid": "88888888-1111-2222-3333-444444444445" }
+      ]
+    },
+    "expected_valid": false,
+    "expected_error_codes": ["IPA_SIMULATOR_SLICE_PRESENT"]
+  },
+  "apk_check": {
+    "min_target_sdk": 34,
+    "apk": {
+      "package_name": "com.example.regressed",
+      "version_code": 600,
+      "version_name": "6.0.0",
+      "min_sdk": 24,
+      "target_sdk": 34,
+      "debuggable": true,
+      "dex_files": [{ "name": "classes.dex", "size_bytes": 2048, "deflated": true }],
+      "sign_v1": true,
+      "tamper_v1_entry": "classes.dex",
+      "sign_v2": true
+    },
+    "expected_valid": false,
+    "expected_error_codes": ["APK_DEBUGGABLE_ENABLED", "APK_V1_SIGNATURE_TAMPERED"]
+  },
+  "diff_check": {
+    "old_kind": "apk",
+    "old": {
+      "package_name": "com.example.regressed",
+      "version_code": 599,
+      "version_name": "5.9.9",
+      "min_sdk": 24,
+      "target_sdk": 34,
+      "permissions": ["android.permission.INTERNET"],
+      "dex_files": [{ "name": "classes.dex", "size_bytes": 4096, "deflated": false }],
+      "native_libs": [{ "abi": "arm64-v8a", "lib": "libcore.so", "size_bytes": 4096 }],
+      "sign_v2": true
+    },
+    "new_kind": "apk",
+    "new": {
+      "package_name": "com.example.regressed",
+      "version_code": 600,
+      "version_name": "6.0.0",
+      "min_sdk": 26,
+      "target_sdk": 34,
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.CAMERA",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ],
+      "dex_files": [{ "name": "classes.dex", "size_bytes": 190000, "deflated": false }],
+      "native_libs": [],
+      "sign_v2": true
+    },
+    "options": {
+      "max_size_delta_mb": 0.1,
+      "fail_on_new_dangerous_permissions": true,
+      "fail_on_dropped_abis": true
+    },
+    "expected_passed": false,
+    "expected_error_codes": [
+      "DIFF_SIZE_BUDGET_EXCEEDED",
+      "DIFF_NEW_DANGEROUS_PERMISSION",
+      "DIFF_DROPPED_ABI"
+    ]
+  },
+  "audit_check": {
+    "min_target_sdk": 34,
+    "ipa": {
+      "path": "build/Regressed.ipa",
+      "ipa": {
+        "app_name": "Regressed.app",
+        "bundle_id": "com.example.regressed",
+        "short_version": "6.0.0",
+        "build_version": "600",
+        "executable_name": "Regressed",
+        "macho_slices": [
+          { "arch": "arm64", "uuid": "88888888-1111-2222-3333-444444444444" },
+          { "arch": "x86_64", "uuid": "88888888-1111-2222-3333-444444444445" }
+        ]
+      }
+    },
+    "apk": {
+      "path": "build/regressed.apk",
+      "apk": {
+        "package_name": "com.example.regressed",
+        "version_code": 600,
+        "version_name": "6.0.0",
+        "min_sdk": 24,
+        "target_sdk": 34,
+        "debuggable": true,
+        "dex_files": [{ "name": "classes.dex", "size_bytes": 2048, "deflated": true }],
+        "sign_v2": true
+      }
+    },
+    "expected_passed": false,
+    "expected_rule_ids": ["IPA_SIMULATOR_SLICE_PRESENT", "APK_DEBUGGABLE_ENABLED"]
+  }
+}

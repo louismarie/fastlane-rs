@@ -1,0 +1,112 @@
+{
+  "kind": "inspect_ipa_detailed",
+  "ipa": {
+    "app_name": "NovaPay.app",
+    "plist_format": "xml",
+    "bundle_id": "com.example.novapay",
+    "display_name": "NovaPay",
+    "short_version": "3.4.0",
+    "build_version": "340",
+    "min_os": "16.0",
+    "executable_name": "NovaPay",
+    "platform_name": "iphoneos",
+    "device_families": [1, 2],
+    "usage_descriptions": {
+      "NSCameraUsageDescription": "Scan QR codes at checkout",
+      "NSFaceIDUsageDescription": "Authenticate payments securely"
+    },
+    "background_modes": ["remote-notification"],
+    "export_compliance_declared": true,
+    "macho_slices": [
+      {
+        "arch": "arm64",
+        "uuid": "11111111-2222-3333-4444-555555555555",
+        "minos": "16.0",
+        "sdk": "18.0",
+        "code_signed": true
+      }
+    ],
+    "profile": {
+      "envelope": "cms_der",
+      "uuid": "550e8400-e29b-41d4-a716-446655440245",
+      "name": "match AppStore com.example.novapay",
+      "team_identifier": ["TEAMNOVA01"],
+      "application_identifier_prefix": ["TEAMNOVA01"],
+      "creation_date": "2025-06-01T00:00:00Z",
+      "expiration_date": "2027-06-01T00:00:00Z",
+      "developer_certificates": [
+        {
+          "subject_cn": "Apple Distribution: Nova Corp (TEAMNOVA01)",
+          "subject_ou": "TEAMNOVA01",
+          "not_before_asn1": "250101000000Z",
+          "not_after_asn1": "280101000000Z",
+          "also_cms_signer": true
+        }
+      ],
+      "entitlements": {
+        "application-identifier": "TEAMNOVA01.com.example.novapay",
+        "com.apple.developer.team-identifier": "TEAMNOVA01",
+        "aps-environment": "production",
+        "get-task-allow": false,
+        "beta-reports-active": true
+      }
+    },
+    "frameworks": [
+      {
+        "name": "NovaCore.framework",
+        "bundle_id": "com.example.novacore",
+        "short_version": "1.2.0",
+        "min_os": "16.0",
+        "has_privacy_manifest": true,
+        "macho_slices": [
+          {
+            "arch": "arm64",
+            "uuid": "22222222-3333-4444-5555-666666666666",
+            "minos": "16.0",
+            "sdk": "18.0",
+            "code_signed": true
+          }
+        ],
+        "extra_bytes": 4096
+      }
+    ],
+    "extensions": [
+      {
+        "name": "BalanceWidget.appex",
+        "bundle_id": "com.example.novapay.BalanceWidget",
+        "short_version": "3.4.0",
+        "build_version": "340",
+        "min_os": "16.0",
+        "extension_point": "com.apple.widgetkit-extension",
+        "has_privacy_manifest": true,
+        "macho_slices": [
+          {
+            "arch": "arm64",
+            "uuid": "33333333-4444-5555-6666-777777777777",
+            "minos": "16.0",
+            "sdk": "18.0",
+            "code_signed": true
+          }
+        ],
+        "extra_bytes": 2048
+      }
+    ],
+    "app_privacy_manifest": {
+      "tracking": false,
+      "api_category": "NSPrivacyAccessedAPICategoryUserDefaults",
+      "api_reason": "CA92.1"
+    },
+    "assets": [
+      { "rel_path": "Assets.car", "size_bytes": 8192, "deflated": true }
+    ]
+  },
+  "expected_valid": true,
+  "expected_bundle_id": "com.example.novapay",
+  "expected_plist_format": "xml",
+  "expected_archs": ["arm64"],
+  "expected_framework_count": 1,
+  "expected_extension_count": 1,
+  "expected_has_app_privacy_manifest": true,
+  "expected_size_categories": ["assets_and_resources", "executable", "frameworks", "plugins", "privacy_manifests", "provisioning_and_signing"],
+  "expected_compressed_lt_uncompressed": true
+}

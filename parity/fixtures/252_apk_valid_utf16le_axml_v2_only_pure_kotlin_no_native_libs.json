@@ -1,0 +1,30 @@
+{
+  "kind": "inspect_apk_detailed",
+  "min_target_sdk": 34,
+  "apk": {
+    "package_name": "com.example.purekotlin",
+    "version_code": 105,
+    "version_name": "1.0.5",
+    "min_sdk": 26,
+    "target_sdk": 34,
+    "debuggable": false,
+    "allow_backup": false,
+    "uses_cleartext_traffic": false,
+    "axml_encoding": "utf16le",
+    "permissions": [
+      "android.permission.INTERNET"
+    ],
+    "dex_files": [
+      { "name": "classes.dex", "size_bytes": 4096, "deflated": true }
+    ],
+    "sign_v1": false,
+    "sign_v2": true,
+    "sign_v3": false
+  },
+  "expected_valid": true,
+  "expected_package": "com.example.purekotlin",
+  "expected_schemes": ["v2"],
+  "expected_native_abis": [],
+  "expected_has_64bit_abi": true,
+  "expected_dangerous_permissions": []
+}

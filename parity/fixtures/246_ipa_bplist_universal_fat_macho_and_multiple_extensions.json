@@ -1,0 +1,79 @@
+{
+  "kind": "inspect_ipa_detailed",
+  "ipa": {
+    "app_name": "PhotoLab.app",
+    "plist_format": "bplist",
+    "bundle_id": "com.example.photolab",
+    "display_name": "PhotoLab",
+    "short_version": "2.0.1",
+    "build_version": "201",
+    "min_os": "17.0",
+    "executable_name": "PhotoLab",
+    "platform_name": "iphoneos",
+    "device_families": [1, 2],
+    "usage_descriptions": {
+      "NSPhotoLibraryUsageDescription": "Import photos for editing"
+    },
+    "export_compliance_declared": true,
+    "macho_slices": [
+      {
+        "arch": "arm64",
+        "uuid": "aaaaaaaa-1111-2222-3333-444444444444",
+        "minos": "17.0",
+        "sdk": "18.0",
+        "code_signed": true
+      },
+      {
+        "arch": "arm64e",
+        "uuid": "bbbbbbbb-1111-2222-3333-444444444444",
+        "minos": "17.0",
+        "sdk": "18.0",
+        "code_signed": true
+      }
+    ],
+    "profile": {
+      "envelope": "cms_der",
+      "uuid": "550e8400-e29b-41d4-a716-446655440246",
+      "name": "match AppStore com.example.photolab",
+      "team_identifier": ["TEAMPHOT01"],
+      "application_identifier_prefix": ["TEAMPHOT01"],
+      "expiration_date": "2027-06-01T00:00:00Z",
+      "entitlements": {
+        "application-identifier": "TEAMPHOT01.com.example.photolab",
+        "aps-environment": "production",
+        "get-task-allow": false
+      }
+    },
+    "extensions": [
+      {
+        "name": "PhotoWidget.appex",
+        "bundle_id": "com.example.photolab.PhotoWidget",
+        "short_version": "2.0.1",
+        "build_version": "201",
+        "min_os": "17.0",
+        "extension_point": "com.apple.widgetkit-extension",
+        "has_privacy_manifest": true
+      },
+      {
+        "name": "NotificationService.appex",
+        "bundle_id": "com.example.photolab.NotificationService",
+        "short_version": "2.0.1",
+        "build_version": "201",
+        "min_os": "17.0",
+        "extension_point": "com.apple.usernotifications.service",
+        "has_privacy_manifest": true
+      }
+    ],
+    "app_privacy_manifest": {
+      "tracking": false,
+      "api_category": "NSPrivacyAccessedAPICategoryFileTimestamp",
+      "api_reason": "C617.1"
+    }
+  },
+  "expected_valid": true,
+  "expected_bundle_id": "com.example.photolab",
+  "expected_plist_format": "binary",
+  "expected_archs": ["arm64", "arm64e"],
+  "expected_extension_count": 2,
+  "expected_has_app_privacy_manifest": true
+}

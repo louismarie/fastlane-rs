@@ -1,0 +1,9 @@
+{
+  "kind": "inspect_ipa_detailed",
+  "malformed_cases": [
+    { "type": "empty" },
+    { "type": "garbage", "text": "not-a-zip-archive" },
+    { "type": "missing_info_plist" },
+    { "type": "path_traversal" }
+  ]
+}

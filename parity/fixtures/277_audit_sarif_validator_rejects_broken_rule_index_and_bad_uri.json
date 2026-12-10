@@ -1,0 +1,4 @@
+{
+  "kind": "sarif_audit",
+  "test_validator_rejections": true
+}

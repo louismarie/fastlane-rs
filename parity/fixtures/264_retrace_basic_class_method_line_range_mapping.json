@@ -1,0 +1,14 @@
+{
+  "kind": "proguard_retrace",
+  "mapping": "# compiler: R8\n# compiler_version: 8.3.37\n# min_api: 24\n# pg_map_id: a1b2c3d4\ncom.example.checkout.PaymentException -> a.b.a:\ncom.example.checkout.PaymentProcessor -> a.b.b:\n    int retryCount -> a\n    1:10:void chargeCard(java.lang.String,int):42:51 -> a\n    11:20:void submitOrder(java.lang.String):100:109 -> b\ncom.example.ui.CheckoutActivity -> a.c.a:\n    5:12:void onPayClicked(android.view.View):80:87 -> a\n",
+  "trace": "a.b.a: Card declined\n\tat a.b.b.a(SourceFile:4)\n\tat a.b.b.b(SourceFile:15)\n\tat a.c.a.a(SourceFile:8)\n",
+  "expected_compiler": "R8",
+  "expected_min_api": 24,
+  "expected_map_id": "a1b2c3d4",
+  "expected_class_count": 3,
+  "expected_frames_total": 3,
+  "expected_frames_mapped": 3,
+  "expected_inline_frames_expanded": 0,
+  "expected_exception_classes_mapped": 1,
+  "expected_exact_retraced": "com.example.checkout.PaymentException: Card declined\n\tat com.example.checkout.PaymentProcessor.chargeCard(PaymentProcessor.java:45)\n\tat com.example.checkout.PaymentProcessor.submitOrder(PaymentProcessor.java:104)\n\tat com.example.ui.CheckoutActivity.onPayClicked(CheckoutActivity.java:83)"
+}

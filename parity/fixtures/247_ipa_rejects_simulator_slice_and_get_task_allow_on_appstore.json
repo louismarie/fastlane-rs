@@ -1,0 +1,57 @@
+{
+  "kind": "inspect_ipa_detailed",
+  "ipa": {
+    "app_name": "BrokenSim.app",
+    "bundle_id": "com.example.brokensim",
+    "short_version": "1.0.0",
+    "build_version": "10",
+    "min_os": "16.0",
+    "executable_name": "BrokenSim",
+    "macho_slices": [
+      {
+        "arch": "arm64",
+        "uuid": "11111111-aaaa-bbbb-cccc-000000000001",
+        "minos": "16.0",
+        "sdk": "18.0"
+      },
+      {
+        "arch": "x86_64",
+        "uuid": "11111111-aaaa-bbbb-cccc-000000000002",
+        "minos": "16.0",
+        "sdk": "18.0"
+      }
+    ],
+    "frameworks": [
+      {
+        "name": "LegacySDK.framework",
+        "bundle_id": "com.vendor.legacysdk",
+        "short_version": "4.0.0",
+        "macho_slices": [
+          {
+            "arch": "x86_64",
+            "uuid": "22222222-aaaa-bbbb-cccc-000000000003"
+          }
+        ]
+      }
+    ],
+    "profile": {
+      "envelope": "cms_der",
+      "uuid": "550e8400-e29b-41d4-a716-446655440247",
+      "name": "match AppStore com.example.brokensim",
+      "team_identifier": ["TEAMBAD001"],
+      "expiration_date": "2027-06-01T00:00:00Z",
+      "entitlements": {
+        "application-identifier": "TEAMBAD001.com.example.brokensim",
+        "get-task-allow": true,
+        "beta-reports-active": true
+      }
+    },
+    "app_privacy_manifest": {
+      "tracking": false,
+      "api_category": "NSPrivacyAccessedAPICategoryUserDefaults",
+      "api_reason": "CA92.1"
+    }
+  },
+  "expected_valid": false,
+  "expected_error_codes": ["IPA_SIMULATOR_SLICE_PRESENT", "IPA_DEBUG_GET_TASK_ALLOW"]
+}

@@ -1,0 +1,36 @@
+{
+  "kind": "diff_builds",
+  "old_kind": "apk",
+  "old": {
+    "package_name": "com.example.secapp",
+    "version_code": 10,
+    "version_name": "1.0.0",
+    "min_sdk": 24,
+    "target_sdk": 35,
+    "debuggable": false,
+    "dex_files": [{ "name": "classes.dex", "size_bytes": 2048, "deflated": false }],
+    "sign_v1": true,
+    "sign_v2": true,
+    "sign_v3": true
+  },
+  "new_kind": "apk",
+  "new": {
+    "package_name": "com.example.secapp",
+    "version_code": 11,
+    "version_name": "1.0.1",
+    "min_sdk": 24,
+    "target_sdk": 33,
+    "debuggable": true,
+    "dex_files": [{ "name": "classes.dex", "size_bytes": 2048, "deflated": false }],
+    "sign_v1": false,
+    "sign_v2": false,
+    "sign_v3": false
+  },
+  "options": {},
+  "expected_passed": false,
+  "expected_error_codes": [
+    "DIFF_TARGET_SDK_DECREASED",
+    "DIFF_DEBUGGABLE_REGRESSION",
+    "DIFF_SIGNING_DOWNGRADED"
+  ]
+}

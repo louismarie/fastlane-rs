@@ -1,0 +1,39 @@
+{
+  "kind": "inspect_ipa_detailed",
+  "ipa": {
+    "app_name": "BadExt.app",
+    "bundle_id": "com.example.badext",
+    "short_version": "2.1.0",
+    "build_version": "210",
+    "min_os": "16.0",
+    "executable_name": "BadExt",
+    "usage_descriptions": {
+      "NSCameraUsageDescription": "   "
+    },
+    "macho_slices": [
+      { "arch": "arm64", "uuid": "44444444-1111-2222-3333-444444444444" }
+    ],
+    "extensions": [
+      {
+        "name": "ShareExt.appex",
+        "bundle_id": "com.othercorp.share",
+        "short_version": "2.0.0",
+        "build_version": "200",
+        "min_os": "16.0",
+        "extension_point": "com.apple.share-services"
+      }
+    ],
+    "app_privacy_manifest": {
+      "tracking": false,
+      "api_category": "NSPrivacyAccessedAPICategoryUserDefaults",
+      "api_reason": "CA92.1"
+    }
+  },
+  "expected_valid": false,
+  "expected_error_codes": [
+    "IPA_EMPTY_USAGE_DESCRIPTION",
+    "IPA_APPEX_BUNDLE_ID_MISMATCH",
+    "IPA_APPEX_SHORT_VERSION_MISMATCH",
+    "IPA_APPEX_BUILD_VERSION_MISMATCH"
+  ]
+}

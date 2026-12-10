@@ -1,0 +1,9 @@
+{
+  "kind": "proguard_retrace",
+  "mapping": "com.example.codec.Encoder -> c.a:\n    1:5:byte[] encodeInt(int):10:14 -> a\n    6:12:byte[] encodeString(java.lang.String):30:36 -> a\n    13:18:byte[] encodeBytes(byte[]):70:75 -> a\n",
+  "trace": "java.lang.IllegalArgumentException: bad payload\n\tat c.a.a(SourceFile:2)\n\tat c.a.a(SourceFile:9)\n\tat c.a.a(SourceFile:17)\n",
+  "expected_frames_total": 3,
+  "expected_frames_mapped": 3,
+  "expected_ambiguous_frames": 0,
+  "expected_exact_retraced": "java.lang.IllegalArgumentException: bad payload\n\tat com.example.codec.Encoder.encodeInt(Encoder.java:11)\n\tat com.example.codec.Encoder.encodeString(Encoder.java:33)\n\tat com.example.codec.Encoder.encodeBytes(Encoder.java:74)"
+}

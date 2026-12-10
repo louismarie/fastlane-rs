@@ -1,0 +1,13 @@
+{
+  "kind": "proguard_retrace",
+  "mapping": "com.example.crypto.Hasher -> h.a:\n    byte[] hashBytes(byte[]) -> a\n    byte[] hashString(java.lang.String) -> a\n    void nativeInit() -> b\n",
+  "trace": "java.lang.RuntimeException: hash failure\n\tat h.a.a(Unknown Source)\n\tat h.a.b(Native Method)\n",
+  "expected_frames_total": 2,
+  "expected_frames_mapped": 2,
+  "expected_ambiguous_frames": 1,
+  "expected_retraced_contains": [
+    "com.example.crypto.Hasher.hashBytes(Hasher.java)",
+    "<OR> at com.example.crypto.Hasher.hashString(Hasher.java)",
+    "com.example.crypto.Hasher.nativeInit(Native Method)"
+  ]
+}

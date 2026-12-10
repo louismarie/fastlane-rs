@@ -1,0 +1,91 @@
+{
+  "kind": "e2e_pass12",
+  "ipa_check": {
+    "ipa": {
+      "app_name": "ShipApp.app",
+      "bundle_id": "com.example.shipapp",
+      "short_version": "5.0.0",
+      "build_version": "500",
+      "min_os": "16.0",
+      "executable_name": "ShipApp",
+      "macho_slices": [{ "arch": "arm64", "uuid": "99999999-1111-2222-3333-444444444444" }],
+      "profile": {
+        "envelope": "cms_der",
+        "uuid": "550e8400-e29b-41d4-a716-446655440279",
+        "name": "match AppStore com.example.shipapp",
+        "team_identifier": ["TEAMSHIP99"],
+        "expiration_date": "2027-06-01T00:00:00Z",
+        "entitlements": { "application-identifier": "TEAMSHIP99.com.example.shipapp", "get-task-allow": false }
+      },
+      "app_privacy_manifest": {
+        "tracking": false,
+        "api_category": "NSPrivacyAccessedAPICategoryUserDefaults",
+        "api_reason": "CA92.1"
+      }
+    },
+    "expected_valid": true
+  },
+  "apk_check": {
+    "min_target_sdk": 34,
+    "apk": {
+      "package_name": "com.example.shipapp",
+      "version_code": 500,
+      "version_name": "5.0.0",
+      "min_sdk": 24,
+      "target_sdk": 35,
+      "debuggable": false,
+      "allow_backup": false,
+      "uses_cleartext_traffic": false,
+      "permissions": ["android.permission.INTERNET"],
+      "dex_files": [{ "name": "classes.dex", "size_bytes": 4096, "deflated": true }],
+      "native_libs": [{ "abi": "arm64-v8a", "lib": "libship.so", "size_bytes": 4096 }],
+      "sign_v1": true,
+      "sign_v2": true,
+      "sign_v3": true
+    },
+    "expected_valid": true,
+    "expected_schemes": ["v1", "v2", "v3"]
+  },
+  "diff_check": {
+    "old_kind": "apk",
+    "old": {
+      "package_name": "com.example.shipapp",
+      "version_code": 499,
+      "version_name": "4.9.9",
+      "min_sdk": 24,
+      "target_sdk": 35,
+      "permissions": ["android.permission.INTERNET"],
+      "dex_files": [{ "name": "classes.dex", "size_bytes": 4096, "deflated": false }],
+      "native_libs": [{ "abi": "arm64-v8a", "lib": "libship.so", "size_bytes": 4096 }],
+      "sign_v2": true
+    },
+    "new_kind": "apk",
+    "new": {
+      "package_name": "com.example.shipapp",
+      "version_code": 500,
+      "version_name": "5.0.0",
+      "min_sdk": 24,
+      "target_sdk": 35,
+      "permissions": ["android.permission.INTERNET"],
+      "dex_files": [{ "name": "classes.dex", "size_bytes": 8192, "deflated": false }],
+      "native_libs": [{ "abi": "arm64-v8a", "lib": "libship.so", "size_bytes": 4096 }],
+      "sign_v2": true,
+      "sign_v3": true
+    },
+    "options": { "max_size_delta_mb": 1.0 },
+    "expected_passed": true
+  },
+  "retrace_check": {
+    "mapping": "# compiler: R8\ncom.example.shipapp.PayService -> p.a:\n    # {\"id\":\"sourceFile\",\"fileName\":\"PayService.kt\"}\n    1:5:void submit():30:34 -> a\n",
+    "trace": "java.lang.IllegalStateException: timeout\n\tat p.a.a(SourceFile:3)\n",
+    "expected_exact_retraced": "java.lang.IllegalStateException: timeout\n\tat com.example.shipapp.PayService.submit(PayService.kt:32)"
+  },
+  "audit_check": {
+    "privacy_manifest": {
+      "path": "ios/PrivacyInfo.xcprivacy",
+      "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>NSPrivacyTracking</key><false/><key>NSPrivacyAccessedAPITypes</key><array/></dict></plist>"
+    },
+    "expected_passed": true,
+    "expected_error_count": 0
+  }
+}

@@ -1,0 +1,131 @@
+{
+  "kind": "sarif_audit",
+  "signing_profile": {
+    "path": "certs/AppStore.mobileprovision",
+    "profile": {
+      "envelope": "cms_der",
+      "uuid": "550e8400-e29b-41d4-a716-446655440272",
+      "name": "match AppStore com.example.clean",
+      "team_identifier": ["TEAMCLN01"],
+      "application_identifier_prefix": ["TEAMCLN01"],
+      "creation_date": "2025-06-01T00:00:00Z",
+      "expiration_date": "2027-06-01T00:00:00Z",
+      "developer_certificates": [
+        {
+          "subject_cn": "Apple Distribution: Clean Corp (TEAMCLN01)",
+          "subject_ou": "TEAMCLN01",
+          "not_before_asn1": "250101000000Z",
+          "not_after_asn1": "280101000000Z",
+          "also_cms_signer": true
+        }
+      ],
+      "entitlements": {
+        "application-identifier": "TEAMCLN01.com.example.clean",
+        "com.apple.developer.team-identifier": "TEAMCLN01",
+        "aps-environment": "production",
+        "get-task-allow": false,
+        "beta-reports-active": true
+      }
+    },
+    "target": {
+      "channel": "app-store",
+      "now_unix": 1780272000,
+      "bundle_id": "com.example.clean",
+      "team_id": "TEAMCLN01",
+      "require_explicit_app_id": true
+    }
+  },
+  "privacy_manifest": {
+    "path": "ios/App/PrivacyInfo.xcprivacy",
+    "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>NSPrivacyTracking</key><false/><key>NSPrivacyTrackingDomains</key><array/><key>NSPrivacyCollectedDataTypes</key><array/><key>NSPrivacyAccessedAPITypes</key><array><dict><key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryUserDefaults</string><key>NSPrivacyAccessedAPITypeReasons</key><array><string>CA92.1</string></array></dict></array></dict></plist>"
+  },
+  "lockfiles": [
+    {
+      "path": "Package.resolved",
+      "content": "{\n  \"pins\": [\n    {\n      \"identity\": \"swift-collections\",\n      \"kind\": \"remoteSourceControl\",\n      \"location\": \"https://github.com/apple/swift-collections.git\",\n      \"state\": {\n        \"revision\": \"937e904258d22af6e447a0b72c0bc67583ef64a2\",\n        \"version\": \"1.1.0\"\n      }\n    }\n  ],\n  \"version\": 2\n}\n"
+    }
+  ],
+  "deps_options": {
+    "denied_licenses": ["GPL-3.0-only", "AGPL-3.0-only"],
+    "license_overrides": {
+      "swift-collections": "Apache-2.0"
+    }
+  },
+  "storekit": {
+    "path": "ios/App/Configuration.storekit",
+    "storekit": {
+      "identifier": "11111111-2222-3333-4444-555555555555",
+      "version": { "major": 3, "minor": 0 },
+      "settings": { "_locale": "en_US", "_storefront": "USA" },
+      "products": [
+        {
+          "displayPrice": "$4.99",
+          "internalID": "prod-1",
+          "productID": "com.example.clean.pro",
+          "referenceName": "Pro Unlock",
+          "type": "NonConsumable",
+          "localizations": [
+            { "locale": "en_US", "displayName": "Pro Unlock", "description": "Unlock all features" }
+          ]
+        }
+      ]
+    }
+  },
+  "ios_screenshots": {
+    "options": {
+      "required_locales": ["en-US"],
+      "required_slots": ["APP_IPHONE_69"],
+      "require_icon": true
+    },
+    "assets": [
+      { "path": "en-US/1.png", "format": "png", "width": 1320, "height": 2868, "color_type": 2 },
+      { "path": "en-US/app_icon.png", "format": "png", "width": 1024, "height": 1024, "color_type": 2 }
+    ]
+  },
+  "ipa": {
+    "path": "build/Clean.ipa",
+    "ipa": {
+      "app_name": "Clean.app",
+      "bundle_id": "com.example.clean",
+      "short_version": "1.0.0",
+      "build_version": "1",
+      "min_os": "16.0",
+      "executable_name": "Clean",
+      "macho_slices": [{ "arch": "arm64", "uuid": "11111111-2222-3333-4444-555555555555" }],
+      "profile": {
+        "envelope": "cms_der",
+        "uuid": "550e8400-e29b-41d4-a716-446655440272",
+        "name": "match AppStore com.example.clean",
+        "team_identifier": ["TEAMCLN01"],
+        "expiration_date": "2027-06-01T00:00:00Z",
+        "entitlements": { "application-identifier": "TEAMCLN01.com.example.clean", "get-task-allow": false }
+      },
+      "app_privacy_manifest": {
+        "tracking": false,
+        "api_category": "NSPrivacyAccessedAPICategoryUserDefaults",
+        "api_reason": "CA92.1"
+      }
+    }
+  },
+  "apk": {
+    "path": "build/clean-release.apk",
+    "apk": {
+      "package_name": "com.example.clean",
+      "version_code": 10,
+      "version_name": "1.0.0",
+      "min_sdk": 24,
+      "target_sdk": 35,
+      "debuggable": false,
+      "allow_backup": false,
+      "uses_cleartext_traffic": false,
+      "dex_files": [{ "name": "classes.dex", "size_bytes": 2048, "deflated": true }],
+      "native_libs": [{ "abi": "arm64-v8a", "lib": "libclean.so", "size_bytes": 2048 }],
+      "sign_v1": true,
+      "sign_v2": true,
+      "sign_v3": true
+    }
+  },
+  "expected_passed": true,
+  "expected_error_count": 0,
+  "expected_domains": ["apk", "dependencies", "ipa", "privacy_manifest", "screenshots_ios", "signing", "storekit"]
+}

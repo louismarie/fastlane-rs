@@ -103,6 +103,12 @@ pub enum FastlaneError {
     #[error("release-train error: {message}")]
     ReleaseTrainError { message: String },
 
+    #[error("retrace error: {message}")]
+    RetraceError { message: String },
+
+    #[error("audit error: {message}")]
+    AuditError { message: String },
+
     #[error("i/o error: {0}")]
     IoError(#[from] std::io::Error),
 

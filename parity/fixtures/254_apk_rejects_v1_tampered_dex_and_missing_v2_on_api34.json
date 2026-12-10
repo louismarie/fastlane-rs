@@ -1,0 +1,26 @@
+{
+  "kind": "inspect_apk_detailed",
+  "min_target_sdk": 34,
+  "apk": {
+    "package_name": "com.example.tampered",
+    "version_code": 88,
+    "version_name": "1.8.8",
+    "min_sdk": 24,
+    "target_sdk": 34,
+    "debuggable": false,
+    "permissions": ["android.permission.INTERNET"],
+    "dex_files": [
+      { "name": "classes.dex", "size_bytes": 2048, "deflated": true }
+    ],
+    "sign_v1": true,
+    "tamper_v1_entry": "classes.dex",
+    "sign_v2": false,
+    "sign_v3": false
+  },
+  "expected_valid": false,
+  "expected_v1_integrity_valid": false,
+  "expected_error_codes": [
+    "APK_V1_SIGNATURE_TAMPERED",
+    "APK_MISSING_V2_SIGNATURE"
+  ]
+}

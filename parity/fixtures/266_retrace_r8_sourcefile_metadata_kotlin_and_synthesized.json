@@ -1,0 +1,15 @@
+{
+  "kind": "proguard_retrace",
+  "mapping": "# compiler: R8\n# compiler_version: 8.5.0\n# min_api: 26\n# pg_map_id: deadbeef99\ncom.example.cart.CheckoutViewModel -> b.a:\n    # {\"id\":\"sourceFile\",\"fileName\":\"CheckoutViewModel.kt\"}\n    1:5:void loadCart$lambda$0(com.example.cart.CartState):61:65 -> a\n      # {\"id\":\"com.android.tools.r8.synthesized\"}\ncom.example.cart.CheckoutViewModel$Companion -> b.b:\n    # {\"id\":\"sourceFile\",\"fileName\":\"CheckoutViewModel.kt\"}\n    1:4:com.example.cart.CheckoutViewModel create():12:15 -> a\n",
+  "trace": "java.lang.NullPointerException: cart was null\n\tat b.a.a(SourceFile:3)\n\tat b.b.a(SourceFile:2)\n",
+  "expected_compiler": "R8",
+  "expected_min_api": 26,
+  "expected_map_id": "deadbeef99",
+  "expected_frames_total": 2,
+  "expected_frames_mapped": 2,
+  "expected_retraced_contains": [
+    "com.example.cart.CheckoutViewModel.loadCart$lambda$0(CheckoutViewModel.kt:63)",
+    "com.example.cart.CheckoutViewModel$Companion.create(CheckoutViewModel.kt:13)"
+  ],
+  "expected_first_frame_synthesized": true
+}

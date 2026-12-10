@@ -1,0 +1,20 @@
+{
+  "kind": "inspect_apk_detailed",
+  "min_target_sdk": 34,
+  "apk": {
+    "package_name": "com.example.badsigblock",
+    "version_code": 1,
+    "version_name": "1.0.0",
+    "min_sdk": 24,
+    "target_sdk": 34,
+    "debuggable": false,
+    "dex_files": [
+      { "name": "classes.dex", "size_bytes": 1024, "deflated": true }
+    ],
+    "sign_v1": false,
+    "malformed_sig_block": true
+  },
+  "also_test_corrupt_axml": true,
+  "expected_valid": false,
+  "expected_error_codes": ["APK_SIGNING_BLOCK_MALFORMED", "APK_UNSIGNED"]
+}

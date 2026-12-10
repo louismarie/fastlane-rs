@@ -1466,6 +1466,222 @@
       "category": "e2e-release-train",
       "description": "End-to-end negative release gate: get-task-allow=true App Store profile blocked, alpha iOS screenshot & 20:9 Play screenshot blocked, and release train halted on ANR/cold-start regression with verified audit chain",
       "fixture": "fixtures/244_e2e_blocks_broken_signing_alpha_screenshots_and_halts_train.json"
+    },
+    {
+      "id": "245_ipa_valid_full_app_frameworks_appex_cms_privacy_size_breakdown",
+      "category": "ipa-preflight",
+      "description": "Deep inspect valid release .ipa archive with XML Info.plist, CMS embedded.mobileprovision, Frameworks/, PlugIns/*.appex, arm64 Mach-O LC_UUID, PrivacyInfo.xcprivacy & compressed vs uncompressed size breakdown",
+      "fixture": "fixtures/245_ipa_valid_full_app_frameworks_appex_cms_privacy_size_breakdown.json"
+    },
+    {
+      "id": "246_ipa_bplist_universal_fat_macho_and_multiple_extensions",
+      "category": "ipa-preflight",
+      "description": "Inspect .ipa containing binary bplist00 Info.plist, Universal FAT arm64+arm64e Mach-O binary, and multiple WidgetKit/NotificationService .appex bundles",
+      "fixture": "fixtures/246_ipa_bplist_universal_fat_macho_and_multiple_extensions.json"
+    },
+    {
+      "id": "247_ipa_rejects_simulator_slice_and_get_task_allow_on_appstore",
+      "category": "ipa-preflight",
+      "description": "Block .ipa containing x86_64 simulator slices in main executable or embedded framework and get-task-allow=true in App Store provisioning profile",
+      "fixture": "fixtures/247_ipa_rejects_simulator_slice_and_get_task_allow_on_appstore.json"
+    },
+    {
+      "id": "248_ipa_rejects_appex_version_and_bundle_id_mismatch",
+      "category": "ipa-preflight",
+      "description": "Catch ITMS-90347 extension bundle-ID prefix mismatch, ITMS-90473/ITMS-90362 version mismatches, and empty NS*UsageDescription strings in .ipa preflight",
+      "fixture": "fixtures/248_ipa_rejects_appex_version_and_bundle_id_mismatch.json"
+    },
+    {
+      "id": "249_ipa_warns_ats_arbitrary_loads_and_missing_privacy_manifest",
+      "category": "ipa-preflight",
+      "description": "Emit warnings for NSAllowsArbitraryLoads=true, missing embedded.mobileprovision, and missing app PrivacyInfo.xcprivacy without false hard errors",
+      "fixture": "fixtures/249_ipa_warns_ats_arbitrary_loads_and_missing_privacy_manifest.json"
+    },
+    {
+      "id": "250_ipa_rejects_corrupt_zip_path_traversal_and_missing_info_plist",
+      "category": "ipa-preflight",
+      "description": "Reject empty, non-ZIP garbage, missing Info.plist, and ../ path-traversal .ipa archives cleanly with typed ArchiveError and zero panics",
+      "fixture": "fixtures/250_ipa_rejects_corrupt_zip_path_traversal_and_missing_info_plist.json"
+    },
+    {
+      "id": "251_apk_valid_axml_v1_v2_v3_signed_arm64_and_size_breakdown",
+      "category": "apk-preflight",
+      "description": "Deep inspect valid release .apk with UTF-8 binary AXML AndroidManifest.xml, lib/arm64-v8a & armeabi-v7a ABI inventory, verified v1 JAR + v2/v3 APK Signing Block, permissions & size breakdown",
+      "fixture": "fixtures/251_apk_valid_axml_v1_v2_v3_signed_arm64_and_size_breakdown.json"
+    },
+    {
+      "id": "252_apk_valid_utf16le_axml_v2_only_pure_kotlin_no_native_libs",
+      "category": "apk-preflight",
+      "description": "Inspect pure-Kotlin .apk with UTF-16LE AXML string pool, v2-only APK Signing Block, and zero native .so libraries",
+      "fixture": "fixtures/252_apk_valid_utf16le_axml_v2_only_pure_kotlin_no_native_libs.json"
+    },
+    {
+      "id": "253_apk_rejects_debuggable_low_target_sdk_and_unsigned",
+      "category": "apk-preflight",
+      "description": "Reject release .apk with android:debuggable=true, targetSdkVersion < 34, and missing v1/v2/v3 signatures",
+      "fixture": "fixtures/253_apk_rejects_debuggable_low_target_sdk_and_unsigned.json"
+    },
+    {
+      "id": "254_apk_rejects_v1_tampered_dex_and_missing_v2_on_api34",
+      "category": "apk-preflight",
+      "description": "Detect tampered classes.dex failing v1 META-INF/MANIFEST.MF SHA-256 verification and missing APK Signature Scheme v2/v3 on API 30+ targetSdk",
+      "fixture": "fixtures/254_apk_rejects_v1_tampered_dex_and_missing_v2_on_api34.json"
+    },
+    {
+      "id": "255_apk_rejects_32bit_only_native_abi_and_warns_cleartext_backup",
+      "category": "apk-preflight",
+      "description": "Block 32-bit-only armeabi-v7a APK missing 64-bit arm64-v8a ABI, warn on cleartext traffic & allowBackup, and inventory dangerous runtime permissions",
+      "fixture": "fixtures/255_apk_rejects_32bit_only_native_abi_and_warns_cleartext_backup.json"
+    },
+    {
+      "id": "256_apk_rejects_malformed_signing_block_and_corrupt_axml",
+      "category": "apk-preflight",
+      "description": "Flag corrupted APK Signing Block header/footer mismatch and cleanly reject truncated binary AXML with zero panics",
+      "fixture": "fixtures/256_apk_rejects_malformed_signing_block_and_corrupt_axml.json"
+    },
+    {
+      "id": "257_diff_builds_ipa_clean_release_within_size_budget",
+      "category": "build-diff",
+      "description": "Compare two .ipa builds within --max-size-delta-mb budget with unchanged MinimumOSVersion, ABIs, and permissions, emitting exact per-component size deltas",
+      "fixture": "fixtures/257_diff_builds_ipa_clean_release_within_size_budget.json"
+    },
+    {
+      "id": "258_diff_builds_ipa_blocks_size_regression_and_new_location_always",
+      "category": "build-diff",
+      "description": "Block .ipa release regression exceeding --max-size-delta-mb, adding NSLocationAlwaysAndWhenInUseUsageDescription & NSCameraUsageDescription, and bumping MinimumOSVersion",
+      "fixture": "fixtures/258_diff_builds_ipa_blocks_size_regression_and_new_location_always.json"
+    },
+    {
+      "id": "259_diff_builds_apk_clean_upgrade_with_abi_addition",
+      "category": "build-diff",
+      "description": "Verify clean .apk upgrade with net negative size delta and newly added x86_64 ABI passes diff-builds gate",
+      "fixture": "fixtures/259_diff_builds_apk_clean_upgrade_with_abi_addition.json"
+    },
+    {
+      "id": "260_diff_builds_apk_blocks_new_dangerous_permissions_and_dropped_abi",
+      "category": "build-diff",
+      "description": "Block .apk release adding CAMERA, ACCESS_FINE_LOCATION & READ_CONTACTS, dropping arm64-v8a ABI, bumping minSdk, and exceeding binary size delta budget",
+      "fixture": "fixtures/260_diff_builds_apk_blocks_new_dangerous_permissions_and_dropped_abi.json"
+    },
+    {
+      "id": "261_diff_builds_aab_blocks_module_size_growth_and_new_dangerous_perm",
+      "category": "build-diff",
+      "description": "Block .aab release-to-release regression adding RECORD_AUDIO dangerous permission, dropping arm64-v8a, bumping minSdk, and exceeding size budget",
+      "fixture": "fixtures/261_diff_builds_aab_blocks_module_size_growth_and_new_dangerous_perm.json"
+    },
+    {
+      "id": "262_diff_builds_catches_debuggable_and_signing_downgrade_regression",
+      "category": "build-diff",
+      "description": "Catch targetSdkVersion decrease, android:debuggable=true regression, and v2/v3 -> unsigned signing downgrade between two .apk releases",
+      "fixture": "fixtures/262_diff_builds_catches_debuggable_and_signing_downgrade_regression.json"
+    },
+    {
+      "id": "263_diff_builds_rejects_mismatched_archive_kinds_ipa_vs_apk",
+      "category": "build-diff",
+      "description": "Reject comparing mismatched artifact types (.ipa vs .apk) cleanly with typed ArchiveError",
+      "fixture": "fixtures/263_diff_builds_rejects_mismatched_archive_kinds_ipa_vs_apk.json"
+    },
+    {
+      "id": "264_retrace_basic_class_method_line_range_mapping",
+      "category": "proguard-retrace",
+      "description": "Parse R8/ProGuard mapping.txt headers, class/field/method line-range mappings and deterministically deobfuscate Android crash stack trace with exact line offsets",
+      "fixture": "fixtures/264_retrace_basic_class_method_line_range_mapping.json"
+    },
+    {
+      "id": "265_retrace_r8_multi_level_inline_frame_expansion",
+      "category": "proguard-retrace",
+      "description": "Expand 3-level R8 inline frame chain (TokenValidator.verify -> SessionManager.refresh -> LoginActivity.onLoginClicked) from a single minified frame to exact Kotlin lines",
+      "fixture": "fixtures/265_retrace_r8_multi_level_inline_frame_expansion.json"
+    },
+    {
+      "id": "266_retrace_r8_sourcefile_metadata_kotlin_and_synthesized",
+      "category": "proguard-retrace",
+      "description": "Parse R8 JSON sourceFile metadata comments (.kt), synthesized markers, and Kotlin companion/lambda inner classes",
+      "fixture": "fixtures/266_retrace_r8_sourcefile_metadata_kotlin_and_synthesized.json"
+    },
+    {
+      "id": "267_retrace_caused_by_suppressed_and_framework_passthrough",
+      "category": "proguard-retrace",
+      "description": "Retrace chained Caused by:/Suppressed: exceptions, inner classes (Outer$Inner), and preserve Android/JVM framework frames and ... N more verbatim",
+      "fixture": "fixtures/267_retrace_caused_by_suppressed_and_framework_passthrough.json"
+    },
+    {
+      "id": "268_retrace_overloaded_methods_disambiguated_by_line_range",
+      "category": "proguard-retrace",
+      "description": "Disambiguate overloaded methods sharing the same obfuscated identifier using non-overlapping obfuscated line ranges",
+      "fixture": "fixtures/268_retrace_overloaded_methods_disambiguated_by_line_range.json"
+    },
+    {
+      "id": "269_retrace_ambiguous_no_line_number_and_unknown_source",
+      "category": "proguard-retrace",
+      "description": "Handle Unknown Source and Native Method stack frames with deterministic <OR> candidate emission for ambiguous overloads",
+      "fixture": "fixtures/269_retrace_ambiguous_no_line_number_and_unknown_source.json"
+    },
+    {
+      "id": "270_retrace_field_renames_and_class_lookup_api",
+      "category": "proguard-retrace",
+      "description": "Verify CRLF mapping parsing, class lookup, and unqualified/qualified field rename retracing",
+      "fixture": "fixtures/270_retrace_field_renames_and_class_lookup_api.json"
+    },
+    {
+      "id": "271_retrace_malformed_mapping_and_unmapped_trace_safe_handling",
+      "category": "proguard-retrace",
+      "description": "Reject malformed ProGuard/R8 mapping syntax (missing arrows, orphan members, inverted line ranges, bad integers) cleanly with typed RetraceError and zero panics",
+      "fixture": "fixtures/271_retrace_malformed_mapping_and_unmapped_trace_safe_handling.json"
+    },
+    {
+      "id": "272_audit_sarif_clean_all_domains_valid_schema_2_1_0",
+      "category": "sarif-audit",
+      "description": "Run unified audit across signing, privacy manifest, dependencies, StoreKit, screenshots, .ipa, and .apk when all pass, emitting schema-verified OASIS SARIF 2.1.0 JSON",
+      "fixture": "fixtures/272_audit_sarif_clean_all_domains_valid_schema_2_1_0.json"
+    },
+    {
+      "id": "273_audit_sarif_ios_signing_privacy_storekit_screenshot_findings",
+      "category": "sarif-audit",
+      "description": "Emit unified OASIS SARIF 2.1.0 report capturing iOS expired profile, get-task-allow, invalid PrivacyInfo reason, duplicate StoreKit productID & RGBA alpha screenshot",
+      "fixture": "fixtures/273_audit_sarif_ios_signing_privacy_storekit_screenshot_findings.json"
+    },
+    {
+      "id": "274_audit_sarif_android_apk_aab_deps_license_findings",
+      "category": "sarif-audit",
+      "description": "Emit unified OASIS SARIF 2.1.0 report capturing Android copyleft GPL-3.0 dependency, debuggable low-targetSdk 32-bit-only APK, and oversized AAB base module",
+      "fixture": "fixtures/274_audit_sarif_android_apk_aab_deps_license_findings.json"
+    },
+    {
+      "id": "275_audit_sarif_includes_build_diff_regression_findings",
+      "category": "sarif-audit",
+      "description": "Emit release-to-release diff-builds size regression, new dangerous permissions & dropped ABI as OASIS SARIF 2.1.0 results with fingerprints",
+      "fixture": "fixtures/275_audit_sarif_includes_build_diff_regression_findings.json"
+    },
+    {
+      "id": "276_audit_sarif_deterministic_ordering_and_secret_redaction",
+      "category": "sarif-audit",
+      "description": "Prove OASIS SARIF 2.1.0 output is byte-for-byte deterministic regardless of input finding order and scrubs registered secrets before serialization",
+      "fixture": "fixtures/276_audit_sarif_deterministic_ordering_and_secret_redaction.json"
+    },
+    {
+      "id": "277_audit_sarif_validator_rejects_broken_rule_index_and_bad_uri",
+      "category": "sarif-audit",
+      "description": "Verify validate_sarif_2_1_0 catches wrong SARIF version, broken ruleIndex, dangling ruleId, absolute/traversal URIs, and missing fingerprints",
+      "fixture": "fixtures/277_audit_sarif_validator_rejects_broken_rule_index_and_bad_uri.json"
+    },
+    {
+      "id": "278_pass12_fastfile_dsl_inspect_diff_retrace_and_audit_actions",
+      "category": "dsl",
+      "description": "Execute Fastfile binary_preflight lane orchestrating inspect_ipa, inspect_apk, diff_builds, retrace, and audit with canonical alias resolution",
+      "fixture": "fixtures/278_pass12_fastfile_dsl_inspect_diff_retrace_and_audit_actions.json"
+    },
+    {
+      "id": "279_e2e_pass12_clean_mobile_release_pipeline_sarif_and_retrace",
+      "category": "e2e-pass12",
+      "description": "End-to-end Pass 12 green release gate: deep .ipa & .apk preflight -> within-budget diff-builds -> R8 crash stack-trace retracing -> clean OASIS SARIF 2.1.0 audit",
+      "fixture": "fixtures/279_e2e_pass12_clean_mobile_release_pipeline_sarif_and_retrace.json"
+    },
+    {
+      "id": "280_e2e_pass12_blocks_regressed_apk_ipa_and_emits_sarif_report",
+      "category": "e2e-pass12",
+      "description": "End-to-end Pass 12 negative release gate: simulator-slice .ipa & debuggable tampered .apk blocked, diff-builds flags size spike/CAMERA/ACCESS_FINE_LOCATION/dropped arm64-v8a, and SARIF 2.1.0 unifies all findings",
+      "fixture": "fixtures/280_e2e_pass12_blocks_regressed_apk_ipa_and_emits_sarif_report.json"
     }
   ]
 }

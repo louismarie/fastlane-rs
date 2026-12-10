@@ -1,0 +1,64 @@
+{
+  "kind": "diff_builds",
+  "old_kind": "ipa",
+  "old": {
+    "app_name": "Wallet.app",
+    "bundle_id": "com.example.wallet",
+    "short_version": "2.0.0",
+    "build_version": "200",
+    "min_os": "16.0",
+    "executable_name": "Wallet",
+    "usage_descriptions": {
+      "NSFaceIDUsageDescription": "Unlock your wallet"
+    },
+    "macho_slices": [
+      { "arch": "arm64", "uuid": "11111111-0000-0000-0000-000000000001" }
+    ],
+    "profile": {
+      "envelope": "cms_der",
+      "uuid": "550e8400-e29b-41d4-a716-446655440257",
+      "name": "match AppStore com.example.wallet",
+      "team_identifier": ["TEAMWAL01"],
+      "expiration_date": "2027-06-01T00:00:00Z",
+      "entitlements": { "application-identifier": "TEAMWAL01.com.example.wallet", "get-task-allow": false }
+    },
+    "assets": [
+      { "rel_path": "Assets.car", "size_bytes": 16384, "deflated": false }
+    ]
+  },
+  "new_kind": "ipa",
+  "new": {
+    "app_name": "Wallet.app",
+    "bundle_id": "com.example.wallet",
+    "short_version": "2.1.0",
+    "build_version": "210",
+    "min_os": "16.0",
+    "executable_name": "Wallet",
+    "usage_descriptions": {
+      "NSFaceIDUsageDescription": "Unlock your wallet"
+    },
+    "macho_slices": [
+      { "arch": "arm64", "uuid": "11111111-0000-0000-0000-000000000002" }
+    ],
+    "profile": {
+      "envelope": "cms_der",
+      "uuid": "550e8400-e29b-41d4-a716-446655440257",
+      "name": "match AppStore com.example.wallet",
+      "team_identifier": ["TEAMWAL01"],
+      "expiration_date": "2027-06-01T00:00:00Z",
+      "entitlements": { "application-identifier": "TEAMWAL01.com.example.wallet", "get-task-allow": false }
+    },
+    "assets": [
+      { "rel_path": "Assets.car", "size_bytes": 24576, "deflated": false }
+    ]
+  },
+  "options": {
+    "max_size_delta_mb": 1.0
+  },
+  "expected_passed": true,
+  "expected_archive_delta_positive": true,
+  "expected_min_os_or_sdk_changed": false,
+  "expected_added_dangerous_permissions": [],
+  "expected_dropped_abis": [],
+  "expected_component_categories": ["assets_and_resources", "executable", "provisioning_and_signing"]
+}

@@ -1,0 +1,63 @@
+{
+  "kind": "sarif_audit",
+  "signing_profile": {
+    "path": "certs/ExpiredAppStore.mobileprovision",
+    "profile": {
+      "envelope": "cms_der",
+      "uuid": "550e8400-e29b-41d4-a716-446655440273",
+      "name": "match AppStore com.example.brokenios",
+      "team_identifier": ["TEAMBAD01"],
+      "creation_date": "2024-01-01T00:00:00Z",
+      "expiration_date": "2025-01-01T00:00:00Z",
+      "entitlements": {
+        "application-identifier": "TEAMBAD01.com.example.brokenios",
+        "get-task-allow": true,
+        "beta-reports-active": true
+      }
+    },
+    "target": {
+      "channel": "app-store",
+      "now_unix": 1780272000,
+      "bundle_id": "com.example.brokenios",
+      "team_id": "TEAMBAD01"
+    }
+  },
+  "privacy_manifest": {
+    "path": "ios/App/PrivacyInfo.xcprivacy",
+    "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<plist version=\"1.0\"><dict><key>NSPrivacyTracking</key><false/><key>NSPrivacyAccessedAPITypes</key><array><dict><key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryUserDefaults</string><key>NSPrivacyAccessedAPITypeReasons</key><array><string>INVALID.9</string></array></dict></array></dict></plist>"
+  },
+  "storekit": {
+    "path": "ios/App/Products.storekit",
+    "storekit": {
+      "version": { "major": 3, "minor": 0 },
+      "products": [
+        {
+          "productID": "com.example.dup",
+          "type": "Consumable",
+          "displayPrice": "$1.99",
+          "localizations": [{ "locale": "en_US", "displayName": "A", "description": "A" }]
+        },
+        {
+          "productID": "com.example.dup",
+          "type": "Consumable",
+          "displayPrice": "$2.99",
+          "localizations": [{ "locale": "en_US", "displayName": "B", "description": "B" }]
+        }
+      ]
+    }
+  },
+  "ios_screenshots": {
+    "options": { "required_locales": ["en-US"] },
+    "assets": [
+      { "path": "en-US/1.png", "format": "png", "width": 1320, "height": 2868, "color_type": 6 }
+    ]
+  },
+  "expected_passed": false,
+  "expected_min_errors": 4,
+  "expected_rule_ids": [
+    "SIGNING_PROFILE_EXPIRED",
+    "SIGNING_APPSTORE_GET_TASK_ALLOW_ENABLED",
+    "STOREKIT_STOREKIT_DUPLICATE_PRODUCT_ID",
+    "SCREENSHOT_IOS_SCREENSHOT_ALPHA_FORBIDDEN"
+  ]
+}

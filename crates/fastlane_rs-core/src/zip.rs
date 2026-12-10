@@ -353,6 +353,8 @@ impl<'a> SafeZipArchive<'a> {
 pub struct ZipWriter {
     entries: Vec<(String, Vec<u8>, bool)>,
     apk_sig_block_v2: bool,
+    apk_sig_block_v3: bool,
+    raw_apk_sig_block: Option<Vec<u8>>,
 }
 
 impl ZipWriter {
@@ -368,9 +370,21 @@ impl ZipWriter {
         self.entries.push((name.into(), content.to_vec(), true));
     }
 
-    /// Include an APK Signing Block v2/v3 magic trailer (`APK Sig Block 42`) immediately before the Central Directory.
+    /// Include an APK Signing Block v2 magic trailer (`APK Sig Block 42`) immediately before the Central Directory.
     pub fn with_apk_sig_block_v2(mut self, enabled: bool) -> Self {
         self.apk_sig_block_v2 = enabled;
+        self
+    }
+
+    /// Include an APK Signing Block v3 scheme (`0xf05368c0`) immediately before the Central Directory.
+    pub fn with_apk_sig_block_v3(mut self, enabled: bool) -> Self {
+        self.apk_sig_block_v3 = enabled;
+        self
+    }
+
+    /// Include an explicit raw byte block immediately before the Central Directory (for malformed signing-block tests).
+    pub fn with_raw_apk_sig_block(mut self, raw: Vec<u8>) -> Self {
+        self.raw_apk_sig_block = Some(raw);
         self
     }
 
@@ -408,16 +422,29 @@ impl ZipWriter {
             cd_records.push((name.clone(), method, crc, comp_len, uncomp_len, offset));
         }
 
-        if self.apk_sig_block_v2 {
-            // Minimal APK Signing Block v2 structure right before Central Directory:
-            // [size_of_block: u64][id-value pair: len(u64) + id(0x7109871a) + dummy][size_of_block: u64]["APK Sig Block 42"]
-            let pair_payload = [0x01u8, 0x02, 0x03, 0x04];
-            let pair_len = (4 + pair_payload.len()) as u64;
-            let block_inner_size = 8 + pair_len + 8 + 16;
+        if let Some(ref raw_block) = self.raw_apk_sig_block {
+            out.extend_from_slice(raw_block);
+        } else if self.apk_sig_block_v2 || self.apk_sig_block_v3 {
+            // Valid APK Signing Block v2/v3 structure right before Central Directory:
+            // [size_of_block: u64][id-value pairs...][size_of_block: u64]["APK Sig Block 42"]
+            let mut pairs = Vec::new();
+            if self.apk_sig_block_v2 {
+                let pair_payload = [0x01u8, 0x02, 0x03, 0x04];
+                let pair_len = (4 + pair_payload.len()) as u64;
+                pairs.extend_from_slice(&pair_len.to_le_bytes());
+                pairs.extend_from_slice(&0x7109_871au32.to_le_bytes()); // APK Signature Scheme v2 ID
+                pairs.extend_from_slice(&pair_payload);
+            }
+            if self.apk_sig_block_v3 {
+                let pair_payload = [0x05u8, 0x06, 0x07, 0x08];
+                let pair_len = (4 + pair_payload.len()) as u64;
+                pairs.extend_from_slice(&pair_len.to_le_bytes());
+                pairs.extend_from_slice(&0xf053_68c0u32.to_le_bytes()); // APK Signature Scheme v3 ID
+                pairs.extend_from_slice(&pair_payload);
+            }
+            let block_inner_size = (pairs.len() as u64) + 8 + 16;
             out.extend_from_slice(&block_inner_size.to_le_bytes());
-            out.extend_from_slice(&pair_len.to_le_bytes());
-            out.extend_from_slice(&0x7109_871au32.to_le_bytes()); // APK Signature Scheme v2 ID
-            out.extend_from_slice(&pair_payload);
+            out.extend_from_slice(&pairs);
             out.extend_from_slice(&block_inner_size.to_le_bytes());
             out.extend_from_slice(b"APK Sig Block 42");
         }

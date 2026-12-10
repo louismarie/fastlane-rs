@@ -1,0 +1,9 @@
+{
+  "kind": "proguard_retrace",
+  "mapping": "# compiler: R8\n# compiler_version: 8.4.12\ncom.example.auth.TokenValidator -> x.a:\n    # {\"id\":\"sourceFile\",\"fileName\":\"TokenValidator.kt\"}\ncom.example.auth.SessionManager -> x.b:\n    # {\"id\":\"sourceFile\",\"fileName\":\"SessionManager.kt\"}\ncom.example.ui.LoginActivity -> x.c:\n    # {\"id\":\"sourceFile\",\"fileName\":\"LoginActivity.kt\"}\n    10:15:void com.example.auth.TokenValidator.verify(java.lang.String):42:47 -> a\n    10:15:void com.example.auth.SessionManager.refresh():88:88 -> a\n    10:15:void onLoginClicked(android.view.View):120:120 -> a\n",
+  "trace": "java.lang.IllegalStateException: Token expired\n\tat x.c.a(SourceFile:12)\n",
+  "expected_frames_total": 1,
+  "expected_frames_mapped": 1,
+  "expected_inline_frames_expanded": 2,
+  "expected_exact_retraced": "java.lang.IllegalStateException: Token expired\n\tat com.example.auth.TokenValidator.verify(TokenValidator.kt:44)\n\tat com.example.auth.SessionManager.refresh(SessionManager.kt:88)\n\tat com.example.ui.LoginActivity.onLoginClicked(LoginActivity.kt:120)"
+}

@@ -1,0 +1,18 @@
+{
+  "kind": "proguard_retrace",
+  "mapping": "# ProGuard mapping with CRLF and field renames\r\ncom.example.store.CartRepository -> r.a:\r\n    java.lang.String apiEndpoint -> a\r\n    int maxRetries -> b\r\n    java.lang.String com.example.store.BaseRepo.authHeader -> c\r\n    1:6:void clearCart():40:45 -> d\r\n",
+  "trace": "java.io.IOException: disk full\r\n\tat r.a.d(SourceFile:3)\r\n",
+  "class_lookups": {
+    "r.a": "com.example.store.CartRepository"
+  },
+  "field_lookups": [
+    { "obf_class": "r.a", "obf_field": "a", "expected_orig": "apiEndpoint" },
+    { "obf_class": "r.a", "obf_field": "b", "expected_orig": "maxRetries" },
+    { "obf_class": "r.a", "obf_field": "c", "expected_orig": "authHeader" }
+  ],
+  "expected_class_count": 1,
+  "expected_frames_mapped": 1,
+  "expected_retraced_contains": [
+    "com.example.store.CartRepository.clearCart(CartRepository.java:42)"
+  ]
+}

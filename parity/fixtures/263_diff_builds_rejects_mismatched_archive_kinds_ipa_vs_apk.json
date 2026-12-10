@@ -1,0 +1,20 @@
+{
+  "kind": "diff_builds",
+  "old_kind": "ipa",
+  "old": {
+    "app_name": "Cross.app",
+    "bundle_id": "com.example.cross",
+    "short_version": "1.0.0",
+    "build_version": "1"
+  },
+  "new_kind": "apk",
+  "new": {
+    "package_name": "com.example.cross",
+    "version_code": 1,
+    "version_name": "1.0.0",
+    "dex_files": [{ "name": "classes.dex", "size_bytes": 512, "deflated": false }],
+    "sign_v2": true
+  },
+  "options": {},
+  "expect_error": true
+}

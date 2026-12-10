@@ -5142,3 +5142,638 @@ mod pass11_tests {
         }
     }
 }
+
+// ===========================================================================
+// Pass 12 Unit Tests & Proptest Fuzz Suites
+// (Binary .ipa/.apk Preflight, diff-builds, ProGuard/R8 Retrace, SARIF 2.1.0)
+// ===========================================================================
+
+mod pass12_tests {
+    use fastlane_rs_core::{
+        build_cms_signed_mobileprovision, build_jar_manifest_and_sf, build_macho_64,
+        build_macho_fat_from_slices, build_png_bytes, build_sarif_2_1_0, build_x509_cert_der,
+        canonical_action_name, diff_builds_bytes, diff_builds_files, encode_axml_manifest,
+        inspect_apk_detailed_bytes, inspect_apk_detailed_file, inspect_ipa_detailed_bytes,
+        inspect_ipa_detailed_file, is_dangerous_android_permission,
+        is_sensitive_ios_permission_key, normalize_artifact_uri, parse_apk_signing_block,
+        parse_proguard_mapping, parse_proguard_mapping_file, retrace_stack_trace,
+        run_unified_audit_from_files, run_unified_audit_in_memory, validate_sarif_2_1_0,
+        AxmlManifestSpec, AxmlStringPoolEncoding, BuildArtifactKind, BuildDiffAuditInput,
+        BuildDiffOptions, DependencyAuditOptions, MachoBuildVersionSpec, MachoFileType,
+        MachoSliceSpec, SarifLevel, ScreenshotValidationOptions, SecretRedactor,
+        StoreKitValidationOptions, TestX509Spec, UnifiedAuditFinding, UnifiedAuditInput,
+        UnifiedAuditOptions, ZipLimits, ZipWriter, CPU_TYPE_ARM64, CPU_TYPE_X86_64,
+        DEFAULT_MIN_PLAY_TARGET_SDK, MH_PIE, MH_TWOLEVEL, SARIF_2_1_0_SCHEMA, SARIF_2_1_0_VERSION,
+    };
+    use proptest::prelude::*;
+    use std::collections::BTreeMap;
+    use std::fs;
+    use std::path::PathBuf;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static PASS12_TMP_CTR: AtomicU64 = AtomicU64::new(0);
+
+    fn unique_tmp_dir(tag: &str) -> PathBuf {
+        let id = PASS12_TMP_CTR.fetch_add(1, Ordering::Relaxed);
+        let dir =
+            std::env::temp_dir().join(format!("fastlane_rs_p12_{tag}_{}_{id}", std::process::id()));
+        let _ = fs::create_dir_all(&dir);
+        dir
+    }
+
+    fn build_sample_ipa(
+        bundle_id: &str,
+        min_os: &str,
+        usage_keys: &[(&str, &str)],
+        archs: &[&str],
+        extra_asset_bytes: usize,
+    ) -> Vec<u8> {
+        let mut zw = ZipWriter::new();
+        let mut usage_xml = String::new();
+        for &(k, v) in usage_keys {
+            usage_xml.push_str(&format!("  <key>{k}</key><string>{v}</string>\n"));
+        }
+        let info_plist = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>{bundle_id}</string>
+  <key>CFBundleDisplayName</key><string>Sample</string>
+  <key>CFBundleShortVersionString</key><string>1.0.0</string>
+  <key>CFBundleVersion</key><string>10</string>
+  <key>MinimumOSVersion</key><string>{min_os}</string>
+  <key>CFBundleExecutable</key><string>Sample</string>
+  <key>ITSAppUsesNonExemptEncryption</key><false/>
+{usage_xml}</dict></plist>"#
+        );
+        zw.add_deflated("Payload/Sample.app/Info.plist", info_plist.as_bytes());
+
+        let slices: Vec<MachoSliceSpec> = archs
+            .iter()
+            .enumerate()
+            .map(|(idx, &a)| MachoSliceSpec {
+                cputype: if a == "x86_64" {
+                    CPU_TYPE_X86_64
+                } else {
+                    CPU_TYPE_ARM64
+                },
+                cpusubtype: if a == "arm64e" { 2 } else { 0 },
+                filetype: MachoFileType::Execute,
+                flags: MH_TWOLEVEL | MH_PIE,
+                uuid: Some([0x10 + idx as u8; 16]),
+                build_version: Some(MachoBuildVersionSpec {
+                    platform_id: 2,
+                    minos: (16, 0, 0),
+                    sdk: (18, 0, 0),
+                    tools: Vec::new(),
+                }),
+                encryption: None,
+                code_signature: Some((0, 64)),
+            })
+            .collect();
+        let macho = if slices.len() == 1 {
+            build_macho_64(&slices[0])
+        } else {
+            build_macho_fat_from_slices(&slices)
+        };
+        zw.add_stored("Payload/Sample.app/Sample", &macho);
+
+        let cert = build_x509_cert_der(&TestX509Spec {
+            serial_bytes: vec![0x01],
+            subject_cn: "Apple Distribution: Sample Corp (TEAMSMP01)".to_string(),
+            subject_ou: "TEAMSMP01".to_string(),
+            subject_o: "Sample Corp".to_string(),
+            subject_c: "US".to_string(),
+            issuer_cn: "Apple Worldwide Developer Relations".to_string(),
+            issuer_o: "Apple Inc.".to_string(),
+            not_before_asn1: "250101000000Z".to_string(),
+            not_after_asn1: "280101000000Z".to_string(),
+        });
+        let prov_xml = format!(
+            r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>UUID</key><string>11111111-2222-3333-4444-555555555555</string>
+  <key>Name</key><string>match AppStore {bundle_id}</string>
+  <key>TeamIdentifier</key><array><string>TEAMSMP01</string></array>
+  <key>ExpirationDate</key><date>2027-06-01T00:00:00Z</date>
+  <key>Entitlements</key><dict>
+    <key>application-identifier</key><string>TEAMSMP01.{bundle_id}</string>
+    <key>get-task-allow</key><false/>
+    <key>beta-reports-active</key><true/>
+  </dict>
+</dict></plist>"#
+        );
+        let cms = build_cms_signed_mobileprovision(&prov_xml, std::slice::from_ref(&cert));
+        zw.add_stored("Payload/Sample.app/embedded.mobileprovision", &cms);
+        zw.add_deflated(
+            "Payload/Sample.app/PrivacyInfo.xcprivacy",
+            br#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>NSPrivacyTracking</key><false/><key>NSPrivacyAccessedAPITypes</key><array/></dict></plist>"#,
+        );
+        if extra_asset_bytes > 0 {
+            let payload: Vec<u8> = (0..extra_asset_bytes)
+                .map(|i| ((i * 31 + 17) & 0xff) as u8)
+                .collect();
+            zw.add_stored("Payload/Sample.app/Assets.car", &payload);
+        }
+        zw.finish()
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn build_sample_apk(
+        pkg: &str,
+        min_sdk: i64,
+        target_sdk: i64,
+        debuggable: bool,
+        perms: &[&str],
+        abis: &[&str],
+        dex_len: usize,
+        sign_v1: bool,
+        sign_v2: bool,
+        sign_v3: bool,
+    ) -> Vec<u8> {
+        let axml = encode_axml_manifest(
+            &AxmlManifestSpec {
+                package_name: Some(pkg.to_string()),
+                version_code: Some(100),
+                version_name: Some("1.0.0".to_string()),
+                min_sdk_version: Some(min_sdk),
+                target_sdk_version: Some(target_sdk),
+                compile_sdk_version: Some(target_sdk),
+                permissions: perms.iter().map(|s| (*s).to_string()).collect(),
+                debuggable: Some(debuggable),
+                allow_backup: Some(false),
+                uses_cleartext_traffic: Some(false),
+                application_name: None,
+            },
+            AxmlStringPoolEncoding::Utf8,
+        );
+        let dex: Vec<u8> = (0..dex_len).map(|i| ((i * 19 + 7) & 0xff) as u8).collect();
+        let mut zw = ZipWriter::new()
+            .with_apk_sig_block_v2(sign_v2)
+            .with_apk_sig_block_v3(sign_v3);
+        let mut entries: Vec<(String, Vec<u8>)> = vec![
+            ("AndroidManifest.xml".to_string(), axml),
+            ("classes.dex".to_string(), dex),
+        ];
+        for &abi in abis {
+            entries.push((
+                format!("lib/{abi}/libnative.so"),
+                vec![0x7f, b'E', b'L', b'F', 1, 2, 3, 4],
+            ));
+        }
+        for (name, data) in &entries {
+            zw.add_stored(name, data);
+        }
+        if sign_v1 {
+            let refs: Vec<(&str, &[u8])> = entries
+                .iter()
+                .map(|(n, b)| (n.as_str(), b.as_slice()))
+                .collect();
+            let (mf, sf) = build_jar_manifest_and_sf(&refs, false);
+            zw.add_stored("META-INF/MANIFEST.MF", &mf);
+            zw.add_stored("META-INF/CERT.SF", &sf);
+            zw.add_stored("META-INF/CERT.RSA", b"PKCS7_CERT_BLOCK");
+        }
+        zw.finish()
+    }
+
+    #[test]
+    fn pass12_ipa_apk_inspect_and_diff_builds_disk_roundtrip() {
+        assert!(is_dangerous_android_permission("android.permission.CAMERA"));
+        assert!(is_dangerous_android_permission("ACCESS_FINE_LOCATION"));
+        assert!(!is_dangerous_android_permission(
+            "android.permission.INTERNET"
+        ));
+        assert!(is_sensitive_ios_permission_key(
+            "NSLocationAlwaysAndWhenInUseUsageDescription"
+        ));
+        assert!(!is_sensitive_ios_permission_key("CFBundleIdentifier"));
+        assert_eq!(canonical_action_name("ipa_inspect"), "inspect_ipa");
+        assert_eq!(canonical_action_name("apk_inspect"), "inspect_apk");
+        assert_eq!(canonical_action_name("build_diff"), "diff_builds");
+        assert_eq!(canonical_action_name("proguard_retrace"), "retrace");
+        assert_eq!(canonical_action_name("sarif_audit"), "audit");
+
+        let dir = unique_tmp_dir("artifacts");
+        let ipa_v1 = build_sample_ipa(
+            "com.example.demo",
+            "16.0",
+            &[("NSFaceIDUsageDescription", "Unlock")],
+            &["arm64"],
+            2048,
+        );
+        let ipa_v2 = build_sample_ipa(
+            "com.example.demo",
+            "17.0",
+            &[
+                ("NSFaceIDUsageDescription", "Unlock"),
+                (
+                    "NSLocationAlwaysAndWhenInUseUsageDescription",
+                    "Background tracking",
+                ),
+            ],
+            &["arm64"],
+            200_000,
+        );
+        let ipa1_path = dir.join("v1.ipa");
+        let ipa2_path = dir.join("v2.ipa");
+        fs::write(&ipa1_path, &ipa_v1).expect("write ipa1");
+        fs::write(&ipa2_path, &ipa_v2).expect("write ipa2");
+
+        let ipa_rep =
+            inspect_ipa_detailed_file(&ipa1_path, ZipLimits::default()).expect("inspect ipa");
+        assert!(ipa_rep.valid, "errors: {:?}", ipa_rep.errors);
+        assert_eq!(
+            ipa_rep.bundle_identifier.as_deref(),
+            Some("com.example.demo")
+        );
+        assert_eq!(ipa_rep.architectures, vec!["arm64"]);
+        assert!(ipa_rep.has_app_privacy_manifest);
+        assert!(ipa_rep.provisioning_profile.is_some());
+
+        let diff_ipa = diff_builds_files(
+            &ipa1_path,
+            &ipa2_path,
+            &BuildDiffOptions {
+                max_size_delta_mb: Some(0.1),
+                fail_on_new_dangerous_permissions: true,
+                fail_on_dropped_abis: true,
+                fail_on_min_os_bump: true,
+            },
+            ZipLimits::default(),
+        )
+        .expect("diff ipa");
+        assert!(!diff_ipa.passed);
+        assert_eq!(diff_ipa.artifact_kind, BuildArtifactKind::Ipa);
+        assert!(diff_ipa.archive_delta_bytes > 100_000);
+        assert!(diff_ipa
+            .added_dangerous_permissions
+            .contains(&"NSLocationAlwaysAndWhenInUseUsageDescription".to_string()));
+        assert!(diff_ipa.min_os_or_sdk_changed);
+
+        let apk_v1 = build_sample_apk(
+            "com.example.demo",
+            24,
+            35,
+            false,
+            &["android.permission.INTERNET"],
+            &["arm64-v8a", "armeabi-v7a"],
+            2048,
+            true,
+            true,
+            true,
+        );
+        let apk1_path = dir.join("v1.apk");
+        fs::write(&apk1_path, &apk_v1).expect("write apk1");
+        let apk_rep = inspect_apk_detailed_file(
+            &apk1_path,
+            DEFAULT_MIN_PLAY_TARGET_SDK,
+            ZipLimits::default(),
+        )
+        .expect("inspect apk");
+        assert!(apk_rep.valid, "errors: {:?}", apk_rep.errors);
+        assert_eq!(apk_rep.signing.schemes, vec!["v1", "v2", "v3"]);
+        assert_eq!(apk_rep.signing.v1_integrity_valid, Some(true));
+        assert!(apk_rep.signing.apk_signing_block.has_v2);
+        assert!(apk_rep.signing.apk_signing_block.has_v3);
+        assert_eq!(apk_rep.native_abis, vec!["arm64-v8a", "armeabi-v7a"]);
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn pass12_proguard_retrace_file_inline_and_fields() {
+        let dir = unique_tmp_dir("retrace");
+        let map_path = dir.join("mapping.txt");
+        let mapping_txt = concat!(
+            "# compiler: R8\n",
+            "# compiler_version: 8.4.0\n",
+            "# min_api: 24\n",
+            "# pg_map_id: feedface\n",
+            "com.example.billing.ReceiptParser -> b.a:\n",
+            "    # {\"id\":\"sourceFile\",\"fileName\":\"ReceiptParser.kt\"}\n",
+            "    java.lang.String signature -> a\n",
+            "com.example.billing.CheckoutFlow -> b.b:\n",
+            "    # {\"id\":\"sourceFile\",\"fileName\":\"CheckoutFlow.kt\"}\n",
+            "    10:15:void com.example.billing.ReceiptParser.verify(java.lang.String):40:45 -> a\n",
+            "    10:15:void completePurchase():99:99 -> a\n",
+        );
+        fs::write(&map_path, mapping_txt).expect("write mapping");
+        let parsed = parse_proguard_mapping_file(&map_path).expect("parse mapping file");
+        let _ = fs::remove_dir_all(&dir);
+
+        assert_eq!(parsed.metadata.compiler.as_deref(), Some("R8"));
+        assert_eq!(parsed.metadata.min_api, Some(24));
+        assert_eq!(
+            parsed.retrace_class_name("b.a"),
+            Some("com.example.billing.ReceiptParser")
+        );
+        assert_eq!(
+            parsed.retrace_field_names("b.a", "a")[0].original_name,
+            "signature"
+        );
+
+        let trace = "java.lang.SecurityException: invalid receipt\n\tat b.b.a(SourceFile:13)\n";
+        let report = retrace_stack_trace(&parsed, trace).expect("retrace");
+        assert_eq!(report.frames_mapped, 1);
+        assert_eq!(report.inline_frames_expanded, 1);
+        assert!(report
+            .retraced_trace
+            .contains("com.example.billing.ReceiptParser.verify(ReceiptParser.kt:43)"));
+        assert!(report
+            .retraced_trace
+            .contains("com.example.billing.CheckoutFlow.completePurchase(CheckoutFlow.kt:99)"));
+    }
+
+    #[test]
+    fn pass12_unified_sarif_audit_disk_and_in_memory() {
+        let dir = unique_tmp_dir("sarif_audit");
+        let pm_path = dir.join("PrivacyInfo.xcprivacy");
+        fs::write(
+            &pm_path,
+            br#"<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict><key>NSPrivacyTracking</key><false/><key>NSPrivacyAccessedAPITypes</key><array><dict><key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryUserDefaults</string><key>NSPrivacyAccessedAPITypeReasons</key><array><string>BAD.1</string></array></dict></array></dict></plist>"#,
+        )
+        .expect("write privacy manifest");
+        let apk_path = dir.join("debug.apk");
+        fs::write(
+            &apk_path,
+            build_sample_apk(
+                "com.example.bad",
+                24,
+                31,
+                true,
+                &["android.permission.CAMERA"],
+                &["armeabi-v7a"],
+                1024,
+                false,
+                false,
+                false,
+            ),
+        )
+        .expect("write bad apk");
+
+        let opts = UnifiedAuditOptions {
+            project_dir: dir.clone(),
+            privacy_manifest: Some(pm_path),
+            apk: Some(apk_path),
+            ..UnifiedAuditOptions::default()
+        };
+        let report = run_unified_audit_from_files(&opts, None).expect("disk audit");
+        let _ = fs::remove_dir_all(&dir);
+
+        assert!(!report.passed);
+        assert!(report.error_count >= 4);
+        assert_eq!(report.sarif.version, SARIF_2_1_0_VERSION);
+        assert_eq!(report.sarif.schema, SARIF_2_1_0_SCHEMA);
+        let val = validate_sarif_2_1_0(&report.sarif);
+        assert!(val.valid, "sarif validation errors: {:?}", val.errors);
+
+        // Also test in-memory unified audit with build_diff + screenshots + deps
+        let mut shots = BTreeMap::new();
+        shots.insert(
+            "en-US/1.png".to_string(),
+            build_png_bytes(1320, 2868, 6, false),
+        );
+        let old_apk = build_sample_apk(
+            "com.example.app",
+            24,
+            34,
+            false,
+            &["android.permission.INTERNET"],
+            &["arm64-v8a"],
+            1024,
+            true,
+            true,
+            false,
+        );
+        let new_apk = build_sample_apk(
+            "com.example.app",
+            24,
+            34,
+            false,
+            &["android.permission.INTERNET", "android.permission.CAMERA"],
+            &["arm64-v8a"],
+            1024,
+            true,
+            true,
+            false,
+        );
+        let input = UnifiedAuditInput {
+            ios_screenshots: Some((shots, ScreenshotValidationOptions::default())),
+            build_diff: Some(BuildDiffAuditInput {
+                old_name: "old.apk".to_string(),
+                old_bytes: old_apk,
+                new_name: "new.apk".to_string(),
+                new_bytes: new_apk,
+                options: BuildDiffOptions::default(),
+            }),
+            lockfiles: vec![(
+                "gradle.lockfile".to_string(),
+                "com.example:lib:1.0.0=releaseRuntimeClasspath\n".to_string(),
+            )],
+            deps_options: DependencyAuditOptions {
+                deny_licenses: vec!["GPL-3.0-only".to_string()],
+                license_overrides: BTreeMap::from([(
+                    "maven:com.example:lib".to_string(),
+                    "GPL-3.0-only".to_string(),
+                )]),
+                ..DependencyAuditOptions::default()
+            },
+            storekit: Some((
+                "App.storekit".to_string(),
+                r#"{"version":{"major":3,"minor":0},"products":[]}"#.to_string(),
+                StoreKitValidationOptions::default(),
+            )),
+            signing_profile: None,
+            ..UnifiedAuditInput::default()
+        };
+        let mem_rep = run_unified_audit_in_memory(&input, None).expect("in-memory audit");
+        assert!(!mem_rep.passed);
+        assert!(validate_sarif_2_1_0(&mem_rep.sarif).valid);
+        assert!(mem_rep
+            .findings
+            .iter()
+            .any(|f| f.rule_id == "DIFF_NEW_DANGEROUS_PERMISSION"));
+        assert!(mem_rep
+            .findings
+            .iter()
+            .any(|f| f.rule_id == "DEPS_DENIED_LICENSE"));
+        assert!(mem_rep
+            .findings
+            .iter()
+            .any(|f| f.rule_id == "SCREENSHOT_IOS_SCREENSHOT_ALPHA_FORBIDDEN"));
+        assert_eq!(
+            normalize_artifact_uri("/abs/../path\\foo.ipa"),
+            "abs/path/foo.ipa"
+        );
+    }
+
+    proptest! {
+        #[test]
+        fn fuzz_ipa_apk_and_sig_block_parsers_never_panic(
+            raw in prop::collection::vec(any::<u8>(), 0..512),
+            cd_off in 0usize..512usize,
+            sign_v2 in any::<bool>(),
+            sign_v3 in any::<bool>(),
+            debuggable in any::<bool>(),
+            target_sdk in 28i64..=36i64,
+        ) {
+            let _ = inspect_ipa_detailed_bytes(&raw, ZipLimits::default());
+            let _ = inspect_apk_detailed_bytes(&raw, DEFAULT_MIN_PLAY_TARGET_SDK, ZipLimits::default());
+            let _ = parse_apk_signing_block(&raw, cd_off.min(raw.len()));
+
+            let apk = build_sample_apk(
+                "com.example.fuzz",
+                24,
+                target_sdk,
+                debuggable,
+                &["android.permission.INTERNET"],
+                &["arm64-v8a"],
+                128,
+                true,
+                sign_v2,
+                sign_v3,
+            );
+            let rep = inspect_apk_detailed_bytes(&apk, 34, ZipLimits::default()).expect("valid synthetic apk");
+            prop_assert_eq!(rep.signing.apk_signing_block.has_v2, sign_v2);
+            prop_assert_eq!(rep.signing.apk_signing_block.has_v3, sign_v3);
+            if debuggable {
+                prop_assert!(!rep.valid);
+                prop_assert!(rep.errors.iter().any(|e| e.code == "APK_DEBUGGABLE_ENABLED"));
+            }
+            if target_sdk < 34 {
+                prop_assert!(!rep.valid);
+                prop_assert!(rep.errors.iter().any(|e| e.code == "APK_TARGET_SDK_TOO_LOW"));
+            }
+            if !debuggable && target_sdk >= 34 && (sign_v2 || sign_v3) {
+                prop_assert!(rep.valid);
+            }
+        }
+
+        #[test]
+        fn fuzz_diff_builds_invariants(
+            old_dex in 64usize..4096usize,
+            new_dex in 64usize..4096usize,
+            add_camera in any::<bool>(),
+            drop_arm64 in any::<bool>(),
+        ) {
+            let old_apk = build_sample_apk(
+                "com.example.diff",
+                24,
+                34,
+                false,
+                &["android.permission.INTERNET"],
+                &["arm64-v8a", "armeabi-v7a"],
+                old_dex,
+                false,
+                true,
+                false,
+            );
+            let mut perms = vec!["android.permission.INTERNET"];
+            if add_camera {
+                perms.push("android.permission.CAMERA");
+            }
+            let abis: Vec<&str> = if drop_arm64 {
+                vec!["armeabi-v7a"]
+            } else {
+                vec!["arm64-v8a", "armeabi-v7a"]
+            };
+            let new_apk = build_sample_apk(
+                "com.example.diff",
+                24,
+                34,
+                false,
+                &perms,
+                &abis,
+                new_dex,
+                false,
+                true,
+                false,
+            );
+            let rep = diff_builds_bytes(
+                &old_apk,
+                Some("old.apk"),
+                &new_apk,
+                Some("new.apk"),
+                &BuildDiffOptions::default(),
+                ZipLimits::default(),
+            )
+            .expect("diff builds");
+
+            prop_assert_eq!(
+                rep.archive_delta_bytes,
+                (rep.new_archive_bytes as i64) - (rep.old_archive_bytes as i64)
+            );
+            prop_assert_eq!(rep.added_dangerous_permissions.contains(&"android.permission.CAMERA".to_string()), add_camera);
+            prop_assert_eq!(rep.dropped_abis.contains(&"arm64-v8a".to_string()), drop_arm64);
+            prop_assert_eq!(rep.passed, !add_camera && !drop_arm64);
+        }
+
+        #[test]
+        fn fuzz_proguard_mapping_and_retrace_never_panic_and_roundtrip(
+            arbitrary_map in ".{0,256}",
+            arbitrary_trace in ".{0,256}",
+            obf_start in 1u32..500u32,
+            span in 0u32..50u32,
+            offset in 0u32..50u32,
+            orig_start in 1u32..5000u32,
+        ) {
+            if let Ok(m) = parse_proguard_mapping(&arbitrary_map) {
+                let _ = retrace_stack_trace(&m, &arbitrary_trace);
+            }
+
+            let obf_end = obf_start + span;
+            let orig_end = orig_start + span;
+            let clamped_off = offset.min(span);
+            let query_line = obf_start + clamped_off;
+            let expected_orig_line = orig_start + clamped_off;
+
+            let map_src = format!(
+                "com.example.FuzzTarget -> f.a:\n    {obf_start}:{obf_end}:void runTask(int):{orig_start}:{orig_end} -> z\n"
+            );
+            let parsed = parse_proguard_mapping(&map_src).expect("valid synthetic mapping");
+            let trace = format!("java.lang.RuntimeException: boom\n\tat f.a.z(SourceFile:{query_line})\n");
+            let rep = retrace_stack_trace(&parsed, &trace).expect("retrace");
+            prop_assert_eq!(rep.frames_mapped, 1);
+            prop_assert_eq!(rep.frames[0].expanded_frames[0].line_number, Some(expected_orig_line));
+            prop_assert_eq!(rep.frames[0].expanded_frames[0].class_name.as_str(), "com.example.FuzzTarget");
+            prop_assert_eq!(rep.frames[0].expanded_frames[0].method_name.as_str(), "runTask");
+        }
+
+        #[test]
+        fn fuzz_sarif_2_1_0_determinism_schema_and_secret_redaction(
+            rules in prop::collection::vec("[A-Z_]{3,16}", 1..8),
+            uris in prop::collection::vec("[a-z0-9/._-]{1,24}", 1..8),
+            secret in "[a-zA-Z0-9]{12,24}",
+        ) {
+            let mut red = SecretRedactor::new();
+            red.register_secret(&secret);
+
+            let mut findings = Vec::new();
+            for (i, (r, u)) in rules.iter().zip(uris.iter()).enumerate() {
+                findings.push(UnifiedAuditFinding {
+                    domain: "apk".to_string(),
+                    rule_id: r.clone(),
+                    level: if i % 2 == 0 { SarifLevel::Error } else { SarifLevel::Warning },
+                    uri: format!("/abs/../{u}"),
+                    line: Some(i + 1),
+                    itms_code: None,
+                    message: format!("Finding {i} leaked={secret}"),
+                });
+            }
+            let mut reversed = findings.clone();
+            reversed.reverse();
+
+            let domains = vec!["apk".to_string()];
+            let sarif_a = build_sarif_2_1_0(&domains, &findings, false, Some(&red));
+            let sarif_b = build_sarif_2_1_0(&domains, &reversed, false, Some(&red));
+
+            let json_a = serde_json::to_string(&sarif_a).expect("serialize sarif a");
+            let json_b = serde_json::to_string(&sarif_b).expect("serialize sarif b");
+            prop_assert_eq!(&json_a, &json_b);
+            prop_assert!(!json_a.contains(&secret));
+
+            let validation = validate_sarif_2_1_0(&sarif_a);
+            prop_assert!(validation.valid, "SARIF invalid: {:?}", validation.errors);
+        }
+    }
+}

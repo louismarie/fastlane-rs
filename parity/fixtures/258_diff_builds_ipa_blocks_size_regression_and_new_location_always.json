@@ -1,0 +1,58 @@
+{
+  "kind": "diff_builds",
+  "old_kind": "ipa",
+  "old": {
+    "app_name": "Maps.app",
+    "bundle_id": "com.example.maps",
+    "short_version": "3.0.0",
+    "build_version": "300",
+    "min_os": "15.0",
+    "executable_name": "Maps",
+    "usage_descriptions": {
+      "NSLocationWhenInUseUsageDescription": "Show nearby places"
+    },
+    "macho_slices": [
+      { "arch": "arm64", "uuid": "11111111-1111-1111-1111-000000000001" }
+    ],
+    "assets": [
+      { "rel_path": "Assets.car", "size_bytes": 4096, "deflated": false }
+    ]
+  },
+  "new_kind": "ipa",
+  "new": {
+    "app_name": "Maps.app",
+    "bundle_id": "com.example.maps",
+    "short_version": "3.1.0",
+    "build_version": "310",
+    "min_os": "16.0",
+    "executable_name": "Maps",
+    "usage_descriptions": {
+      "NSLocationWhenInUseUsageDescription": "Show nearby places",
+      "NSLocationAlwaysAndWhenInUseUsageDescription": "Track location in background",
+      "NSCameraUsageDescription": "Scan street signs"
+    },
+    "macho_slices": [
+      { "arch": "arm64", "uuid": "11111111-1111-1111-1111-000000000002" }
+    ],
+    "assets": [
+      { "rel_path": "Assets.car", "size_bytes": 200000, "deflated": false }
+    ]
+  },
+  "options": {
+    "max_size_delta_mb": 0.1,
+    "fail_on_new_dangerous_permissions": true,
+    "fail_on_min_os_bump": false
+  },
+  "expected_passed": false,
+  "expected_archive_delta_positive": true,
+  "expected_min_os_or_sdk_changed": true,
+  "expected_added_dangerous_permissions": [
+    "NSCameraUsageDescription",
+    "NSLocationAlwaysAndWhenInUseUsageDescription"
+  ],
+  "expected_error_codes": [
+    "DIFF_SIZE_BUDGET_EXCEEDED",
+    "DIFF_NEW_DANGEROUS_PERMISSION"
+  ],
+  "expected_warning_codes": ["DIFF_MIN_OS_CHANGED"]
+}

@@ -5,48 +5,50 @@ use fastlane_rs_core::{
     analyze_fastfile_call_graph, analyze_fastfile_migration, asc_cancel_review_submission,
     asc_delete_phased_release, asc_update_phased_release, audit_dependencies,
     build_github_release_payload, build_gitlab_release_payload, bump_gradle, bump_plist,
-    calculate_next_semver, decrypt_match_file_auto, detect_ci_provider, encrypt_openssl_base64,
-    encrypt_openssl_raw, evaluate_coverage_gate, evaluate_release_gate, evaluate_train_step,
-    execute_android_governed_release, execute_fastfile, execute_ios_governed_release,
-    format_audit_annotations, format_audit_gitlab_code_quality, format_call_graph_dot,
-    format_coverage_annotations, format_coverage_gitlab_code_quality, format_coverage_markdown,
-    format_doctor_annotations, format_doctor_gitlab_code_quality, format_migration_report,
-    format_pct_x100, generate_ci_workflow_from_file, generate_cyclonedx_1_5_sbom,
-    generate_grouped_changelog, increment_pbxproj_build_number, increment_pbxproj_version_number,
-    inspect_aab_protobuf_file, inspect_apk_axml_bytes, inspect_archive_file,
-    inspect_archive_privacy_manifests, inspect_pbxproj, inspect_xcarchive_dir,
-    inspect_xcarchive_zip_bytes, inspect_xcframework_dir_privacy_manifests, list_lanes,
-    load_android_metadata, load_fastfile_with_imports, load_fastlane_dotenv, load_ios_metadata,
-    load_mobile_dependencies, merge_coverage_reports, parse_appfile, parse_axml_manifest,
-    parse_build_log, parse_coverage_auto, parse_coverage_pct_x100, parse_coverage_with_format,
-    parse_deliverfile, parse_export_options_plist_file, parse_fastfile, parse_git_log_records,
-    parse_gymfile, parse_matchfile, parse_mobileprovision, parse_pluginfile, parse_scanfile,
-    parse_snapfile, parse_supplyfile, parse_testers_csv, parse_x509_auto, plan_deliver_diff,
-    plan_supply_diff, preflight_android_dir, preflight_ios_dir, render_deliver_html_preview,
-    run_doctor, scaffold_fastlane_project, sync_testflight_testers_csv,
-    update_pbxproj_app_identifier, update_pbxproj_code_signing, validate_aab_feature_delivery_file,
-    validate_aab_release, validate_age_rating_declaration, validate_android_metadata,
-    validate_appiconset_dir, validate_axml_manifest_release, validate_cyclonedx_1_5_sbom,
+    calculate_next_semver, decrypt_match_file_auto, detect_ci_provider, diff_builds_files,
+    encrypt_openssl_base64, encrypt_openssl_raw, evaluate_coverage_gate, evaluate_release_gate,
+    evaluate_train_step, execute_android_governed_release, execute_fastfile,
+    execute_ios_governed_release, format_audit_annotations, format_audit_gitlab_code_quality,
+    format_call_graph_dot, format_coverage_annotations, format_coverage_gitlab_code_quality,
+    format_coverage_markdown, format_doctor_annotations, format_doctor_gitlab_code_quality,
+    format_migration_report, format_pct_x100, generate_ci_workflow_from_file,
+    generate_cyclonedx_1_5_sbom, generate_grouped_changelog, increment_pbxproj_build_number,
+    increment_pbxproj_version_number, inspect_aab_protobuf_file, inspect_apk_axml_bytes,
+    inspect_apk_detailed_file, inspect_archive_file, inspect_archive_privacy_manifests,
+    inspect_ipa_detailed_file, inspect_pbxproj, inspect_xcarchive_dir, inspect_xcarchive_zip_bytes,
+    inspect_xcframework_dir_privacy_manifests, list_lanes, load_android_metadata,
+    load_fastfile_with_imports, load_fastlane_dotenv, load_ios_metadata, load_mobile_dependencies,
+    merge_coverage_reports, parse_appfile, parse_axml_manifest, parse_build_log,
+    parse_coverage_auto, parse_coverage_pct_x100, parse_coverage_with_format, parse_deliverfile,
+    parse_export_options_plist_file, parse_fastfile, parse_git_log_records, parse_gymfile,
+    parse_matchfile, parse_mobileprovision, parse_pluginfile, parse_proguard_mapping_file,
+    parse_scanfile, parse_snapfile, parse_supplyfile, parse_testers_csv, parse_x509_auto,
+    plan_deliver_diff, plan_supply_diff, preflight_android_dir, preflight_ios_dir,
+    render_deliver_html_preview, retrace_stack_trace, run_doctor, run_unified_audit_from_files,
+    scaffold_fastlane_project, sync_testflight_testers_csv, update_pbxproj_app_identifier,
+    update_pbxproj_code_signing, validate_aab_feature_delivery_file, validate_aab_release,
+    validate_age_rating_declaration, validate_android_metadata, validate_appiconset_dir,
+    validate_axml_manifest_release, validate_cyclonedx_1_5_sbom,
     validate_entitlements_against_profile, validate_generated_workflow, validate_ios_metadata,
     validate_ipa_preflight_file, validate_play_country_matrix, validate_privacy_manifest_file,
-    validate_screenshots_dir, validate_signing_paths, validate_storekit_file,
+    validate_sarif_2_1_0, validate_screenshots_dir, validate_signing_paths, validate_storekit_file,
     verify_apk_manifest_file, verify_audit_trail, verify_ipa_dsym_match_files,
     verify_signing_identity, write_scaffold_to_dir, AabBudgetOptions, AgeRatingDeclarationSpec,
     AndroidGovernedReleaseParams, AppEncryptionDeclarationSpec, AppStoreConnectClient,
-    AppStoreConnectJwtConfig, AuditSigningKey, AuditVerificationKey, BuildNumberUpdate, BuildTool,
-    CiGenOptions, CiGenProvider, CiProvider, CodeSigningUpdate, CoverageFormat,
-    CoverageGateOptions, CycloneDxSbomOptions, DependencyAuditOptions, DistributionChannel,
-    DoctorOptions, EntitlementsVerifyOptions, ExecutionConfig, GitHubReleaseParams,
-    GitLabReleaseParams, GoogleServiceAccountJson, GroupedChangelogOptions, InitPlatform,
-    IosGovernedReleaseParams, IpaPreflightOptions, MobileArchiveReport, OpenSslKdf, PbxFilter,
-    PhasedReleaseState, PlayArtifactKind, PlayCountryTargetingSpec,
+    AppStoreConnectJwtConfig, AuditSigningKey, AuditVerificationKey, BuildDiffOptions,
+    BuildNumberUpdate, BuildTool, CiGenOptions, CiGenProvider, CiProvider, CodeSigningUpdate,
+    CoverageFormat, CoverageGateOptions, CycloneDxSbomOptions, DependencyAuditOptions,
+    DistributionChannel, DoctorOptions, EntitlementsVerifyOptions, ExecutionConfig,
+    GitHubReleaseParams, GitLabReleaseParams, GoogleServiceAccountJson, GroupedChangelogOptions,
+    InitPlatform, IosGovernedReleaseParams, IpaPreflightOptions, MobileArchiveReport, OpenSslKdf,
+    PbxFilter, PhasedReleaseState, PlayArtifactKind, PlayCountryTargetingSpec,
     PlayInternalSharingUploadParams, PlayTrackCountryAvailability, ProvisioningProfileType,
     ReleaseGateMetrics, ReleaseGatePolicy, ReleaseTrain, ReleaseTrainPolicy, RemoteLocaleState,
     RemoteScreenshotAsset, RetryPolicy, ScreenshotPlatform, ScreenshotValidationOptions,
     SecretRedactor, SemVerCalculationOptions, SigningMatrixTarget, SigningVerifyOptions,
     StageTelemetry, StoreDiffOptions, StoreKitValidationOptions, TestFlightBulkSyncParams,
-    TrainDecision, Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate, XcarchiveOptions,
-    ZipLimits, DEFAULT_EXPIRY_WARNING_DAYS, DEFAULT_MIN_PLAY_TARGET_SDK,
+    TrainDecision, UnifiedAuditOptions, Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate,
+    XcarchiveOptions, ZipLimits, DEFAULT_EXPIRY_WARNING_DAYS, DEFAULT_MIN_PLAY_TARGET_SDK,
     DEFAULT_PLAY_MAX_BASE_BYTES, DEFAULT_PLAY_MAX_INSTALL_TIME_BYTES,
 };
 use std::collections::BTreeMap;
@@ -722,6 +724,37 @@ enum Command {
         #[command(subcommand)]
         action: TrainSubcommand,
     },
+    /// Deep binary `.ipa` preflight inspector (`Info.plist`, CMS `embedded.mobileprovision`, `Frameworks/`, `PlugIns/*.appex`, Mach-O slices, `PrivacyInfo.xcprivacy`, compressed vs uncompressed size breakdown)
+    InspectIpa {
+        /// Path to `.ipa` archive
+        path: PathBuf,
+        /// Maximum uncompressed size cap in MiB (default 128 MiB)
+        #[arg(long, default_value_t = 128)]
+        max_mb: usize,
+        /// Output full structured JSON report
+        #[arg(long)]
+        json: bool,
+    },
+    /// Deep binary `.apk` preflight inspector (compiled binary AXML `AndroidManifest.xml`, `lib/<abi>/*.so` ABI inventory, v1 JAR & v2/v3 APK Signing Block detection, minSdk/targetSdk/permissions & size breakdown)
+    InspectApk {
+        /// Path to `.apk` archive
+        path: PathBuf,
+        /// Minimum required Google Play `targetSdkVersion` (default 34)
+        #[arg(long, default_value_t = DEFAULT_MIN_PLAY_TARGET_SDK)]
+        min_target_sdk: u32,
+        /// Maximum uncompressed size cap in MiB (default 128 MiB)
+        #[arg(long, default_value_t = 128)]
+        max_mb: usize,
+        /// Output full structured JSON report
+        #[arg(long)]
+        json: bool,
+    },
+    /// Release-to-release binary diff gate (`<old.ipa|.apk|.aab>` vs `<new.ipa|.apk|.aab>`) checking size delta by component, newly added dangerous permissions, changed minSdk/MinimumOSVersion & dropped ABIs
+    DiffBuilds(Box<DiffBuildsCmdArgs>),
+    /// Pure-Rust ProGuard / R8 `mapping.txt` parser and deterministic Android crash stack-trace retracer (including inline frame chains)
+    Retrace(Box<RetraceCmdArgs>),
+    /// Unified OASIS SARIF 2.1.0 mobile store-rejection & security auditor across signing, privacy manifest, dependencies, StoreKit, screenshots & binary `.ipa`/`.apk`/`.aab` artifacts
+    Audit(Box<AuditCmdArgs>),
 }
 
 #[derive(Debug, Args)]
@@ -1163,6 +1196,121 @@ enum TrainSubcommand {
         #[arg(long)]
         json: bool,
     },
+}
+
+#[derive(Debug, Args)]
+struct DiffBuildsCmdArgs {
+    /// Path to baseline (old) `.ipa`, `.apk`, or `.aab` archive
+    old_build: PathBuf,
+    /// Path to candidate (new) `.ipa`, `.apk`, or `.aab` archive
+    new_build: PathBuf,
+    /// Maximum allowed archive size growth in MiB (fails gate when exceeded)
+    #[arg(long = "max-size-delta-mb")]
+    max_size_delta_mb: Option<f64>,
+    /// Downgrade newly added dangerous permissions from error to warning
+    #[arg(long)]
+    allow_new_dangerous_permissions: bool,
+    /// Downgrade dropped CPU architectures / ABIs from error to warning
+    #[arg(long)]
+    allow_dropped_abis: bool,
+    /// Treat `minSdkVersion` / `MinimumOSVersion` changes as hard errors
+    #[arg(long)]
+    fail_on_min_os_bump: bool,
+    /// Maximum uncompressed ZIP inspection cap in MiB (default 256 MiB)
+    #[arg(long, default_value_t = 256)]
+    max_mb: usize,
+    /// Output full structured JSON diff report
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
+struct RetraceCmdArgs {
+    /// Path to ProGuard / R8 `mapping.txt` file
+    #[arg(long)]
+    mapping: PathBuf,
+    /// Path to obfuscated crash stack trace file (reads stdin when omitted)
+    #[arg(long)]
+    trace: Option<PathBuf>,
+    /// Optional output file path for retraced stack trace text or JSON
+    #[arg(long, short)]
+    output: Option<PathBuf>,
+    /// Output full structured JSON retrace report (including expanded inline frames)
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
+struct AuditCmdArgs {
+    /// Output format (`sarif`, `json`, or `text`; default `sarif`)
+    #[arg(long, default_value = "sarif")]
+    format: String,
+    /// Optional file path to write the rendered SARIF/JSON/text report
+    #[arg(long, short)]
+    output: Option<PathBuf>,
+    /// Project root directory for relative SARIF artifact URIs (default `.`)
+    #[arg(long, default_value = ".")]
+    path: PathBuf,
+    /// Optional `.mobileprovision` CMS profile for signing-matrix audit
+    #[arg(long)]
+    profile: Option<PathBuf>,
+    /// Target iOS distribution channel (`app-store`, `ad-hoc`, `development`, `enterprise`)
+    #[arg(long, default_value = "app-store")]
+    channel: String,
+    /// Expected `CFBundleIdentifier` for signing-matrix audit
+    #[arg(long)]
+    bundle_id: Option<String>,
+    /// Expected Apple Developer Team ID for signing-matrix audit
+    #[arg(long)]
+    team_id: Option<String>,
+    /// Optional `PrivacyInfo.xcprivacy` file to validate
+    #[arg(long)]
+    privacy_manifest: Option<PathBuf>,
+    /// Optional directory to auto-discover mobile lockfiles (`Package.resolved`, `Podfile.lock`, Gradle)
+    #[arg(long)]
+    deps_dir: Option<PathBuf>,
+    /// Explicit mobile lockfile path(s) to audit (repeatable)
+    #[arg(long = "deps-file")]
+    deps_files: Vec<PathBuf>,
+    /// Comma-separated denied SPDX licenses/families (e.g. `GPL-3.0-only,AGPL-3.0-only`)
+    #[arg(long)]
+    deny_licenses: Option<String>,
+    /// Optional StoreKit 2 `.storekit` JSON config path
+    #[arg(long)]
+    storekit: Option<PathBuf>,
+    /// Optional iOS screenshots directory (`fastlane/screenshots`)
+    #[arg(long)]
+    ios_screenshots: Option<PathBuf>,
+    /// Optional Android screenshots directory (`fastlane/metadata/android`)
+    #[arg(long)]
+    android_screenshots: Option<PathBuf>,
+    /// Optional `.ipa` binary archive to preflight
+    #[arg(long)]
+    ipa: Option<PathBuf>,
+    /// Optional `.apk` binary archive to preflight
+    #[arg(long)]
+    apk: Option<PathBuf>,
+    /// Optional `.aab` Play Feature Delivery bundle to validate
+    #[arg(long)]
+    aab: Option<PathBuf>,
+    /// Optional baseline build archive for `diff-builds` regression check
+    #[arg(long)]
+    old_build: Option<PathBuf>,
+    /// Optional candidate build archive for `diff-builds` regression check
+    #[arg(long)]
+    new_build: Option<PathBuf>,
+    /// Maximum allowed build size delta in MiB when `--old-build` & `--new-build` are supplied
+    #[arg(long = "max-size-delta-mb")]
+    max_size_delta_mb: Option<f64>,
+    /// Minimum required Google Play `targetSdkVersion` (default 34)
+    #[arg(long, default_value_t = DEFAULT_MIN_PLAY_TARGET_SDK)]
+    min_target_sdk: u32,
+    /// Maximum uncompressed ZIP inspection cap in MiB (default 256 MiB)
+    #[arg(long, default_value_t = 256)]
+    max_mb: usize,
+    /// Treat warnings as audit failure (non-zero exit code)
+    #[arg(long)]
+    fail_on_warnings: bool,
 }
 
 fn resolve_fastfile_path(explicit: Option<&Path>) -> Result<PathBuf, String> {
@@ -3962,6 +4110,299 @@ fn run(cli: Cli) -> Result<(), String> {
                 Ok(())
             }
         },
+        Some(Command::InspectIpa { path, max_mb, json }) => {
+            let cap = max_mb.saturating_mul(1024 * 1024);
+            let limits = ZipLimits {
+                max_total_uncompressed_bytes: cap,
+                max_entry_uncompressed_bytes: cap,
+                ..ZipLimits::default()
+            };
+            let report = inspect_ipa_detailed_file(&path, limits).map_err(|e| e.to_string())?;
+            if json {
+                let rendered = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+                println!("{rendered}");
+            } else {
+                println!(
+                    "IPA Preflight ({}): {} | {} v{} ({}) | archs=[{}] | frameworks={} | extensions={} | archive={} B (uncompressed={} B)",
+                    report.app_bundle_name,
+                    if report.valid { "PASS" } else { "FAIL" },
+                    report.bundle_identifier.as_deref().unwrap_or("<unknown>"),
+                    report.short_version.as_deref().unwrap_or("?"),
+                    report.build_version.as_deref().unwrap_or("?"),
+                    report.architectures.join(", "),
+                    report.frameworks.len(),
+                    report.extensions.len(),
+                    report.archive_bytes,
+                    report.total_uncompressed_bytes
+                );
+                for c in &report.size_breakdown {
+                    println!(
+                        "  size {:<24}: {:>4} file(s), compressed={:>10} B, uncompressed={:>10} B",
+                        c.category, c.file_count, c.compressed_bytes, c.uncompressed_bytes
+                    );
+                }
+                for err in &report.errors {
+                    println!("  ERROR [{}]: {}", err.code, err.message);
+                }
+                for warn in &report.warnings {
+                    println!("  WARN  [{}]: {}", warn.code, warn.message);
+                }
+            }
+            if !report.valid {
+                return Err(format!(
+                    "IPA preflight failed with {} error(s)",
+                    report.errors.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::InspectApk {
+            path,
+            min_target_sdk,
+            max_mb,
+            json,
+        }) => {
+            let cap = max_mb.saturating_mul(1024 * 1024);
+            let limits = ZipLimits {
+                max_total_uncompressed_bytes: cap,
+                max_entry_uncompressed_bytes: cap,
+                ..ZipLimits::default()
+            };
+            let report = inspect_apk_detailed_file(&path, min_target_sdk, limits)
+                .map_err(|e| e.to_string())?;
+            if json {
+                let rendered = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+                println!("{rendered}");
+            } else {
+                println!(
+                    "APK Preflight ({}): {} | version={} ({}) | minSdk={:?} targetSdk={:?} | schemes=[{}] | abis=[{}] | perms={} (dangerous={}) | archive={} B",
+                    report.package_name.as_deref().unwrap_or("<unknown>"),
+                    if report.valid { "PASS" } else { "FAIL" },
+                    report.version_name.as_deref().unwrap_or("?"),
+                    report.version_code.map(|v| v.to_string()).unwrap_or_else(|| "?".to_string()),
+                    report.min_sdk_version,
+                    report.target_sdk_version,
+                    report.signing.schemes.join(", "),
+                    report.native_abis.join(", "),
+                    report.permissions.len(),
+                    report.dangerous_permissions.len(),
+                    report.archive_bytes
+                );
+                for c in &report.size_breakdown {
+                    println!(
+                        "  size {:<16}: {:>4} file(s), compressed={:>10} B, uncompressed={:>10} B",
+                        c.category, c.file_count, c.compressed_bytes, c.uncompressed_bytes
+                    );
+                }
+                for err in &report.errors {
+                    println!("  ERROR [{}]: {}", err.code, err.message);
+                }
+                for warn in &report.warnings {
+                    println!("  WARN  [{}]: {}", warn.code, warn.message);
+                }
+            }
+            if !report.valid {
+                return Err(format!(
+                    "APK preflight failed with {} error(s)",
+                    report.errors.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::DiffBuilds(args)) => {
+            let cap = args.max_mb.saturating_mul(1024 * 1024);
+            let limits = ZipLimits {
+                max_total_uncompressed_bytes: cap,
+                max_entry_uncompressed_bytes: cap,
+                ..ZipLimits::default()
+            };
+            let opts = BuildDiffOptions {
+                max_size_delta_mb: args.max_size_delta_mb,
+                fail_on_new_dangerous_permissions: !args.allow_new_dangerous_permissions,
+                fail_on_dropped_abis: !args.allow_dropped_abis,
+                fail_on_min_os_bump: args.fail_on_min_os_bump,
+            };
+            let report = diff_builds_files(&args.old_build, &args.new_build, &opts, limits)
+                .map_err(|e| e.to_string())?;
+            if args.json {
+                let rendered = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+                println!("{rendered}");
+            } else {
+                println!(
+                    "Build Diff (.{}): {} | delta={:+} B ({:+.4} MiB) | new_dangerous_perms={} | dropped_abis=[{}] | errors={} warnings={}",
+                    report.artifact_kind.as_str(),
+                    if report.passed { "PASS" } else { "FAIL" },
+                    report.archive_delta_bytes,
+                    report.archive_delta_mb,
+                    report.added_dangerous_permissions.len(),
+                    report.dropped_abis.join(", "),
+                    report.error_count,
+                    report.warning_count
+                );
+                for cd in &report.component_diffs {
+                    println!(
+                        "  component {:<24}: compressed {:+10} B | uncompressed {:+10} B",
+                        cd.category, cd.compressed_delta_bytes, cd.uncompressed_delta_bytes
+                    );
+                }
+                for f in &report.findings {
+                    println!("  {:?} [{}]: {}", f.severity, f.code, f.message);
+                }
+            }
+            if !report.passed {
+                return Err(format!(
+                    "diff-builds gate failed with {} error(s)",
+                    report.error_count
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::Retrace(args)) => {
+            let mapping = parse_proguard_mapping_file(&args.mapping).map_err(|e| e.to_string())?;
+            let trace_input = if let Some(ref trace_path) = args.trace {
+                fs::read_to_string(trace_path)
+                    .map_err(|e| format!("failed reading {}: {e}", trace_path.display()))?
+            } else {
+                use std::io::Read;
+                let mut buf = String::new();
+                std::io::stdin()
+                    .read_to_string(&mut buf)
+                    .map_err(|e| format!("failed reading stack trace from stdin: {e}"))?;
+                buf
+            };
+            let report = retrace_stack_trace(&mapping, &trace_input).map_err(|e| e.to_string())?;
+            let rendered = if args.json {
+                serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+            } else {
+                report.retraced_trace.clone()
+            };
+            if let Some(ref out_path) = args.output {
+                fs::write(out_path, &rendered)
+                    .map_err(|e| format!("failed writing {}: {e}", out_path.display()))?;
+            } else {
+                println!("{rendered}");
+            }
+            Ok(())
+        }
+        Some(Command::Audit(args)) => {
+            let cap = args.max_mb.saturating_mul(1024 * 1024);
+            let limits = ZipLimits {
+                max_total_uncompressed_bytes: cap,
+                max_entry_uncompressed_bytes: cap,
+                ..ZipLimits::default()
+            };
+            let channel =
+                DistributionChannel::parse_str(&args.channel).map_err(|e| e.to_string())?;
+            let now_unix = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_secs() as i64)
+                .unwrap_or(1_760_000_000);
+            let signing_target = args.profile.as_ref().map(|_| SigningMatrixTarget {
+                channel,
+                now_unix,
+                expiry_warning_days: DEFAULT_EXPIRY_WARNING_DAYS,
+                bundle_id: args.bundle_id.clone(),
+                team_id: args.team_id.clone(),
+                app_entitlements: None,
+                required_devices: Vec::new(),
+                require_explicit_app_id: false,
+                required_aps_environment: None,
+                required_associated_domains: Vec::new(),
+                required_app_groups: Vec::new(),
+                required_keychain_groups: Vec::new(),
+                expected_cert_thumbprint: None,
+                target_name: None,
+            });
+            let mut deps_options = DependencyAuditOptions::default();
+            if let Some(ref denied) = args.deny_licenses {
+                deps_options.deny_licenses = denied
+                    .split(',')
+                    .map(|s| s.trim().to_string())
+                    .filter(|s| !s.is_empty())
+                    .collect();
+            }
+            let diff_options = BuildDiffOptions {
+                max_size_delta_mb: args.max_size_delta_mb,
+                ..BuildDiffOptions::default()
+            };
+            let opts = UnifiedAuditOptions {
+                project_dir: args.path.clone(),
+                signing_profile: args.profile.clone(),
+                signing_target,
+                privacy_manifest: args.privacy_manifest.clone(),
+                deps_files: args.deps_files.clone(),
+                deps_dir: args.deps_dir.clone(),
+                deps_options,
+                storekit: args.storekit.clone(),
+                storekit_options: StoreKitValidationOptions::default(),
+                ios_screenshots: args.ios_screenshots.clone(),
+                ios_screenshots_options: ScreenshotValidationOptions::default(),
+                android_screenshots: args.android_screenshots.clone(),
+                android_screenshots_options: ScreenshotValidationOptions::default(),
+                ipa: args.ipa.clone(),
+                apk: args.apk.clone(),
+                aab: args.aab.clone(),
+                aab_budget: AabBudgetOptions::default(),
+                diff_old_build: args.old_build.clone(),
+                diff_new_build: args.new_build.clone(),
+                diff_options,
+                min_target_sdk: args.min_target_sdk,
+                zip_limits: limits,
+                fail_on_warnings: args.fail_on_warnings,
+            };
+            let redactor = SecretRedactor::from_process_env();
+            let report =
+                run_unified_audit_from_files(&opts, Some(&redactor)).map_err(|e| e.to_string())?;
+            let sarif_check = validate_sarif_2_1_0(&report.sarif);
+            if !sarif_check.valid {
+                return Err(format!(
+                    "internal SARIF 2.1.0 validation failed: {}",
+                    sarif_check.errors.join("; ")
+                ));
+            }
+            let fmt = args.format.trim().to_ascii_lowercase();
+            let rendered = match fmt.as_str() {
+                "sarif" => {
+                    serde_json::to_string_pretty(&report.sarif).map_err(|e| e.to_string())?
+                }
+                "json" => serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?,
+                "text" => {
+                    let mut lines = vec![format!(
+                        "Unified Mobile Audit: {} | domains=[{}] | errors={} warnings={} notes={}",
+                        if report.passed { "PASS" } else { "FAIL" },
+                        report.domains_checked.join(", "),
+                        report.error_count,
+                        report.warning_count,
+                        report.note_count
+                    )];
+                    for f in &report.findings {
+                        lines.push(format!(
+                            "  [{:?}] {} ({}) {}: {}",
+                            f.level, f.rule_id, f.domain, f.uri, f.message
+                        ));
+                    }
+                    lines.join("\n")
+                }
+                other => {
+                    return Err(format!(
+                        "unsupported --format '{other}' (expected sarif, json, or text)"
+                    ));
+                }
+            };
+            if let Some(ref out_path) = args.output {
+                fs::write(out_path, &rendered)
+                    .map_err(|e| format!("failed writing {}: {e}", out_path.display()))?;
+            } else {
+                println!("{rendered}");
+            }
+            if !report.passed {
+                return Err(format!(
+                    "unified mobile audit failed with {} error(s) and {} warning(s)",
+                    report.error_count, report.warning_count
+                ));
+            }
+            Ok(())
+        }
         None => {
             let (Some(platform), Some(lane)) = (cli.platform, cli.lane) else {
                 println!(
@@ -4857,6 +5298,113 @@ mod tests {
             Some(Command::Train {
                 action: TrainSubcommand::VerifyAudit { json: true, .. }
             })
+        ));
+    }
+
+    #[test]
+    fn cli_parses_pass12_subcommands() {
+        let ipa = Cli::try_parse_from([
+            "fastlane-rs",
+            "inspect-ipa",
+            "build/MyApp.ipa",
+            "--max-mb",
+            "256",
+            "--json",
+        ])
+        .expect("parse inspect-ipa");
+        assert!(matches!(
+            ipa.command,
+            Some(Command::InspectIpa {
+                max_mb: 256,
+                json: true,
+                ..
+            })
+        ));
+
+        let apk = Cli::try_parse_from([
+            "fastlane-rs",
+            "inspect-apk",
+            "build/app-release.apk",
+            "--min-target-sdk",
+            "35",
+            "--json",
+        ])
+        .expect("parse inspect-apk");
+        assert!(matches!(
+            apk.command,
+            Some(Command::InspectApk {
+                min_target_sdk: 35,
+                json: true,
+                ..
+            })
+        ));
+
+        let diff = Cli::try_parse_from([
+            "fastlane-rs",
+            "diff-builds",
+            "v1.apk",
+            "v2.apk",
+            "--max-size-delta-mb",
+            "2.5",
+            "--fail-on-min-os-bump",
+            "--json",
+        ])
+        .expect("parse diff-builds");
+        assert!(matches!(
+            diff.command,
+            Some(Command::DiffBuilds(ref a))
+                if a.max_size_delta_mb == Some(2.5) && a.fail_on_min_os_bump && a.json
+        ));
+
+        let rt = Cli::try_parse_from([
+            "fastlane-rs",
+            "retrace",
+            "--mapping",
+            "mapping.txt",
+            "--trace",
+            "crash.txt",
+            "--output",
+            "retraced.txt",
+            "--json",
+        ])
+        .expect("parse retrace");
+        assert!(matches!(
+            rt.command,
+            Some(Command::Retrace(ref a)) if a.json && a.trace.is_some() && a.output.is_some()
+        ));
+
+        let au = Cli::try_parse_from([
+            "fastlane-rs",
+            "audit",
+            "--format",
+            "sarif",
+            "--profile",
+            "AppStore.mobileprovision",
+            "--privacy-manifest",
+            "PrivacyInfo.xcprivacy",
+            "--storekit",
+            "App.storekit",
+            "--ipa",
+            "build/App.ipa",
+            "--apk",
+            "build/app.apk",
+            "--old-build",
+            "v1.apk",
+            "--new-build",
+            "v2.apk",
+            "--max-size-delta-mb",
+            "3.0",
+            "--output",
+            "report.sarif",
+        ])
+        .expect("parse audit");
+        assert!(matches!(
+            au.command,
+            Some(Command::Audit(ref a))
+                if a.format == "sarif"
+                    && a.ipa.is_some()
+                    && a.apk.is_some()
+                    && a.max_size_delta_mb == Some(3.0)
         ));
     }
 }

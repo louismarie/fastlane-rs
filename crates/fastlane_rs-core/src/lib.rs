@@ -4,7 +4,9 @@
 pub mod api;
 pub mod apk_signature;
 pub mod archive;
+pub mod artifacts;
 pub mod ast;
+pub mod audit;
 pub mod axml;
 pub mod bplist;
 pub mod build_cmd;
@@ -37,6 +39,7 @@ pub mod provisioning;
 pub mod redact;
 pub mod release;
 pub mod release_train;
+pub mod retrace;
 pub mod screenshots;
 pub mod store_release;
 pub mod store_sync;
@@ -80,10 +83,32 @@ pub use archive::{
     MobileArchiveReport, ParsedAndroidManifest, MACHO_CPU_TYPE_ARM, MACHO_CPU_TYPE_ARM64,
     MACHO_CPU_TYPE_X86, MACHO_CPU_TYPE_X86_64,
 };
+pub use artifacts::{
+    diff_builds_bytes, diff_builds_files, inspect_apk_detailed_bytes, inspect_apk_detailed_file,
+    inspect_apk_detailed_zip, inspect_ipa_detailed_bytes, inspect_ipa_detailed_file,
+    inspect_ipa_detailed_zip, is_dangerous_android_permission, is_sensitive_ios_permission_key,
+    parse_apk_signing_block, ApkDetailedReport, ApkNativeAbiInventory, ApkSigningBlockInfo,
+    ApkSigningSummary, ArtifactIssueSeverity, ArtifactPreflightIssue, BuildArtifactKind,
+    BuildDiffOptions, BuildDiffReport, ComponentSizeBreakdown, ComponentSizeDiff,
+    IpaDetailedReport, IpaEmbeddedProvisionSummary, IpaExtensionSummary, IpaFrameworkInfo,
+    MachoSliceSummary, ANDROID_DANGEROUS_PERMISSIONS, APK_SIG_BLOCK_MAGIC,
+    APK_SIG_SCHEME_V2_BLOCK_ID, APK_SIG_SCHEME_V31_BLOCK_ID, APK_SIG_SCHEME_V3_BLOCK_ID,
+    APK_SOURCE_STAMP_V1_BLOCK_ID, APK_SOURCE_STAMP_V2_BLOCK_ID, IOS_SENSITIVE_USAGE_KEYS,
+};
 pub use ast::{
     Appfile, CallExpr, Deliverfile, Expr, Fastfile, Gymfile, HookBlock, LaneDef, Matchfile,
     PlatformBlock, PluginSpec, Pluginfile, Scanfile, Snapfile, Span, Stmt, StringPart, Supplyfile,
     Value,
+};
+pub use audit::{
+    build_sarif_2_1_0, normalize_artifact_uri, run_unified_audit_from_files,
+    run_unified_audit_in_memory, validate_sarif_2_1_0, BuildDiffAuditInput, SarifArtifactLocation,
+    SarifInvocation, SarifInvocationProperties, SarifLevel, SarifLocation, SarifLog, SarifMessage,
+    SarifPhysicalLocation, SarifRegion, SarifReportingDescriptor, SarifResult,
+    SarifResultProperties, SarifRuleDefaultConfiguration, SarifRuleProperties, SarifRun, SarifTool,
+    SarifToolComponent, SarifValidationReport, UnifiedAuditFinding, UnifiedAuditInput,
+    UnifiedAuditOptions, UnifiedAuditReport, SARIF_2_1_0_SCHEMA, SARIF_2_1_0_VERSION,
+    SARIF_TOOL_INFO_URI,
 };
 pub use axml::{
     encode_axml_manifest, inspect_apk_axml_bytes, parse_axml_document, parse_axml_manifest,
@@ -301,6 +326,12 @@ pub use release_train::{
     DEFAULT_MIN_CRASH_FREE_SESSIONS_PCT, DEFAULT_MIN_SOAK_HOURS, DEFAULT_ROLLBACK_ANR_RATE_PCT,
     DEFAULT_ROLLBACK_COLD_START_P95_REGRESSION_MS, DEFAULT_ROLLBACK_CRASH_FREE_SESSIONS_PCT,
     DEFAULT_ROLLOUT_STAGES_PCT, GENESIS_AUDIT_SHA256,
+};
+pub use retrace::{
+    infer_java_source_file, parse_proguard_mapping, parse_proguard_mapping_file,
+    retrace_stack_trace, ClassMapping, FieldMapping, MethodMapping, ProguardMapping,
+    ProguardMappingMetadata, ProguardMappingSummary, ResolvedFrame, RetraceReport, RetracedFrame,
+    MAX_MAPPING_BYTES, MAX_MAPPING_LINES, MAX_STACK_TRACE_LINES,
 };
 pub use screenshots::{
     build_jpeg_bytes, build_png_bytes, classify_app_store_slot, is_valid_play_aspect_ratio,

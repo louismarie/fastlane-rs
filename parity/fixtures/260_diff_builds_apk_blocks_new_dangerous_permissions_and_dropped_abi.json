@@ -1,0 +1,60 @@
+{
+  "kind": "diff_builds",
+  "old_kind": "apk",
+  "old": {
+    "package_name": "com.example.social",
+    "version_code": 500,
+    "version_name": "5.0.0",
+    "min_sdk": 24,
+    "target_sdk": 34,
+    "debuggable": false,
+    "permissions": ["android.permission.INTERNET"],
+    "dex_files": [{ "name": "classes.dex", "size_bytes": 4096, "deflated": false }],
+    "native_libs": [
+      { "abi": "arm64-v8a", "lib": "libmedia.so", "size_bytes": 4096 },
+      { "abi": "armeabi-v7a", "lib": "libmedia.so", "size_bytes": 4096 }
+    ],
+    "sign_v2": true
+  },
+  "new_kind": "apk",
+  "new": {
+    "package_name": "com.example.social",
+    "version_code": 501,
+    "version_name": "5.0.1",
+    "min_sdk": 26,
+    "target_sdk": 34,
+    "debuggable": false,
+    "permissions": [
+      "android.permission.INTERNET",
+      "android.permission.CAMERA",
+      "android.permission.ACCESS_FINE_LOCATION",
+      "android.permission.READ_CONTACTS"
+    ],
+    "dex_files": [{ "name": "classes.dex", "size_bytes": 180000, "deflated": false }],
+    "native_libs": [
+      { "abi": "armeabi-v7a", "lib": "libmedia.so", "size_bytes": 4096 }
+    ],
+    "sign_v2": true
+  },
+  "options": {
+    "max_size_delta_mb": 0.1,
+    "fail_on_new_dangerous_permissions": true,
+    "fail_on_dropped_abis": true,
+    "fail_on_min_os_bump": true
+  },
+  "expected_passed": false,
+  "expected_archive_delta_positive": true,
+  "expected_min_os_or_sdk_changed": true,
+  "expected_dropped_abis": ["arm64-v8a"],
+  "expected_added_dangerous_permissions": [
+    "android.permission.ACCESS_FINE_LOCATION",
+    "android.permission.CAMERA",
+    "android.permission.READ_CONTACTS"
+  ],
+  "expected_error_codes": [
+    "DIFF_SIZE_BUDGET_EXCEEDED",
+    "DIFF_NEW_DANGEROUS_PERMISSION",
+    "DIFF_DROPPED_ABI",
+    "DIFF_MIN_SDK_CHANGED"
+  ]
+}

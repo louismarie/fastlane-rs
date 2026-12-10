@@ -125,6 +125,11 @@ pub fn canonical_action_name(action: &str) -> &str {
         "verify_mobileprovision" | "signing_matrix" => "validate_signing",
         "preflight_screenshots" | "screenshot_preflight" => "validate_screenshots",
         "train_evaluate" | "release_train" => "evaluate_release_train",
+        "ipa_inspect" | "inspect_ipa_archive" => "inspect_ipa",
+        "apk_inspect" | "inspect_apk_archive" => "inspect_apk",
+        "build_diff" | "compare_builds" => "diff_builds",
+        "proguard_retrace" | "r8_retrace" => "retrace",
+        "sarif_audit" | "store_audit" => "audit",
         other => other,
     }
 }

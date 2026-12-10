@@ -1,0 +1,40 @@
+{
+  "kind": "diff_builds",
+  "old_kind": "apk",
+  "old": {
+    "package_name": "com.example.reader",
+    "version_code": 200,
+    "version_name": "2.0.0",
+    "min_sdk": 24,
+    "target_sdk": 34,
+    "debuggable": false,
+    "permissions": ["android.permission.INTERNET"],
+    "dex_files": [{ "name": "classes.dex", "size_bytes": 32768, "deflated": false }],
+    "native_libs": [{ "abi": "arm64-v8a", "lib": "librender.so", "size_bytes": 8192 }],
+    "sign_v2": true
+  },
+  "new_kind": "apk",
+  "new": {
+    "package_name": "com.example.reader",
+    "version_code": 210,
+    "version_name": "2.1.0",
+    "min_sdk": 24,
+    "target_sdk": 35,
+    "debuggable": false,
+    "permissions": ["android.permission.INTERNET"],
+    "dex_files": [{ "name": "classes.dex", "size_bytes": 8192, "deflated": false }],
+    "native_libs": [
+      { "abi": "arm64-v8a", "lib": "librender.so", "size_bytes": 8192 },
+      { "abi": "x86_64", "lib": "librender.so", "size_bytes": 8192 }
+    ],
+    "sign_v2": true,
+    "sign_v3": true
+  },
+  "options": {
+    "max_size_delta_mb": 0.5
+  },
+  "expected_passed": true,
+  "expected_archive_delta_negative": true,
+  "expected_added_abis": ["x86_64"],
+  "expected_dropped_abis": []
+}
