@@ -1,0 +1,38 @@
+{
+  "kind": "storekit_audit",
+  "required_locales": [
+    "en_US",
+    "fr_FR"
+  ],
+  "storekit": {
+    "version": {
+      "major": 3,
+      "minor": 0
+    },
+    "products": [
+      {
+        "productID": "com.example.tip",
+        "type": "Consumable",
+        "displayPrice": "$1.99",
+        "localizations": [
+          {
+            "locale": "en_US",
+            "displayName": "",
+            "description": "Tip jar"
+          },
+          {
+            "locale": "en_US",
+            "displayName": "Tip",
+            "description": ""
+          }
+        ]
+      }
+    ]
+  },
+  "expected_valid": false,
+  "expected_error_codes": [
+    "storekit_duplicate_locale",
+    "storekit_empty_localization_field",
+    "storekit_missing_required_locale"
+  ]
+}

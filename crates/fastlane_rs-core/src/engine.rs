@@ -118,6 +118,10 @@ pub fn canonical_action_name(action: &str) -> &str {
         "screengrab" => "capture_android_screenshots",
         "internal_app_sharing" => "upload_to_play_store_internal_app_sharing",
         "phased_release" => "app_store_phased_release",
+        "xcarchive_inspect" => "inspect_xcarchive",
+        "storekit_validate" => "validate_storekit",
+        "aab_validate" => "validate_aab",
+        "generate_ci" => "ci_gen",
         other => other,
     }
 }

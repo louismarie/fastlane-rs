@@ -1,6 +1,6 @@
 #![forbid(unsafe_code)]
 
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 use fastlane_rs_core::{
     analyze_fastfile_call_graph, analyze_fastfile_migration, asc_cancel_review_submission,
     asc_delete_phased_release, asc_update_phased_release, audit_dependencies,
@@ -11,36 +11,39 @@ use fastlane_rs_core::{
     format_audit_annotations, format_audit_gitlab_code_quality, format_call_graph_dot,
     format_coverage_annotations, format_coverage_gitlab_code_quality, format_coverage_markdown,
     format_doctor_annotations, format_doctor_gitlab_code_quality, format_migration_report,
-    format_pct_x100, generate_cyclonedx_1_5_sbom, generate_grouped_changelog,
-    increment_pbxproj_build_number, increment_pbxproj_version_number, inspect_aab_protobuf_file,
-    inspect_apk_axml_bytes, inspect_archive_file, inspect_archive_privacy_manifests,
-    inspect_pbxproj, inspect_xcframework_dir_privacy_manifests, list_lanes, load_android_metadata,
-    load_fastfile_with_imports, load_fastlane_dotenv, load_ios_metadata, load_mobile_dependencies,
-    merge_coverage_reports, parse_appfile, parse_axml_manifest, parse_build_log,
-    parse_coverage_auto, parse_coverage_pct_x100, parse_coverage_with_format, parse_deliverfile,
-    parse_export_options_plist_file, parse_fastfile, parse_git_log_records, parse_gymfile,
-    parse_matchfile, parse_mobileprovision, parse_pluginfile, parse_scanfile, parse_snapfile,
-    parse_supplyfile, parse_testers_csv, parse_x509_auto, plan_deliver_diff, plan_supply_diff,
-    preflight_android_dir, preflight_ios_dir, render_deliver_html_preview, run_doctor,
-    scaffold_fastlane_project, sync_testflight_testers_csv, update_pbxproj_app_identifier,
-    update_pbxproj_code_signing, validate_aab_release, validate_age_rating_declaration,
-    validate_android_metadata, validate_appiconset_dir, validate_axml_manifest_release,
-    validate_cyclonedx_1_5_sbom, validate_entitlements_against_profile, validate_ios_metadata,
+    format_pct_x100, generate_ci_workflow_from_file, generate_cyclonedx_1_5_sbom,
+    generate_grouped_changelog, increment_pbxproj_build_number, increment_pbxproj_version_number,
+    inspect_aab_protobuf_file, inspect_apk_axml_bytes, inspect_archive_file,
+    inspect_archive_privacy_manifests, inspect_pbxproj, inspect_xcarchive_dir,
+    inspect_xcarchive_zip_bytes, inspect_xcframework_dir_privacy_manifests, list_lanes,
+    load_android_metadata, load_fastfile_with_imports, load_fastlane_dotenv, load_ios_metadata,
+    load_mobile_dependencies, merge_coverage_reports, parse_appfile, parse_axml_manifest,
+    parse_build_log, parse_coverage_auto, parse_coverage_pct_x100, parse_coverage_with_format,
+    parse_deliverfile, parse_export_options_plist_file, parse_fastfile, parse_git_log_records,
+    parse_gymfile, parse_matchfile, parse_mobileprovision, parse_pluginfile, parse_scanfile,
+    parse_snapfile, parse_supplyfile, parse_testers_csv, parse_x509_auto, plan_deliver_diff,
+    plan_supply_diff, preflight_android_dir, preflight_ios_dir, render_deliver_html_preview,
+    run_doctor, scaffold_fastlane_project, sync_testflight_testers_csv,
+    update_pbxproj_app_identifier, update_pbxproj_code_signing, validate_aab_feature_delivery_file,
+    validate_aab_release, validate_age_rating_declaration, validate_android_metadata,
+    validate_appiconset_dir, validate_axml_manifest_release, validate_cyclonedx_1_5_sbom,
+    validate_entitlements_against_profile, validate_generated_workflow, validate_ios_metadata,
     validate_ipa_preflight_file, validate_play_country_matrix, validate_privacy_manifest_file,
-    verify_apk_manifest_file, verify_ipa_dsym_match_files, verify_signing_identity,
-    write_scaffold_to_dir, AgeRatingDeclarationSpec, AndroidGovernedReleaseParams,
-    AppEncryptionDeclarationSpec, AppStoreConnectClient, AppStoreConnectJwtConfig,
-    BuildNumberUpdate, BuildTool, CiProvider, CodeSigningUpdate, CoverageFormat,
-    CoverageGateOptions, CycloneDxSbomOptions, DependencyAuditOptions, DoctorOptions,
-    EntitlementsVerifyOptions, ExecutionConfig, GitHubReleaseParams, GitLabReleaseParams,
-    GoogleServiceAccountJson, GroupedChangelogOptions, InitPlatform, IosGovernedReleaseParams,
-    IpaPreflightOptions, MobileArchiveReport, OpenSslKdf, PbxFilter, PhasedReleaseState,
-    PlayArtifactKind, PlayCountryTargetingSpec, PlayInternalSharingUploadParams,
-    PlayTrackCountryAvailability, ProvisioningProfileType, ReleaseGateMetrics, ReleaseGatePolicy,
-    RemoteLocaleState, RemoteScreenshotAsset, RetryPolicy, SecretRedactor,
-    SemVerCalculationOptions, SigningVerifyOptions, StoreDiffOptions, TestFlightBulkSyncParams,
-    Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate, ZipLimits,
-    DEFAULT_MIN_PLAY_TARGET_SDK,
+    validate_storekit_file, verify_apk_manifest_file, verify_ipa_dsym_match_files,
+    verify_signing_identity, write_scaffold_to_dir, AabBudgetOptions, AgeRatingDeclarationSpec,
+    AndroidGovernedReleaseParams, AppEncryptionDeclarationSpec, AppStoreConnectClient,
+    AppStoreConnectJwtConfig, BuildNumberUpdate, BuildTool, CiGenOptions, CiGenProvider,
+    CiProvider, CodeSigningUpdate, CoverageFormat, CoverageGateOptions, CycloneDxSbomOptions,
+    DependencyAuditOptions, DoctorOptions, EntitlementsVerifyOptions, ExecutionConfig,
+    GitHubReleaseParams, GitLabReleaseParams, GoogleServiceAccountJson, GroupedChangelogOptions,
+    InitPlatform, IosGovernedReleaseParams, IpaPreflightOptions, MobileArchiveReport, OpenSslKdf,
+    PbxFilter, PhasedReleaseState, PlayArtifactKind, PlayCountryTargetingSpec,
+    PlayInternalSharingUploadParams, PlayTrackCountryAvailability, ProvisioningProfileType,
+    ReleaseGateMetrics, ReleaseGatePolicy, RemoteLocaleState, RemoteScreenshotAsset, RetryPolicy,
+    SecretRedactor, SemVerCalculationOptions, SigningVerifyOptions, StoreDiffOptions,
+    StoreKitValidationOptions, TestFlightBulkSyncParams, Value, VersionBumpKind, VersionCodeUpdate,
+    VersionUpdate, XcarchiveOptions, ZipLimits, DEFAULT_MIN_PLAY_TARGET_SDK,
+    DEFAULT_PLAY_MAX_BASE_BYTES, DEFAULT_PLAY_MAX_INSTALL_TIME_BYTES,
 };
 use std::collections::BTreeMap;
 use std::fs;
@@ -391,133 +394,9 @@ enum Command {
         json: bool,
     },
     /// Single-command CI preflight checking Fastfile, *files, .pbxproj, Info.plist, PrivacyInfo.xcprivacy, ExportOptions.plist, build.gradle, signing cert/profile, APK integrity & store metadata/screenshots
-    Doctor {
-        /// Project root directory (defaults to current working directory)
-        #[arg(long, default_value = ".")]
-        path: PathBuf,
-
-        /// Explicit Fastfile path
-        #[arg(long)]
-        fastfile: Option<PathBuf>,
-
-        /// Explicit `.xcodeproj` or `project.pbxproj` path
-        #[arg(long)]
-        pbxproj: Option<PathBuf>,
-
-        /// Explicit `Info.plist` path
-        #[arg(long)]
-        info_plist: Option<PathBuf>,
-
-        /// Explicit `PrivacyInfo.xcprivacy` path
-        #[arg(long)]
-        privacy_manifest: Option<PathBuf>,
-
-        /// Explicit `ExportOptions.plist` path
-        #[arg(long)]
-        export_options: Option<PathBuf>,
-
-        /// Explicit `build.gradle` or `build.gradle.kts` path
-        #[arg(long)]
-        gradle: Option<PathBuf>,
-
-        /// Explicit X.509 signing certificate (`.cer` DER or `.pem`)
-        #[arg(long)]
-        cert: Option<PathBuf>,
-
-        /// Explicit `.mobileprovision` file
-        #[arg(long)]
-        profile: Option<PathBuf>,
-
-        /// Explicit `.entitlements` plist file (validated against `--profile`)
-        #[arg(long)]
-        entitlements: Option<PathBuf>,
-
-        /// Explicit `AppIcon.appiconset` directory
-        #[arg(long)]
-        app_icon: Option<PathBuf>,
-
-        /// Explicit `.apk` or `.aab` archive for `META-INF/MANIFEST.MF` + AXML/Protobuf verification
-        #[arg(long)]
-        archive: Option<PathBuf>,
-
-        /// Explicit `.ipa` archive for PlugIns/.appex ITMS preflight
-        #[arg(long)]
-        ipa: Option<PathBuf>,
-
-        /// Explicit `.dSYM.zip` archive for Mach-O `LC_UUID` verification against `--ipa` or `--archive`
-        #[arg(long)]
-        dsym: Option<PathBuf>,
-
-        /// Expected iOS bundle identifier for signing verification
-        #[arg(long)]
-        bundle_id: Option<String>,
-
-        /// Expected Apple Developer Team ID
-        #[arg(long)]
-        team_id: Option<String>,
-
-        /// Minimum required Google Play `targetSdk` version (default 34)
-        #[arg(long, default_value_t = DEFAULT_MIN_PLAY_TARGET_SDK)]
-        min_target_sdk: u32,
-
-        /// Emit native CI annotations (`auto`, `github`, `gitlab`, `gitlab-json`, `bitrise`, `circleci`, `none`)
-        #[arg(long, default_value = "none")]
-        annotations: String,
-
-        /// Output full structured JSON report
-        #[arg(long)]
-        json: bool,
-    },
+    Doctor(Box<DoctorCmdArgs>),
     /// Parse LCOV, Cobertura XML, and JaCoCo XML coverage reports, enforce thresholds, and emit PR Markdown & CI annotations
-    Coverage {
-        /// One or more coverage report files (`lcov.info`, `cobertura.xml`, `jacoco.xml`)
-        #[arg(required = true)]
-        files: Vec<PathBuf>,
-
-        /// Explicit format (`auto`, `lcov`, `cobertura`, `jacoco`)
-        #[arg(long, default_value = "auto")]
-        format: String,
-
-        /// Minimum aggregate line coverage percentage (e.g. 80 or 82.5)
-        #[arg(long = "min-coverage", value_name = "PCT")]
-        min_coverage: Option<String>,
-
-        /// Minimum aggregate branch coverage percentage
-        #[arg(long = "min-branch-coverage", value_name = "PCT")]
-        min_branch_coverage: Option<String>,
-
-        /// Minimum aggregate function coverage percentage
-        #[arg(long = "min-function-coverage", value_name = "PCT")]
-        min_function_coverage: Option<String>,
-
-        /// Minimum line coverage percentage for every individual file
-        #[arg(long = "min-file-coverage", value_name = "PCT")]
-        min_file_coverage: Option<String>,
-
-        /// Per-glob minimum coverage rule (`GLOB=PCT`, repeatable, e.g. `src/payments/*=95`)
-        #[arg(long = "file-threshold", value_name = "GLOB=PCT")]
-        file_thresholds: Vec<String>,
-
-        /// Ignore files matching glob pattern (repeatable, e.g. `**/Generated/**`)
-        #[arg(long = "ignore", value_name = "GLOB")]
-        ignore: Vec<String>,
-
-        /// Print Markdown PR summary table to stdout
-        #[arg(long)]
-        markdown: bool,
-
-        /// Write Markdown PR summary table to file
-        #[arg(long = "markdown-out", value_name = "PATH")]
-        markdown_out: Option<PathBuf>,
-
-        /// Emit native CI annotations (`auto`, `github`, `gitlab`, `gitlab-json`, `bitrise`, `circleci`, `none`)
-        #[arg(long, default_value = "none")]
-        annotations: String,
-
-        /// Output structured JSON coverage gate report
-        #[arg(long)]
-        json: bool,
-    },
+    Coverage(Box<CoverageCmdArgs>),
     /// Validate iOS `AppIcon.appiconset` (`Contents.json`, exact PNG pixel dimensions, opaque 1024x1024 marketing icon, missing/orphan files)
     ValidateAppicon {
         /// Path to `AppIcon.appiconset` directory
@@ -751,137 +630,9 @@ enum Command {
         json: bool,
     },
     /// App Store Connect phased release, age rating, encryption declaration & reviewSubmissions lifecycle orchestrator
-    ReleaseIos {
-        /// App Store Connect API base URL (defaults to https://api.appstoreconnect.apple.com)
-        #[arg(long)]
-        api_base_url: Option<String>,
-
-        /// App Store Connect bearer JWT token (alternative to `--key-file` signing)
-        #[arg(long)]
-        token: Option<String>,
-
-        /// Path to App Store Connect `.p8` ES256 private key
-        #[arg(long)]
-        key_file: Option<PathBuf>,
-
-        /// App Store Connect Key ID (`kid`)
-        #[arg(long)]
-        key_id: Option<String>,
-
-        /// App Store Connect Issuer ID (`iss`)
-        #[arg(long)]
-        issuer_id: Option<String>,
-
-        /// App Store Connect App ID
-        #[arg(long)]
-        app_id: Option<String>,
-
-        /// App Store Version ID
-        #[arg(long)]
-        version_id: Option<String>,
-
-        /// Optional Build ID to attach encryption declaration
-        #[arg(long)]
-        build_id: Option<String>,
-
-        /// Phased release action (`active`, `inactive`, `pause`, `resume`, `complete`, `delete`)
-        #[arg(long)]
-        phased_release: Option<String>,
-
-        /// Existing `appStoreVersionPhasedReleases` ID (for `pause`, `resume`, `complete`, `delete`)
-        #[arg(long)]
-        phased_release_id: Option<String>,
-
-        /// Age rating declaration JSON file (`AgeRatingDeclarationSpec`)
-        #[arg(long)]
-        age_rating_json: Option<PathBuf>,
-
-        /// Existing `ageRatingDeclarations` ID to PATCH
-        #[arg(long)]
-        age_rating_id: Option<String>,
-
-        /// App encryption declaration JSON file (`AppEncryptionDeclarationSpec`)
-        #[arg(long)]
-        encryption_json: Option<PathBuf>,
-
-        /// Submit for App Review via `reviewSubmissions` and poll state machine
-        #[arg(long)]
-        submit_review: bool,
-
-        /// Cancel an in-flight `reviewSubmissions` ID
-        #[arg(long)]
-        cancel_submission: Option<String>,
-
-        /// Maximum `GET /v1/reviewSubmissions/{id}` polls (default 16)
-        #[arg(long, default_value_t = 16)]
-        max_polls: usize,
-
-        /// Optional release-gate policy+metrics JSON (`{"policy":{...},"metrics":{...}}`)
-        #[arg(long)]
-        gate_json: Option<PathBuf>,
-
-        /// Validate age rating / release gate locally without making HTTP calls
-        #[arg(long)]
-        dry_run: bool,
-
-        /// Output structured JSON report
-        #[arg(long)]
-        json: bool,
-    },
+    ReleaseIos(Box<ReleaseIosCmdArgs>),
     /// Google Play Internal App Sharing upload, `countryAvailability` matrix validation & release-gate rollout orchestrator
-    ReleaseAndroid {
-        /// Google Play API base URL (defaults to https://androidpublisher.googleapis.com)
-        #[arg(long)]
-        api_base_url: Option<String>,
-
-        /// OAuth2 Bearer access token
-        #[arg(long)]
-        token: Option<String>,
-
-        /// Android application package name (e.g. `com.example.app`)
-        #[arg(long)]
-        package_name: String,
-
-        /// Target Play track (`production`, `beta`, `alpha`, `internal`)
-        #[arg(long, default_value = "production")]
-        track: String,
-
-        /// Optional `.aab` or `.apk` path to upload to Play Internal App Sharing (`internalappsharingartifacts`)
-        #[arg(long)]
-        internal_sharing_artifact: Option<PathBuf>,
-
-        /// Version code to release on `--track`
-        #[arg(long)]
-        version_code: Option<i64>,
-
-        /// Optional staged rollout user fraction (`0.0`..`1.0`, e.g. `0.1`)
-        #[arg(long)]
-        user_fraction: Option<f64>,
-
-        /// Comma-separated ISO 3166-1 alpha-2 country codes for `countryTargeting` (e.g. `US,FR,DE`)
-        #[arg(long)]
-        countries: Option<String>,
-
-        /// Include `restOfWorld` in `countryTargeting`
-        #[arg(long)]
-        rest_of_world: bool,
-
-        /// Offline `countryAvailability` JSON snapshot (for `--dry-run` validation)
-        #[arg(long)]
-        availability_json: Option<PathBuf>,
-
-        /// Optional release-gate policy+metrics JSON (`{"policy":{...},"metrics":{...}}`)
-        #[arg(long)]
-        gate_json: Option<PathBuf>,
-
-        /// Validate country matrix & release gate locally without making HTTP calls
-        #[arg(long)]
-        dry_run: bool,
-
-        /// Output structured JSON report
-        #[arg(long)]
-        json: bool,
-    },
+    ReleaseAndroid(Box<ReleaseAndroidCmdArgs>),
     /// Audit mobile dependencies (`Package.resolved` v1/v2/v3, `Podfile.lock`, `gradle/libs.versions.toml`, `gradle.lockfile`) for unpinned pins, copyleft licenses & duplicate versions
     AuditDeps {
         /// Project directory to auto-discover mobile lockfiles (defaults to `.`)
@@ -950,6 +701,307 @@ enum Command {
         #[arg(long)]
         validate: bool,
     },
+    /// Inspect a complete `.xcarchive` bundle (directory or `.xcarchive.zip`): parent `.app`, `PlugIns/*.appex`, `AppClips`, `Watch`, `dSYMs` `LC_UUID`, `PrivacyInfo.xcprivacy`, and entitlements
+    InspectXcarchive(Box<InspectXcarchiveCmdArgs>),
+    /// Audit Apple StoreKit 2 `.storekit` JSON configuration (product IDs, subscription groups, offer windows, currency consistency & localizations)
+    ValidateStorekit(Box<ValidateStorekitCmdArgs>),
+    /// Validate Android Play Feature Delivery multi-module `.aab` (`BundleConfig.pb`, `dist:delivery`, ABI/density/language splits & Play size budgets)
+    ValidateAab(Box<ValidateAabCmdArgs>),
+    /// Generate deterministic, pinned-action, secret-safe CI/CD workflows from a project `Fastfile`
+    CiGen(Box<CiGenCmdArgs>),
+}
+
+#[derive(Debug, Args)]
+struct DoctorCmdArgs {
+    /// Project root directory (defaults to current working directory)
+    #[arg(long, default_value = ".")]
+    path: PathBuf,
+    /// Explicit Fastfile path
+    #[arg(long)]
+    fastfile: Option<PathBuf>,
+    /// Explicit `.xcodeproj` or `project.pbxproj` path
+    #[arg(long)]
+    pbxproj: Option<PathBuf>,
+    /// Explicit `Info.plist` path
+    #[arg(long)]
+    info_plist: Option<PathBuf>,
+    /// Explicit `PrivacyInfo.xcprivacy` path
+    #[arg(long)]
+    privacy_manifest: Option<PathBuf>,
+    /// Explicit `ExportOptions.plist` path
+    #[arg(long)]
+    export_options: Option<PathBuf>,
+    /// Explicit `build.gradle` or `build.gradle.kts` path
+    #[arg(long)]
+    gradle: Option<PathBuf>,
+    /// Explicit X.509 signing certificate (`.cer` DER or `.pem`)
+    #[arg(long)]
+    cert: Option<PathBuf>,
+    /// Explicit `.mobileprovision` file
+    #[arg(long)]
+    profile: Option<PathBuf>,
+    /// Explicit `.entitlements` plist file (validated against `--profile`)
+    #[arg(long)]
+    entitlements: Option<PathBuf>,
+    /// Explicit `AppIcon.appiconset` directory
+    #[arg(long)]
+    app_icon: Option<PathBuf>,
+    /// Explicit `.apk` or `.aab` archive for `META-INF/MANIFEST.MF` + AXML/Protobuf verification
+    #[arg(long)]
+    archive: Option<PathBuf>,
+    /// Explicit `.ipa` archive for PlugIns/.appex ITMS preflight
+    #[arg(long)]
+    ipa: Option<PathBuf>,
+    /// Explicit `.dSYM.zip` archive for Mach-O `LC_UUID` verification against `--ipa` or `--archive`
+    #[arg(long)]
+    dsym: Option<PathBuf>,
+    /// Expected iOS bundle identifier for signing verification
+    #[arg(long)]
+    bundle_id: Option<String>,
+    /// Expected Apple Developer Team ID
+    #[arg(long)]
+    team_id: Option<String>,
+    /// Minimum required Google Play `targetSdk` version (default 34)
+    #[arg(long, default_value_t = DEFAULT_MIN_PLAY_TARGET_SDK)]
+    min_target_sdk: u32,
+    /// Emit native CI annotations (`auto`, `github`, `gitlab`, `gitlab-json`, `bitrise`, `circleci`, `none`)
+    #[arg(long, default_value = "none")]
+    annotations: String,
+    /// Output full structured JSON report
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
+struct CoverageCmdArgs {
+    /// One or more coverage report files (`lcov.info`, `cobertura.xml`, `jacoco.xml`)
+    #[arg(required = true)]
+    files: Vec<PathBuf>,
+    /// Explicit format (`auto`, `lcov`, `cobertura`, `jacoco`)
+    #[arg(long, default_value = "auto")]
+    format: String,
+    /// Minimum aggregate line coverage percentage (e.g. 80 or 82.5)
+    #[arg(long = "min-coverage", value_name = "PCT")]
+    min_coverage: Option<String>,
+    /// Minimum aggregate branch coverage percentage
+    #[arg(long = "min-branch-coverage", value_name = "PCT")]
+    min_branch_coverage: Option<String>,
+    /// Minimum aggregate function coverage percentage
+    #[arg(long = "min-function-coverage", value_name = "PCT")]
+    min_function_coverage: Option<String>,
+    /// Minimum line coverage percentage for every individual file
+    #[arg(long = "min-file-coverage", value_name = "PCT")]
+    min_file_coverage: Option<String>,
+    /// Per-glob minimum coverage rule (`GLOB=PCT`, repeatable, e.g. `src/payments/*=95`)
+    #[arg(long = "file-threshold", value_name = "GLOB=PCT")]
+    file_thresholds: Vec<String>,
+    /// Ignore files matching glob pattern (repeatable, e.g. `**/Generated/**`)
+    #[arg(long = "ignore", value_name = "GLOB")]
+    ignore: Vec<String>,
+    /// Print Markdown PR summary table to stdout
+    #[arg(long)]
+    markdown: bool,
+    /// Write Markdown PR summary table to file
+    #[arg(long = "markdown-out", value_name = "PATH")]
+    markdown_out: Option<PathBuf>,
+    /// Emit native CI annotations (`auto`, `github`, `gitlab`, `gitlab-json`, `bitrise`, `circleci`, `none`)
+    #[arg(long, default_value = "none")]
+    annotations: String,
+    /// Output structured JSON coverage gate report
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
+struct ReleaseIosCmdArgs {
+    /// App Store Connect API base URL (defaults to https://api.appstoreconnect.apple.com)
+    #[arg(long)]
+    api_base_url: Option<String>,
+    /// App Store Connect bearer JWT token (alternative to `--key-file` signing)
+    #[arg(long)]
+    token: Option<String>,
+    /// Path to App Store Connect `.p8` ES256 private key
+    #[arg(long)]
+    key_file: Option<PathBuf>,
+    /// App Store Connect Key ID (`kid`)
+    #[arg(long)]
+    key_id: Option<String>,
+    /// App Store Connect Issuer ID (`iss`)
+    #[arg(long)]
+    issuer_id: Option<String>,
+    /// App Store Connect App ID
+    #[arg(long)]
+    app_id: Option<String>,
+    /// App Store Version ID
+    #[arg(long)]
+    version_id: Option<String>,
+    /// Optional Build ID to attach encryption declaration
+    #[arg(long)]
+    build_id: Option<String>,
+    /// Phased release action (`active`, `inactive`, `pause`, `resume`, `complete`, `delete`)
+    #[arg(long)]
+    phased_release: Option<String>,
+    /// Existing `appStoreVersionPhasedReleases` ID (for `pause`, `resume`, `complete`, `delete`)
+    #[arg(long)]
+    phased_release_id: Option<String>,
+    /// Age rating declaration JSON file (`AgeRatingDeclarationSpec`)
+    #[arg(long)]
+    age_rating_json: Option<PathBuf>,
+    /// Existing `ageRatingDeclarations` ID to PATCH
+    #[arg(long)]
+    age_rating_id: Option<String>,
+    /// App encryption declaration JSON file (`AppEncryptionDeclarationSpec`)
+    #[arg(long)]
+    encryption_json: Option<PathBuf>,
+    /// Submit for App Review via `reviewSubmissions` and poll state machine
+    #[arg(long)]
+    submit_review: bool,
+    /// Cancel an in-flight `reviewSubmissions` ID
+    #[arg(long)]
+    cancel_submission: Option<String>,
+    /// Maximum `GET /v1/reviewSubmissions/{id}` polls (default 16)
+    #[arg(long, default_value_t = 16)]
+    max_polls: usize,
+    /// Optional release-gate policy+metrics JSON (`{"policy":{...},"metrics":{...}}`)
+    #[arg(long)]
+    gate_json: Option<PathBuf>,
+    /// Validate age rating / release gate locally without making HTTP calls
+    #[arg(long)]
+    dry_run: bool,
+    /// Output structured JSON report
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
+struct ReleaseAndroidCmdArgs {
+    /// Google Play API base URL (defaults to https://androidpublisher.googleapis.com)
+    #[arg(long)]
+    api_base_url: Option<String>,
+    /// OAuth2 Bearer access token
+    #[arg(long)]
+    token: Option<String>,
+    /// Android application package name (e.g. `com.example.app`)
+    #[arg(long)]
+    package_name: String,
+    /// Target Play track (`production`, `beta`, `alpha`, `internal`)
+    #[arg(long, default_value = "production")]
+    track: String,
+    /// Optional `.aab` or `.apk` path to upload to Play Internal App Sharing (`internalappsharingartifacts`)
+    #[arg(long)]
+    internal_sharing_artifact: Option<PathBuf>,
+    /// Version code to release on `--track`
+    #[arg(long)]
+    version_code: Option<i64>,
+    /// Optional staged rollout user fraction (`0.0`..`1.0`, e.g. `0.1`)
+    #[arg(long)]
+    user_fraction: Option<f64>,
+    /// Comma-separated ISO 3166-1 alpha-2 country codes for `countryTargeting` (e.g. `US,FR,DE`)
+    #[arg(long)]
+    countries: Option<String>,
+    /// Include `restOfWorld` in `countryTargeting`
+    #[arg(long)]
+    rest_of_world: bool,
+    /// Offline `countryAvailability` JSON snapshot (for `--dry-run` validation)
+    #[arg(long)]
+    availability_json: Option<PathBuf>,
+    /// Optional release-gate policy+metrics JSON (`{"policy":{...},"metrics":{...}}`)
+    #[arg(long)]
+    gate_json: Option<PathBuf>,
+    /// Validate country matrix & release gate locally without making HTTP calls
+    #[arg(long)]
+    dry_run: bool,
+    /// Output structured JSON report
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
+struct InspectXcarchiveCmdArgs {
+    /// Path to `.xcarchive` directory or zipped `.xcarchive.zip`
+    path: PathBuf,
+    /// Do not fail when an embedded `.appex` omits `PrivacyInfo.xcprivacy`
+    #[arg(long)]
+    no_require_appex_privacy: bool,
+    /// Do not fail when `dSYMs/` is missing a matching `LC_UUID`
+    #[arg(long)]
+    no_require_dsym: bool,
+    /// Allow `get-task-allow=true` in archive entitlements (e.g., dev builds)
+    #[arg(long)]
+    allow_get_task_allow: bool,
+    /// Maximum uncompressed size cap in MiB when reading `.xcarchive.zip` (default 128 MiB)
+    #[arg(long, default_value_t = 128)]
+    max_mb: usize,
+    /// Output full structured JSON report
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
+struct ValidateStorekitCmdArgs {
+    /// Path to `.storekit` JSON configuration file
+    path: PathBuf,
+    /// Comma-separated required locale tags (e.g. `en_US,fr_FR`)
+    #[arg(long = "required-locales")]
+    required_locales: Option<String>,
+    /// Optional expected currency code/symbol (e.g. `USD`, `EUR`)
+    #[arg(long = "expected-currency")]
+    expected_currency: Option<String>,
+    /// Output structured JSON audit report
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
+struct ValidateAabCmdArgs {
+    /// Path to `.aab` Android App Bundle
+    path: PathBuf,
+    /// Maximum allowed `base` module download budget in MiB (default 150 MiB)
+    #[arg(long = "max-base-mb")]
+    max_base_mb: Option<f64>,
+    /// Maximum allowed total install-time (`base` + `install-time`/`conditional`) budget in MiB (default 200 MiB)
+    #[arg(long = "max-install-time-mb")]
+    max_install_time_mb: Option<f64>,
+    /// Minimum required Google Play `targetSdkVersion` (default 34)
+    #[arg(long, default_value_t = DEFAULT_MIN_PLAY_TARGET_SDK)]
+    min_target_sdk: u32,
+    /// Treat disabled ABI, density, or language splits as hard errors
+    #[arg(long)]
+    require_splits: bool,
+    /// Maximum uncompressed ZIP inspection cap in MiB (default 256 MiB)
+    #[arg(long, default_value_t = 256)]
+    max_mb: usize,
+    /// Output structured JSON report
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
+struct CiGenCmdArgs {
+    /// Target CI/CD provider (`github`, `gitlab`, or `bitrise`)
+    #[arg(long)]
+    provider: String,
+    /// Path to `Fastfile` (defaults to `./fastlane/Fastfile` or `./Fastfile`)
+    #[arg(long)]
+    fastfile: Option<PathBuf>,
+    /// Default git branch name (default `main`)
+    #[arg(long, default_value = "main")]
+    default_branch: String,
+    /// Workflow display name (default `Mobile CI/CD`)
+    #[arg(long, default_value = "Mobile CI/CD")]
+    workflow_name: String,
+    /// Pinned Xcode version for iOS jobs (default `16.2`)
+    #[arg(long, default_value = "16.2")]
+    xcode_version: String,
+    /// Pinned Java version for Android jobs (default `17`)
+    #[arg(long, default_value = "17")]
+    java_version: String,
+    /// Optional file path to write generated YAML (prints to stdout when omitted)
+    #[arg(long, short)]
+    output: Option<PathBuf>,
+    /// Output structured JSON result (including YAML, secrets, pinned actions & cache keys)
+    #[arg(long)]
+    json: bool,
 }
 
 fn resolve_fastfile_path(explicit: Option<&Path>) -> Result<PathBuf, String> {
@@ -1832,27 +1884,28 @@ fn run(cli: Cli) -> Result<(), String> {
             }
             Ok(())
         }
-        Some(Command::Doctor {
-            path,
-            fastfile,
-            pbxproj,
-            info_plist,
-            privacy_manifest,
-            export_options,
-            gradle,
-            cert,
-            profile,
-            entitlements,
-            app_icon,
-            archive,
-            ipa,
-            dsym,
-            bundle_id,
-            team_id,
-            min_target_sdk,
-            annotations,
-            json,
-        }) => {
+        Some(Command::Doctor(args)) => {
+            let DoctorCmdArgs {
+                path,
+                fastfile,
+                pbxproj,
+                info_plist,
+                privacy_manifest,
+                export_options,
+                gradle,
+                cert,
+                profile,
+                entitlements,
+                app_icon,
+                archive,
+                ipa,
+                dsym,
+                bundle_id,
+                team_id,
+                min_target_sdk,
+                annotations,
+                json,
+            } = *args;
             let redactor = SecretRedactor::from_process_env();
             let opts = DoctorOptions {
                 project_dir: path,
@@ -1933,20 +1986,21 @@ fn run(cli: Cli) -> Result<(), String> {
             }
             Ok(())
         }
-        Some(Command::Coverage {
-            files,
-            format,
-            min_coverage,
-            min_branch_coverage,
-            min_function_coverage,
-            min_file_coverage,
-            file_thresholds,
-            ignore,
-            markdown,
-            markdown_out,
-            annotations,
-            json,
-        }) => {
+        Some(Command::Coverage(args)) => {
+            let CoverageCmdArgs {
+                files,
+                format,
+                min_coverage,
+                min_branch_coverage,
+                min_function_coverage,
+                min_file_coverage,
+                file_thresholds,
+                ignore,
+                markdown,
+                markdown_out,
+                annotations,
+                json,
+            } = *args;
             let redactor = SecretRedactor::from_process_env();
             let explicit_fmt = match format.to_ascii_lowercase().as_str() {
                 "auto" => None,
@@ -2640,27 +2694,28 @@ fn run(cli: Cli) -> Result<(), String> {
             }
             Ok(())
         }
-        Some(Command::ReleaseIos {
-            api_base_url,
-            token,
-            key_file,
-            key_id,
-            issuer_id,
-            app_id,
-            version_id,
-            build_id,
-            phased_release,
-            phased_release_id,
-            age_rating_json,
-            age_rating_id,
-            encryption_json,
-            submit_review,
-            cancel_submission,
-            max_polls,
-            gate_json,
-            dry_run,
-            json,
-        }) => {
+        Some(Command::ReleaseIos(args)) => {
+            let ReleaseIosCmdArgs {
+                api_base_url,
+                token,
+                key_file,
+                key_id,
+                issuer_id,
+                app_id,
+                version_id,
+                build_id,
+                phased_release,
+                phased_release_id,
+                age_rating_json,
+                age_rating_id,
+                encryption_json,
+                submit_review,
+                cancel_submission,
+                max_polls,
+                gate_json,
+                dry_run,
+                json,
+            } = *args;
             let age_rating: Option<AgeRatingDeclarationSpec> = if let Some(ref p) = age_rating_json
             {
                 let raw = fs::read_to_string(p)
@@ -2883,21 +2938,22 @@ fn run(cli: Cli) -> Result<(), String> {
             }
             Ok(())
         }
-        Some(Command::ReleaseAndroid {
-            api_base_url,
-            token,
-            package_name,
-            track,
-            internal_sharing_artifact,
-            version_code,
-            user_fraction,
-            countries,
-            rest_of_world,
-            availability_json,
-            gate_json,
-            dry_run,
-            json,
-        }) => {
+        Some(Command::ReleaseAndroid(args)) => {
+            let ReleaseAndroidCmdArgs {
+                api_base_url,
+                token,
+                package_name,
+                track,
+                internal_sharing_artifact,
+                version_code,
+                user_fraction,
+                countries,
+                rest_of_world,
+                availability_json,
+                gate_json,
+                dry_run,
+                json,
+            } = *args;
             let country_targeting = countries.as_ref().map(|csv| PlayCountryTargetingSpec {
                 countries: csv
                     .split(',')
@@ -3182,6 +3238,244 @@ fn run(cli: Cli) -> Result<(), String> {
                 );
             } else {
                 println!("{rendered}");
+            }
+            Ok(())
+        }
+        Some(Command::InspectXcarchive(args)) => {
+            let InspectXcarchiveCmdArgs {
+                path,
+                no_require_appex_privacy,
+                no_require_dsym,
+                allow_get_task_allow,
+                max_mb,
+                json,
+            } = *args;
+            let opts = XcarchiveOptions {
+                require_app_privacy_manifest: true,
+                require_appex_privacy_manifest: !no_require_appex_privacy,
+                require_dsym_match: !no_require_dsym,
+                allow_get_task_allow,
+            };
+            let report = if path.is_dir() {
+                inspect_xcarchive_dir(&path, &opts).map_err(|e| e.to_string())?
+            } else {
+                let bytes = fs::read(&path)
+                    .map_err(|e| format!("failed reading {}: {e}", path.display()))?;
+                let cap = max_mb.saturating_mul(1024 * 1024);
+                let limits = ZipLimits {
+                    max_total_uncompressed_bytes: cap,
+                    max_entry_uncompressed_bytes: cap,
+                    ..ZipLimits::default()
+                };
+                inspect_xcarchive_zip_bytes(&bytes, limits, &opts).map_err(|e| e.to_string())?
+            };
+            if json {
+                let out = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+                println!("{out}");
+            } else {
+                println!(
+                    ".xcarchive {} ({} v{} [{}]) — {} extensions, {} watch apps, {} dSYMs: {}",
+                    report.app.bundle_name,
+                    report
+                        .app
+                        .bundle_identifier
+                        .as_deref()
+                        .unwrap_or("<unknown>"),
+                    report.app.short_version.as_deref().unwrap_or("?"),
+                    report.app.build_version.as_deref().unwrap_or("?"),
+                    report.extensions.len(),
+                    report.watch_apps.len(),
+                    report.dsyms.len(),
+                    if report.valid { "VALID" } else { "INVALID" }
+                );
+                for err in &report.errors {
+                    println!("  [ERROR] {}: {}", err.code, err.message);
+                }
+                for warn in &report.warnings {
+                    println!("  [WARN]  {}: {}", warn.code, warn.message);
+                }
+            }
+            if !report.valid {
+                return Err(format!(
+                    ".xcarchive validation failed with {} error(s)",
+                    report.errors.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::ValidateStorekit(args)) => {
+            let ValidateStorekitCmdArgs {
+                path,
+                required_locales,
+                expected_currency,
+                json,
+            } = *args;
+            let req_locales: Vec<String> = required_locales
+                .as_deref()
+                .map(|s| {
+                    s.split(',')
+                        .map(str::trim)
+                        .filter(|x| !x.is_empty())
+                        .map(String::from)
+                        .collect()
+                })
+                .unwrap_or_default();
+            let opts = StoreKitValidationOptions {
+                required_locales: req_locales,
+                expected_currency,
+            };
+            let report = validate_storekit_file(&path, &opts).map_err(|e| e.to_string())?;
+            if json {
+                let out = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+                println!("{out}");
+            } else {
+                println!(
+                    "StoreKit config ({} products, {} groups, {} subscriptions, {} offers): {}",
+                    report.product_count,
+                    report.subscription_group_count,
+                    report.subscription_count,
+                    report.offer_count,
+                    if report.valid { "VALID" } else { "INVALID" }
+                );
+                for err in &report.errors {
+                    println!("  [ERROR] {}: {}", err.code, err.message);
+                }
+                for warn in &report.warnings {
+                    println!("  [WARN]  {}: {}", warn.code, warn.message);
+                }
+            }
+            if !report.valid {
+                return Err(format!(
+                    "StoreKit configuration audit failed with {} error(s)",
+                    report.errors.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::ValidateAab(args)) => {
+            let ValidateAabCmdArgs {
+                path,
+                max_base_mb,
+                max_install_time_mb,
+                min_target_sdk,
+                require_splits,
+                max_mb,
+                json,
+            } = *args;
+            let cap = max_mb.saturating_mul(1024 * 1024);
+            let limits = ZipLimits {
+                max_total_uncompressed_bytes: cap,
+                max_entry_uncompressed_bytes: cap,
+                ..ZipLimits::default()
+            };
+            let max_base_bytes = match max_base_mb {
+                Some(mb) if mb.is_finite() && mb > 0.0 => (mb * 1024.0 * 1024.0) as usize,
+                Some(other) => {
+                    return Err(format!("invalid --max-base-mb value: {other}"));
+                }
+                None => DEFAULT_PLAY_MAX_BASE_BYTES,
+            };
+            let max_install_time_bytes = match max_install_time_mb {
+                Some(mb) if mb.is_finite() && mb > 0.0 => (mb * 1024.0 * 1024.0) as usize,
+                Some(other) => {
+                    return Err(format!("invalid --max-install-time-mb value: {other}"));
+                }
+                None => DEFAULT_PLAY_MAX_INSTALL_TIME_BYTES,
+            };
+            let opts = AabBudgetOptions {
+                min_target_sdk: i64::from(min_target_sdk),
+                max_base_bytes,
+                max_install_time_bytes,
+                require_abi_splits: require_splits,
+                require_density_splits: require_splits,
+                require_language_splits: require_splits,
+                require_64bit_abi: true,
+            };
+            let report = validate_aab_feature_delivery_file(&path, limits, &opts)
+                .map_err(|e| e.to_string())?;
+            if json {
+                let out = serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?;
+                println!("{out}");
+            } else {
+                println!(
+                    "AAB {} ({} modules, base={}B/{}B, install-time={}B/{}B, on-demand={}B): {}",
+                    report
+                        .base_report
+                        .manifest
+                        .package_name
+                        .as_deref()
+                        .unwrap_or("<unknown>"),
+                    report.modules.len(),
+                    report.base_download_bytes,
+                    report.max_base_bytes,
+                    report.install_time_download_bytes,
+                    report.max_install_time_bytes,
+                    report.on_demand_download_bytes,
+                    if report.valid { "VALID" } else { "INVALID" }
+                );
+                for err in &report.errors {
+                    println!("  [ERROR] {}: {}", err.code, err.message);
+                }
+                for warn in &report.warnings {
+                    println!("  [WARN]  {}: {}", warn.code, warn.message);
+                }
+            }
+            if !report.valid {
+                return Err(format!(
+                    "AAB Play Feature Delivery validation failed with {} error(s)",
+                    report.errors.len()
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::CiGen(args)) => {
+            let CiGenCmdArgs {
+                provider,
+                fastfile,
+                default_branch,
+                workflow_name,
+                xcode_version,
+                java_version,
+                output,
+                json,
+            } = *args;
+            let prov = CiGenProvider::parse_str(&provider).map_err(|e| e.to_string())?;
+            let ff_path = resolve_fastfile_path(fastfile.as_deref())?;
+            let opts = CiGenOptions {
+                provider: prov,
+                workflow_name,
+                default_branch,
+                xcode_version,
+                java_version,
+                fastlane_rs_version: env!("CARGO_PKG_VERSION").to_string(),
+                ios_signing_override: None,
+                android_signing_override: None,
+            };
+            let result =
+                generate_ci_workflow_from_file(&ff_path, &opts).map_err(|e| e.to_string())?;
+            validate_generated_workflow(&result).map_err(|e| e.to_string())?;
+            if json {
+                let out = serde_json::to_string_pretty(&result).map_err(|e| e.to_string())?;
+                println!("{out}");
+            } else if let Some(out_path) = output {
+                if let Some(parent) = out_path.parent() {
+                    if !parent.as_os_str().is_empty() {
+                        fs::create_dir_all(parent).map_err(|e| {
+                            format!("failed creating directory {}: {e}", parent.display())
+                        })?;
+                    }
+                }
+                fs::write(&out_path, &result.yaml)
+                    .map_err(|e| format!("failed writing {}: {e}", out_path.display()))?;
+                println!(
+                    "Wrote {:?} CI workflow ({} lanes, {} pinned actions) to {}",
+                    result.provider,
+                    result.inspection.lanes.len(),
+                    result.pinned_actions.len(),
+                    out_path.display()
+                );
+            } else {
+                print!("{}", result.yaml);
             }
             Ok(())
         }
@@ -3561,11 +3855,7 @@ mod tests {
         .expect("parse doctor");
         assert!(matches!(
             doc.command,
-            Some(Command::Doctor {
-                min_target_sdk: 35,
-                json: true,
-                ..
-            })
+            Some(Command::Doctor(ref a)) if a.min_target_sdk == 35 && a.json
         ));
 
         let pm = Cli::try_parse_from([
@@ -3621,7 +3911,7 @@ mod tests {
         .expect("parse coverage");
         assert!(matches!(
             cov.command,
-            Some(Command::Coverage { markdown: true, .. })
+            Some(Command::Coverage(ref a)) if a.markdown
         ));
 
         let ai = Cli::try_parse_from([
@@ -3854,12 +4144,7 @@ mod tests {
         .expect("parse release-ios");
         assert!(matches!(
             rios.command,
-            Some(Command::ReleaseIos {
-                submit_review: true,
-                dry_run: true,
-                json: true,
-                ..
-            })
+            Some(Command::ReleaseIos(ref a)) if a.submit_review && a.dry_run && a.json
         ));
 
         let rand = Cli::try_parse_from([
@@ -3879,11 +4164,7 @@ mod tests {
         .expect("parse release-android");
         assert!(matches!(
             rand.command,
-            Some(Command::ReleaseAndroid {
-                dry_run: true,
-                json: true,
-                ..
-            })
+            Some(Command::ReleaseAndroid(ref a)) if a.dry_run && a.json
         ));
 
         let audit = Cli::try_parse_from([
@@ -3920,6 +4201,72 @@ mod tests {
         assert!(matches!(
             sbom.command,
             Some(Command::Sbom { validate: true, .. })
+        ));
+    }
+
+    #[test]
+    fn cli_parses_pass10_subcommands() {
+        let xc = Cli::try_parse_from([
+            "fastlane-rs",
+            "inspect-xcarchive",
+            "build/MyApp.xcarchive",
+            "--allow-get-task-allow",
+            "--json",
+        ])
+        .expect("parse inspect-xcarchive");
+        assert!(matches!(
+            xc.command,
+            Some(Command::InspectXcarchive(ref a)) if a.allow_get_task_allow && a.json
+        ));
+
+        let sk = Cli::try_parse_from([
+            "fastlane-rs",
+            "validate-storekit",
+            "Configuration.storekit",
+            "--required-locales",
+            "en_US,fr_FR",
+            "--expected-currency",
+            "USD",
+            "--json",
+        ])
+        .expect("parse validate-storekit");
+        assert!(matches!(
+            sk.command,
+            Some(Command::ValidateStorekit(ref a)) if a.json
+        ));
+
+        let aab = Cli::try_parse_from([
+            "fastlane-rs",
+            "validate-aab",
+            "app-release.aab",
+            "--max-base-mb",
+            "150",
+            "--max-install-time-mb",
+            "200",
+            "--require-splits",
+            "--json",
+        ])
+        .expect("parse validate-aab");
+        assert!(matches!(
+            aab.command,
+            Some(Command::ValidateAab(ref a)) if a.require_splits && a.json
+        ));
+
+        let cg = Cli::try_parse_from([
+            "fastlane-rs",
+            "ci-gen",
+            "--provider",
+            "github",
+            "--fastfile",
+            "fastlane/Fastfile",
+            "--default-branch",
+            "main",
+            "--json",
+        ])
+        .expect("parse ci-gen");
+        assert!(matches!(
+            cg.command,
+            Some(Command::CiGen(ref a)) if a.json
         ));
     }
 }

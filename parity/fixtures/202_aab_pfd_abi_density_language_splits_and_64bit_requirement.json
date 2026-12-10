@@ -1,0 +1,34 @@
+{
+  "kind": "aab_feature_delivery",
+  "require_abi_splits": true,
+  "require_density_splits": true,
+  "require_language_splits": true,
+  "base": {
+    "package_name": "com.example.splits",
+    "dex_bytes": 1024,
+    "abi_sizes": {
+      "armeabi-v7a": 2048
+    },
+    "densities": [
+      "hdpi",
+      "xhdpi",
+      "xxhdpi"
+    ],
+    "languages": [
+      "en",
+      "fr"
+    ]
+  },
+  "bundle_config": {
+    "split_abi": false,
+    "split_density": false,
+    "split_language": false
+  },
+  "expected_valid": false,
+  "expected_error_codes": [
+    "aab_missing_64bit_abi",
+    "aab_abi_splits_required",
+    "aab_density_splits_disabled",
+    "aab_language_splits_disabled"
+  ]
+}

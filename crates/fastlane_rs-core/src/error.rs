@@ -94,6 +94,12 @@ pub enum FastlaneError {
     #[error("supply-chain error: {message}")]
     SupplyChainError { message: String },
 
+    #[error("storekit error: {message}")]
+    StoreKitError { message: String },
+
+    #[error("ci-gen error: {message}")]
+    CiGenError { message: String },
+
     #[error("i/o error: {0}")]
     IoError(#[from] std::io::Error),
 

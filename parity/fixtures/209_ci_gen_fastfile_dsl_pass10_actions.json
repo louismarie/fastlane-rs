@@ -1,0 +1,18 @@
+{
+  "kind": "lane_plan",
+  "platform": "ios",
+  "lane": "preupload",
+  "fastfile": "platform :ios do\n  lane :preupload do\n    xcarchive_inspect(path: \"build/MyApp.xcarchive\")\n    storekit_validate(path: \"StoreKit/Config.storekit\")\n    aab_validate(path: \"app/build/outputs/bundle/release/app-release.aab\")\n    generate_ci(provider: \"github\")\n  end\nend\n",
+  "expected_steps": [
+    "xcarchive_inspect",
+    "storekit_validate",
+    "aab_validate",
+    "generate_ci"
+  ],
+  "expected_canonical_steps": [
+    "inspect_xcarchive",
+    "validate_storekit",
+    "validate_aab",
+    "ci_gen"
+  ]
+}

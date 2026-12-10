@@ -1,0 +1,70 @@
+{
+  "kind": "xcarchive_inspect",
+  "app": {
+    "name": "MyApp.app",
+    "bundle_id": "com.example.app",
+    "short_version": "5.0.0",
+    "build_version": "500",
+    "min_os": "16.0",
+    "uuids": {
+      "arm64": "11111111-2222-3333-4444-555555555555"
+    },
+    "privacy": "valid"
+  },
+  "extensions": [
+    {
+      "name": "MyClip.app",
+      "is_app_clip": true,
+      "has_ns_app_clip": true,
+      "bundle_id": "com.example.app.Clip",
+      "short_version": "5.0.0",
+      "build_version": "500",
+      "min_os": "16.0",
+      "uuids": {
+        "arm64": "DDDDDDDD-EEEE-FFFF-1111-222222222222"
+      },
+      "privacy": "valid"
+    }
+  ],
+  "watch_apps": [
+    {
+      "name": "MyWatch.app",
+      "bundle_id": "com.example.app.watchkitapp",
+      "short_version": "5.0.0",
+      "build_version": "500",
+      "companion_bundle_id": "com.example.app",
+      "uuids": {
+        "arm64": "EEEEEEEE-FFFF-1111-2222-333333333333"
+      }
+    }
+  ],
+  "dsyms": [
+    {
+      "name": "MyApp.app.dSYM",
+      "binary": "MyApp",
+      "uuids": {
+        "arm64": "11111111-2222-3333-4444-555555555555"
+      }
+    },
+    {
+      "name": "MyClip.app.dSYM",
+      "binary": "MyClip",
+      "uuids": {
+        "arm64": "DDDDDDDD-EEEE-FFFF-1111-222222222222"
+      }
+    },
+    {
+      "name": "MyWatch.app.dSYM",
+      "binary": "MyWatch",
+      "uuids": {
+        "arm64": "EEEEEEEE-FFFF-1111-2222-333333333333"
+      }
+    }
+  ],
+  "expected_valid": true,
+  "expected_extension_count": 1,
+  "expected_watch_count": 1,
+  "expected_extension_kinds": [
+    "app_clip"
+  ]
+}

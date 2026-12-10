@@ -1,0 +1,16 @@
+{
+  "kind": "ci_gen_workflow",
+  "provider": "github",
+  "default_branch": "main; rm -rf / && $(id)\nevil",
+  "workflow_name": "CI \"Quoted\" \nInjected",
+  "fastfile": "platform :ios do\n  lane :beta do\n    gym(scheme: \"App\")\n  end\nend\n",
+  "expected_lane_count": 1,
+  "must_contain": [
+    "name: \"CI \\\"Quoted\\\"  Injected\"",
+    "branches: [\"main; rm -rf / && $(id) evil\"]",
+    "fastlane-rs run ios beta"
+  ],
+  "must_not_contain": [
+    "\nevil"
+  ]
+}

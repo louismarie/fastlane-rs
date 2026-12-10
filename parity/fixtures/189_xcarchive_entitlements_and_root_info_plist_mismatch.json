@@ -1,0 +1,41 @@
+{
+  "kind": "xcarchive_inspect",
+  "root": {
+    "bundle_id": "com.example.app",
+    "short_version": "9.9.9",
+    "build_version": "999",
+    "team": "TEAM123456"
+  },
+  "app": {
+    "name": "MyApp.app",
+    "bundle_id": "com.example.app",
+    "short_version": "2.0.0",
+    "build_version": "200",
+    "min_os": "16.0",
+    "uuids": {
+      "arm64": "11111111-2222-3333-4444-555555555555"
+    },
+    "privacy": "valid",
+    "entitlements": {
+      "application_identifier": "WRONGTEAM9.com.example.app",
+      "team_identifier": "WRONGTEAM9",
+      "get_task_allow": true
+    }
+  },
+  "dsyms": [
+    {
+      "name": "MyApp.app.dSYM",
+      "binary": "MyApp",
+      "uuids": {
+        "arm64": "11111111-2222-3333-4444-555555555555"
+      }
+    }
+  ],
+  "expected_valid": false,
+  "expected_error_codes": [
+    "root_plist_short_version_mismatch",
+    "root_plist_build_version_mismatch",
+    "entitlements_get_task_allow_enabled",
+    "entitlements_team_mismatch"
+  ]
+}

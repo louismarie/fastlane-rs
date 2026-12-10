@@ -1,0 +1,69 @@
+{
+  "kind": "xcarchive_inspect",
+  "app": {
+    "name": "MyApp.app",
+    "bundle_id": "com.example.app",
+    "short_version": "1.0.0",
+    "build_version": "1",
+    "min_os": "16.0",
+    "uuids": {
+      "arm64": "11111111-2222-3333-4444-555555555555"
+    },
+    "privacy": "valid"
+  },
+  "extensions": [
+    {
+      "name": "UnknownExt.appex",
+      "bundle_id": "com.example.app.unknown",
+      "short_version": "1.0.0",
+      "build_version": "1",
+      "min_os": "16.0",
+      "extension_point": "com.fake.not-a-real-extension-point",
+      "uuids": {
+        "arm64": "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"
+      },
+      "privacy": "missing"
+    },
+    {
+      "name": "BrokenPrivacy.appex",
+      "bundle_id": "com.example.app.share",
+      "short_version": "1.0.0",
+      "build_version": "1",
+      "min_os": "16.0",
+      "uuids": {
+        "arm64": "CCCCCCCC-DDDD-EEEE-FFFF-111111111111"
+      },
+      "privacy": "invalid"
+    }
+  ],
+  "dsyms": [
+    {
+      "name": "MyApp.app.dSYM",
+      "binary": "MyApp",
+      "uuids": {
+        "arm64": "11111111-2222-3333-4444-555555555555"
+      }
+    },
+    {
+      "name": "UnknownExt.appex.dSYM",
+      "binary": "UnknownExt",
+      "uuids": {
+        "arm64": "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"
+      }
+    },
+    {
+      "name": "BrokenPrivacy.appex.dSYM",
+      "binary": "BrokenPrivacy",
+      "uuids": {
+        "arm64": "CCCCCCCC-DDDD-EEEE-FFFF-111111111111"
+      }
+    }
+  ],
+  "expected_valid": false,
+  "expected_error_codes": [
+    "appex_invalid_extension_point",
+    "appex_privacy_manifest_missing",
+    "appex_missing_extension_point",
+    "appex_privacy_manifest_invalid"
+  ]
+}

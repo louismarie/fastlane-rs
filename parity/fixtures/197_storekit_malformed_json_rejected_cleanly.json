@@ -1,0 +1,5 @@
+{
+  "kind": "storekit_audit",
+  "storekit_raw": "{ \"version\": { \"major\": 3, \"products\": [BROKEN",
+  "expect_parse_error": true
+}

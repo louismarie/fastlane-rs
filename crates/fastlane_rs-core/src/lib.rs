@@ -10,6 +10,7 @@ pub mod bplist;
 pub mod build_cmd;
 pub mod build_log;
 pub mod call_graph;
+pub mod ci_gen;
 pub mod ci_helpers;
 pub mod coverage;
 pub mod crypto;
@@ -36,9 +37,11 @@ pub mod redact;
 pub mod release;
 pub mod store_release;
 pub mod store_sync;
+pub mod storekit;
 pub mod supply_chain;
 pub mod testers;
 pub mod x509;
+pub mod xcarchive;
 pub mod zip;
 
 pub use api::{
@@ -112,6 +115,14 @@ pub use build_log::{
 pub use call_graph::{
     analyze_fastfile_call_graph, format_call_graph_dot, CallGraphEdge, CallGraphNode,
     FastfileCallGraph,
+};
+pub use ci_gen::{
+    generate_ci_workflow_from_fastfile, generate_ci_workflow_from_file, inspect_fastfile_for_ci,
+    posix_shell_quote, validate_generated_workflow, yaml_double_quote, AndroidSigningMode,
+    CiDetectedLane, CiFastfileInspection, CiGenOptions, CiGenProvider, CiGenResult, CiLaneRole,
+    IosSigningMode, BITRISE_STEP_CACHE_PULL, BITRISE_STEP_CACHE_PUSH, BITRISE_STEP_DEPLOY,
+    BITRISE_STEP_GIT_CLONE, BITRISE_STEP_SCRIPT, GH_ACTION_CACHE, GH_ACTION_CHECKOUT,
+    GH_ACTION_SETUP_JAVA, GH_ACTION_SETUP_XCODE, GH_ACTION_UPLOAD_ARTIFACT,
 };
 pub use ci_helpers::{
     build_slack_block_kit_payload, changelog_from_git_repo, detect_ci_provider,
@@ -225,14 +236,18 @@ pub use parser::{
     FastlaneConfigBundle,
 };
 pub use pb::{
-    decode_zigzag32, decode_zigzag64, encode_aapt_manifest, encode_bundle_config_detailed,
-    encode_zigzag32, encode_zigzag64, inspect_aab_protobuf_bytes, inspect_aab_protobuf_file,
-    parse_aapt_manifest, parse_aapt_xml_node, parse_bundle_config_detailed, validate_aab_release,
-    AabManifestComponent, AabManifestInfo, AabManifestSpec, AabPreflightIssue,
-    AabPreflightSeverity, AabProtobufReport, AabReleasePreflightReport, AaptXmlAttribute,
-    AaptXmlElement, AaptXmlValue, BundleConfigDetails, BundleSplitDimension, BundleType,
-    ProtoDecoder, ProtoEncoder, ProtoField, ProtoValue, SplitDimensionKind, WireType,
-    MAX_PROTO_DEPTH, MAX_PROTO_FIELDS, MAX_VARINT_BYTES,
+    decode_zigzag32, decode_zigzag64, encode_aapt_feature_manifest, encode_aapt_manifest,
+    encode_bundle_config_detailed, encode_zigzag32, encode_zigzag64, inspect_aab_protobuf_bytes,
+    inspect_aab_protobuf_file, parse_aapt_manifest, parse_aapt_xml_node,
+    parse_bundle_config_detailed, validate_aab_feature_delivery_bytes,
+    validate_aab_feature_delivery_file, validate_aab_release, AabBudgetOptions,
+    AabFeatureDeliveryReport, AabFeatureModuleInfo, AabFeatureModuleSpec, AabManifestComponent,
+    AabManifestInfo, AabManifestSpec, AabPreflightIssue, AabPreflightSeverity, AabProtobufReport,
+    AabReleasePreflightReport, AaptXmlAttribute, AaptXmlElement, AaptXmlValue, BundleConfigDetails,
+    BundleSplitDimension, BundleType, PlayFeatureCondition, PlayModuleDeliveryMode, ProtoDecoder,
+    ProtoEncoder, ProtoField, ProtoValue, SplitDimensionKind, WireType, ANDROID_DIST_NS,
+    DEFAULT_PLAY_MAX_BASE_BYTES, DEFAULT_PLAY_MAX_INSTALL_TIME_BYTES, MAX_PROTO_DEPTH,
+    MAX_PROTO_FIELDS, MAX_VARINT_BYTES,
 };
 pub use pbxproj::{
     format_openstep_string, increment_pbxproj_build_number, increment_pbxproj_version_number,
@@ -292,6 +307,12 @@ pub use store_sync::{
     StoreDiffOptions, StoreSyncExecutionResult, StoreSyncMockConfig, StoreSyncPlan,
     SupplyIncrementalSyncParams,
 };
+pub use storekit::{
+    is_valid_storekit_locale, is_valid_storekit_product_id, parse_iso8601_timestamp,
+    parse_storekit_price, validate_storekit_file, validate_storekit_str, ParsedStoreKitPrice,
+    StoreKitAuditReport, StoreKitIssue, StoreKitSeverity, StoreKitValidationOptions,
+    VALID_OFFER_PAYMENT_MODES, VALID_OFFER_PERIODS, VALID_PRODUCT_TYPES, VALID_RECURRING_PERIODS,
+};
 pub use supply_chain::{
     audit_dependencies, audit_report_to_annotations, build_cocoapods_purl, build_maven_purl,
     build_swift_purl, classify_gradle_version, deterministic_cyclonedx_serial_number,
@@ -316,6 +337,13 @@ pub use x509::{
     parse_x509_der, parse_x509_pem, pem_to_x509_der, utc_ymdhms_to_unix, verify_signing_identity,
     x509_der_to_pem, SigningIssue, SigningIssueSeverity, SigningVerificationReport,
     SigningVerifyOptions, TestX509Spec, X509Certificate,
+};
+pub use xcarchive::{
+    classify_extension_point, inspect_xcarchive_dir, inspect_xcarchive_map,
+    inspect_xcarchive_zip_bytes, is_strict_bundle_id_child, parse_os_version, XcarchiveAppInfo,
+    XcarchiveDsymInfo, XcarchiveEntitlementsSummary, XcarchiveExtensionInfo, XcarchiveIssue,
+    XcarchiveOptions, XcarchiveReport, XcarchiveRootInfo, XcarchiveSeverity, XcarchiveWatchAppInfo,
+    KNOWN_EXTENSION_POINT_IDS,
 };
 pub use zip::{
     crc32_ieee, validate_entry_path, SafeZipArchive, ZipEntryMeta, ZipLimits, ZipWriter,

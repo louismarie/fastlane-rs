@@ -1,0 +1,21 @@
+{
+  "kind": "ci_gen_workflow",
+  "provider": "bitrise",
+  "fastfile": "default_platform(:ios)\n\nplatform :ios do\n  before_all do\n    cocoapods\n  end\n\n  desc \"Run iOS unit tests\"\n  lane :test do\n    scan(scheme: \"MyApp\")\n  end\n\n  desc \"Deploy iOS beta to TestFlight\"\n  lane :beta do\n    match(type: \"appstore\")\n    gym(scheme: \"MyApp\")\n    pilot(skip_waiting_for_build_processing: true)\n    slack(message: \"iOS beta uploaded\")\n  end\n\n  desc \"Release iOS to App Store\"\n  lane :release do\n    match(type: \"appstore\")\n    gym(scheme: \"MyApp\")\n    deliver(submit_for_review: true)\n  end\n\n  private_lane :internal_helper do\n    puts(\"private helper must not become a CI job\")\n  end\nend\n\nplatform :android do\n  desc \"Run Android unit tests\"\n  lane :test do\n    gradle(task: \"testReleaseUnitTest\")\n  end\n\n  desc \"Deploy Android release AAB to Play\"\n  lane :release do\n    gradle(task: \"bundleRelease\")\n    supply(track: \"production\")\n  end\nend\n",
+  "expected_filename": "bitrise.yml",
+  "expected_lane_count": 5,
+  "must_contain": [
+    "format_version: \"13\"",
+    "git-clone@8.2.2",
+    "cache-pull@2.8.1",
+    "cache-push@2.8.0",
+    "script@1.2.1",
+    "deploy-to-bitrise-io@2.9.0",
+    "trigger_map:",
+    "fastlane-rs doctor --annotations bitrise",
+    "fastlane-rs run ios beta"
+  ],
+  "must_not_contain": [
+    "internal_helper"
+  ]
+}

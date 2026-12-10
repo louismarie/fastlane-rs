@@ -1,0 +1,43 @@
+{
+  "kind": "aab_feature_delivery",
+  "base": {
+    "package_name": "com.example.app",
+    "dex_bytes": 1024
+  },
+  "bundle_config": {
+    "split_abi": true,
+    "split_density": true,
+    "split_language": true
+  },
+  "feature_modules": [
+    {
+      "dir_name": "feature_conflict",
+      "split_name": "wrong_split_name",
+      "package_name": "com.other.pkg",
+      "delivery": "install_time",
+      "conflicting_delivery": "on_demand",
+      "uses_splits": [
+        "nonexistent_module"
+      ]
+    },
+    {
+      "dir_name": "feature_nodelivery",
+      "split_name": "feature_nodelivery"
+    },
+    {
+      "dir_name": "feature_empty_cond",
+      "split_name": "feature_empty_cond",
+      "delivery": "conditional",
+      "emit_empty_conditions": true
+    }
+  ],
+  "expected_valid": false,
+  "expected_error_codes": [
+    "aab_module_package_mismatch",
+    "aab_module_split_name_mismatch",
+    "aab_module_conflicting_delivery_mode",
+    "aab_module_unknown_uses_split",
+    "aab_module_missing_delivery_mode",
+    "aab_module_empty_conditions"
+  ]
+}

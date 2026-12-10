@@ -30,7 +30,7 @@ use crate::crypto::{hex_encode, sha256};
 use crate::error::FastlaneError;
 use crate::zip::{SafeZipArchive, ZipLimits};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
@@ -1537,4 +1537,1005 @@ pub fn validate_aab_release(
         errors,
         warnings,
     }
+}
+
+// ---------------------------------------------------------------------------
+// Android Play Feature Delivery Multi-Module `.aab` & Size Budget Validator
+// ---------------------------------------------------------------------------
+
+/// Official Android Play Feature Delivery distribution XML namespace.
+pub const ANDROID_DIST_NS: &str = "http://schemas.android.com/apk/distribution";
+/// Default Google Play maximum download size for the `base` module (150 MiB).
+pub const DEFAULT_PLAY_MAX_BASE_BYTES: usize = 150 * 1024 * 1024;
+/// Default Google Play maximum combined download size for `base` + all install-time modules (200 MiB).
+pub const DEFAULT_PLAY_MAX_INSTALL_TIME_BYTES: usize = 200 * 1024 * 1024;
+
+/// Play Feature Delivery mode for an `.aab` module.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, PartialOrd, Ord)]
+#[serde(rename_all = "snake_case")]
+pub enum PlayModuleDeliveryMode {
+    Base,
+    InstallTime,
+    OnDemand,
+    Conditional,
+    FastFollow,
+    Unknown,
+}
+
+/// Conditional delivery predicate parsed from `<dist:conditions>`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(tag = "kind", rename_all = "snake_case")]
+pub enum PlayFeatureCondition {
+    DeviceFeature {
+        name: String,
+    },
+    MinSdk {
+        value: i64,
+    },
+    MaxSdk {
+        value: i64,
+    },
+    UserCountries {
+        exclude: bool,
+        countries: Vec<String>,
+    },
+    DeviceGroups {
+        groups: Vec<String>,
+    },
+}
+
+/// Specification for encoding an authentic dynamic feature module protobuf `AndroidManifest.xml`.
+#[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct AabFeatureModuleSpec {
+    pub package_name: String,
+    pub split_name: String,
+    pub delivery_mode: Option<PlayModuleDeliveryMode>,
+    /// Optional conflicting second delivery mode (for negative testing / validation).
+    #[serde(default)]
+    pub extra_conflicting_delivery: Option<PlayModuleDeliveryMode>,
+    #[serde(default)]
+    pub removable: Option<bool>,
+    #[serde(default)]
+    pub fusing_include: Option<bool>,
+    #[serde(default)]
+    pub instant: Option<bool>,
+    #[serde(default)]
+    pub title: Option<String>,
+    #[serde(default)]
+    pub conditions: Vec<PlayFeatureCondition>,
+    /// Emit an empty `<dist:conditions/>` tag even when `conditions` is empty (for negative testing).
+    #[serde(default)]
+    pub emit_empty_conditions: bool,
+    #[serde(default)]
+    pub uses_splits: Vec<String>,
+}
+
+/// Inspected module inside a multi-module Android App Bundle (`.aab`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct AabFeatureModuleInfo {
+    pub module_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub package_name: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub split_name: Option<String>,
+    pub delivery_mode: PlayModuleDeliveryMode,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub removable: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fusing_include: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub instant: Option<bool>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub conditions: Vec<PlayFeatureCondition>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub uses_splits: Vec<String>,
+    pub compressed_bytes: usize,
+    pub uncompressed_bytes: usize,
+    /// Estimated single-device APK download bytes accounting for ABI split settings in `BundleConfig.pb`.
+    pub estimated_download_bytes: usize,
+    pub entry_count: usize,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub native_abis: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub density_buckets: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub languages: Vec<String>,
+}
+
+/// Customizable Play Feature Delivery size budget and split policy options.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct AabBudgetOptions {
+    pub min_target_sdk: i64,
+    pub max_base_bytes: usize,
+    pub max_install_time_bytes: usize,
+    pub require_abi_splits: bool,
+    pub require_density_splits: bool,
+    pub require_language_splits: bool,
+    pub require_64bit_abi: bool,
+}
+
+impl Default for AabBudgetOptions {
+    fn default() -> Self {
+        Self {
+            min_target_sdk: 34,
+            max_base_bytes: DEFAULT_PLAY_MAX_BASE_BYTES,
+            max_install_time_bytes: DEFAULT_PLAY_MAX_INSTALL_TIME_BYTES,
+            require_abi_splits: false,
+            require_density_splits: false,
+            require_language_splits: false,
+            require_64bit_abi: true,
+        }
+    }
+}
+
+/// Complete Play Feature Delivery multi-module `.aab` validation & size budget report.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct AabFeatureDeliveryReport {
+    pub valid: bool,
+    pub base_report: AabProtobufReport,
+    pub modules: Vec<AabFeatureModuleInfo>,
+    pub base_download_bytes: usize,
+    pub install_time_download_bytes: usize,
+    pub on_demand_download_bytes: usize,
+    pub max_base_bytes: usize,
+    pub max_install_time_bytes: usize,
+    pub split_abi_enabled: bool,
+    pub split_density_enabled: bool,
+    pub split_language_enabled: bool,
+    pub errors: Vec<AabPreflightIssue>,
+    pub warnings: Vec<AabPreflightIssue>,
+}
+
+/// Encode a Play Feature Delivery dynamic feature module manifest into authentic `aapt.pb.XmlNode` protobuf bytes.
+pub fn encode_aapt_feature_manifest(spec: &AabFeatureModuleSpec) -> Vec<u8> {
+    let mut root = ProtoEncoder::new();
+    root.write_submessage(1, |manifest| {
+        manifest.write_string_field(3, "manifest");
+        if !spec.package_name.is_empty() {
+            manifest.write_submessage(4, |a| {
+                a.write_string_field(2, "package");
+                a.write_string_field(3, &spec.package_name);
+            });
+        }
+        if !spec.split_name.is_empty() {
+            manifest.write_submessage(4, |a| {
+                a.write_string_field(2, "split");
+                a.write_string_field(3, &spec.split_name);
+            });
+        }
+
+        for dep in &spec.uses_splits {
+            manifest.write_submessage(5, |child| {
+                child.write_submessage(1, |el| {
+                    el.write_string_field(3, "uses-split");
+                    write_aapt_str_attr(el, "name", ANDROID_ATTR_NAME, dep);
+                });
+            });
+        }
+
+        if spec.delivery_mode.is_some()
+            || spec.fusing_include.is_some()
+            || spec.instant.is_some()
+            || spec.title.is_some()
+        {
+            manifest.write_submessage(5, |child| {
+                child.write_submessage(1, |dist_mod| {
+                    dist_mod.write_string_field(2, ANDROID_DIST_NS);
+                    dist_mod.write_string_field(3, "module");
+                    if let Some(ref title) = spec.title {
+                        write_dist_str_attr(dist_mod, "title", title);
+                    }
+                    if let Some(inst) = spec.instant {
+                        write_dist_bool_attr(dist_mod, "instant", inst);
+                    }
+                    if let Some(mode) = spec.delivery_mode {
+                        dist_mod.write_submessage(5, |del_node| {
+                            del_node.write_submessage(1, |del_el| {
+                                del_el.write_string_field(2, ANDROID_DIST_NS);
+                                del_el.write_string_field(3, "delivery");
+                                encode_delivery_child(
+                                    del_el,
+                                    mode,
+                                    spec.removable,
+                                    &spec.conditions,
+                                    spec.emit_empty_conditions,
+                                );
+                                if let Some(extra) = spec.extra_conflicting_delivery {
+                                    encode_delivery_child(del_el, extra, None, &[], false);
+                                }
+                            });
+                        });
+                    }
+                    if let Some(fusing) = spec.fusing_include {
+                        dist_mod.write_submessage(5, |f_node| {
+                            f_node.write_submessage(1, |f_el| {
+                                f_el.write_string_field(2, ANDROID_DIST_NS);
+                                f_el.write_string_field(3, "fusing");
+                                write_dist_bool_attr(f_el, "include", fusing);
+                            });
+                        });
+                    }
+                });
+            });
+        }
+    });
+    root.into_bytes()
+}
+
+fn encode_delivery_child(
+    del_el: &mut ProtoEncoder,
+    mode: PlayModuleDeliveryMode,
+    removable: Option<bool>,
+    conditions: &[PlayFeatureCondition],
+    emit_empty_conditions: bool,
+) {
+    match mode {
+        PlayModuleDeliveryMode::InstallTime | PlayModuleDeliveryMode::Conditional => {
+            del_el.write_submessage(5, |it_node| {
+                it_node.write_submessage(1, |it_el| {
+                    it_el.write_string_field(2, ANDROID_DIST_NS);
+                    it_el.write_string_field(3, "install-time");
+                    if let Some(rem) = removable {
+                        it_el.write_submessage(5, |r_node| {
+                            r_node.write_submessage(1, |r_el| {
+                                r_el.write_string_field(2, ANDROID_DIST_NS);
+                                r_el.write_string_field(3, "removable");
+                                write_dist_bool_attr(r_el, "value", rem);
+                            });
+                        });
+                    }
+                    if !conditions.is_empty() || emit_empty_conditions {
+                        it_el.write_submessage(5, |c_node| {
+                            c_node.write_submessage(1, |c_el| {
+                                c_el.write_string_field(2, ANDROID_DIST_NS);
+                                c_el.write_string_field(3, "conditions");
+                                for cond in conditions {
+                                    encode_condition_element(c_el, cond);
+                                }
+                            });
+                        });
+                    }
+                });
+            });
+        }
+        PlayModuleDeliveryMode::OnDemand => {
+            del_el.write_submessage(5, |od_node| {
+                od_node.write_submessage(1, |od_el| {
+                    od_el.write_string_field(2, ANDROID_DIST_NS);
+                    od_el.write_string_field(3, "on-demand");
+                });
+            });
+        }
+        PlayModuleDeliveryMode::FastFollow => {
+            del_el.write_submessage(5, |ff_node| {
+                ff_node.write_submessage(1, |ff_el| {
+                    ff_el.write_string_field(2, ANDROID_DIST_NS);
+                    ff_el.write_string_field(3, "fast-follow");
+                });
+            });
+        }
+        PlayModuleDeliveryMode::Base | PlayModuleDeliveryMode::Unknown => {}
+    }
+}
+
+fn encode_condition_element(c_el: &mut ProtoEncoder, cond: &PlayFeatureCondition) {
+    c_el.write_submessage(5, |node| {
+        node.write_submessage(1, |el| {
+            el.write_string_field(2, ANDROID_DIST_NS);
+            match cond {
+                PlayFeatureCondition::DeviceFeature { name } => {
+                    el.write_string_field(3, "device-feature");
+                    write_dist_str_attr(el, "name", name);
+                }
+                PlayFeatureCondition::MinSdk { value } => {
+                    el.write_string_field(3, "min-sdk");
+                    write_dist_int_attr(el, "value", *value);
+                }
+                PlayFeatureCondition::MaxSdk { value } => {
+                    el.write_string_field(3, "max-sdk");
+                    write_dist_int_attr(el, "value", *value);
+                }
+                PlayFeatureCondition::UserCountries { exclude, countries } => {
+                    el.write_string_field(3, "user-countries");
+                    write_dist_bool_attr(el, "exclude", *exclude);
+                    for code in countries {
+                        el.write_submessage(5, |cn| {
+                            cn.write_submessage(1, |ce| {
+                                ce.write_string_field(2, ANDROID_DIST_NS);
+                                ce.write_string_field(3, "country");
+                                write_dist_str_attr(ce, "code", code);
+                            });
+                        });
+                    }
+                }
+                PlayFeatureCondition::DeviceGroups { groups } => {
+                    el.write_string_field(3, "device-groups");
+                    for g in groups {
+                        el.write_submessage(5, |gn| {
+                            gn.write_submessage(1, |ge| {
+                                ge.write_string_field(2, ANDROID_DIST_NS);
+                                ge.write_string_field(3, "device-group");
+                                write_dist_str_attr(ge, "name", g);
+                            });
+                        });
+                    }
+                }
+            }
+        });
+    });
+}
+
+fn write_dist_str_attr(elem: &mut ProtoEncoder, name: &str, val: &str) {
+    elem.write_submessage(4, |a| {
+        a.write_string_field(1, ANDROID_DIST_NS);
+        a.write_string_field(2, name);
+        a.write_string_field(3, val);
+        a.write_submessage(6, |item| {
+            item.write_submessage(2, |s| {
+                s.write_string_field(1, val);
+            });
+        });
+    });
+}
+
+fn write_dist_bool_attr(elem: &mut ProtoEncoder, name: &str, val: bool) {
+    elem.write_submessage(4, |a| {
+        a.write_string_field(1, ANDROID_DIST_NS);
+        a.write_string_field(2, name);
+        a.write_string_field(3, if val { "true" } else { "false" });
+        a.write_submessage(6, |item| {
+            item.write_submessage(7, |prim| {
+                prim.write_bool_field(8, val);
+            });
+        });
+    });
+}
+
+fn write_dist_int_attr(elem: &mut ProtoEncoder, name: &str, val: i64) {
+    elem.write_submessage(4, |a| {
+        a.write_string_field(1, ANDROID_DIST_NS);
+        a.write_string_field(2, name);
+        a.write_string_field(3, &val.to_string());
+        a.write_submessage(6, |item| {
+            item.write_submessage(7, |prim| {
+                prim.write_varint_field(6, u64::from(val as u32));
+            });
+        });
+    });
+}
+
+#[derive(Debug, Default)]
+struct ParsedFeatureManifest {
+    package_name: Option<String>,
+    split_name: Option<String>,
+    delivery_modes_found: Vec<PlayModuleDeliveryMode>,
+    removable: Option<bool>,
+    fusing_include: Option<bool>,
+    instant: Option<bool>,
+    conditions: Vec<PlayFeatureCondition>,
+    saw_conditions_tag: bool,
+    uses_splits: Vec<String>,
+}
+
+fn parse_feature_module_manifest(bytes: &[u8]) -> Result<ParsedFeatureManifest, FastlaneError> {
+    let root = parse_aapt_xml_node(bytes)?;
+    let mut out = ParsedFeatureManifest::default();
+    let mut uses_splits = BTreeSet::new();
+    walk_feature_manifest(&root, &mut out, &mut uses_splits);
+    out.uses_splits = uses_splits.into_iter().collect();
+    Ok(out)
+}
+
+fn walk_feature_manifest(
+    elem: &AaptXmlElement,
+    out: &mut ParsedFeatureManifest,
+    uses_splits: &mut BTreeSet<String>,
+) {
+    match elem.name.as_str() {
+        "manifest" => {
+            for attr in &elem.attributes {
+                if attr.name == "package" {
+                    out.package_name = attr.as_str().map(String::from);
+                } else if attr.name == "split" {
+                    out.split_name = attr.as_str().map(String::from);
+                }
+            }
+        }
+        "uses-split" => {
+            for attr in &elem.attributes {
+                if match_attr(attr, "name", ANDROID_ATTR_NAME) {
+                    if let Some(s) = attr.as_str() {
+                        uses_splits.insert(s.to_string());
+                    }
+                }
+            }
+        }
+        "module" => {
+            for attr in &elem.attributes {
+                if attr.name == "instant" {
+                    out.instant = attr.as_bool();
+                } else if attr.name == "onDemand" {
+                    if let Some(b) = attr.as_bool() {
+                        if b {
+                            out.delivery_modes_found
+                                .push(PlayModuleDeliveryMode::OnDemand);
+                        } else {
+                            out.delivery_modes_found
+                                .push(PlayModuleDeliveryMode::InstallTime);
+                        }
+                    }
+                }
+            }
+        }
+        "delivery" => {
+            for child in &elem.children {
+                match child.name.as_str() {
+                    "install-time" => {
+                        let mut has_conditions = false;
+                        for ic in &child.children {
+                            if ic.name == "removable" {
+                                for a in &ic.attributes {
+                                    if a.name == "value" {
+                                        out.removable = a.as_bool();
+                                    }
+                                }
+                            } else if ic.name == "conditions" {
+                                has_conditions = true;
+                                out.saw_conditions_tag = true;
+                                parse_dist_conditions(ic, &mut out.conditions);
+                            }
+                        }
+                        if has_conditions {
+                            out.delivery_modes_found
+                                .push(PlayModuleDeliveryMode::Conditional);
+                        } else {
+                            out.delivery_modes_found
+                                .push(PlayModuleDeliveryMode::InstallTime);
+                        }
+                    }
+                    "on-demand" => {
+                        out.delivery_modes_found
+                            .push(PlayModuleDeliveryMode::OnDemand);
+                    }
+                    "fast-follow" => {
+                        out.delivery_modes_found
+                            .push(PlayModuleDeliveryMode::FastFollow);
+                    }
+                    _ => {}
+                }
+            }
+            return;
+        }
+        "fusing" => {
+            for attr in &elem.attributes {
+                if attr.name == "include" {
+                    out.fusing_include = attr.as_bool();
+                }
+            }
+        }
+        _ => {}
+    }
+
+    for child in &elem.children {
+        walk_feature_manifest(child, out, uses_splits);
+    }
+}
+
+fn parse_dist_conditions(elem: &AaptXmlElement, out: &mut Vec<PlayFeatureCondition>) {
+    for child in &elem.children {
+        match child.name.as_str() {
+            "device-feature" => {
+                if let Some(name) = child
+                    .attributes
+                    .iter()
+                    .find(|a| a.name == "name")
+                    .and_then(AaptXmlAttribute::as_str)
+                {
+                    out.push(PlayFeatureCondition::DeviceFeature {
+                        name: name.to_string(),
+                    });
+                }
+            }
+            "min-sdk" => {
+                if let Some(val) = child
+                    .attributes
+                    .iter()
+                    .find(|a| a.name == "value")
+                    .and_then(AaptXmlAttribute::as_int)
+                {
+                    out.push(PlayFeatureCondition::MinSdk { value: val });
+                }
+            }
+            "max-sdk" => {
+                if let Some(val) = child
+                    .attributes
+                    .iter()
+                    .find(|a| a.name == "value")
+                    .and_then(AaptXmlAttribute::as_int)
+                {
+                    out.push(PlayFeatureCondition::MaxSdk { value: val });
+                }
+            }
+            "user-countries" => {
+                let exclude = child
+                    .attributes
+                    .iter()
+                    .find(|a| a.name == "exclude")
+                    .and_then(AaptXmlAttribute::as_bool)
+                    .unwrap_or(false);
+                let mut countries = BTreeSet::new();
+                for c in &child.children {
+                    if c.name == "country" {
+                        if let Some(code) = c
+                            .attributes
+                            .iter()
+                            .find(|a| a.name == "code")
+                            .and_then(AaptXmlAttribute::as_str)
+                        {
+                            countries.insert(code.to_string());
+                        }
+                    }
+                }
+                out.push(PlayFeatureCondition::UserCountries {
+                    exclude,
+                    countries: countries.into_iter().collect(),
+                });
+            }
+            "device-groups" => {
+                let mut groups = BTreeSet::new();
+                for g in &child.children {
+                    if g.name == "device-group" {
+                        if let Some(name) = g
+                            .attributes
+                            .iter()
+                            .find(|a| a.name == "name")
+                            .and_then(AaptXmlAttribute::as_str)
+                        {
+                            groups.insert(name.to_string());
+                        }
+                    }
+                }
+                out.push(PlayFeatureCondition::DeviceGroups {
+                    groups: groups.into_iter().collect(),
+                });
+            }
+            _ => {}
+        }
+    }
+}
+
+#[derive(Default)]
+struct ModuleByteStats {
+    compressed_bytes: usize,
+    uncompressed_bytes: usize,
+    non_abi_compressed_bytes: usize,
+    abi_compressed_bytes: BTreeMap<String, usize>,
+    entry_count: usize,
+    density_buckets: BTreeSet<String>,
+    languages: BTreeSet<String>,
+}
+
+/// Inspect and validate a multi-module Android App Bundle (`.aab`) for Play Feature Delivery
+/// compliance, split configuration (`BundleConfig.pb`), and Google Play size budgets.
+pub fn validate_aab_feature_delivery_bytes(
+    bytes: &[u8],
+    limits: ZipLimits,
+    opts: &AabBudgetOptions,
+) -> Result<AabFeatureDeliveryReport, FastlaneError> {
+    let base_report = inspect_aab_protobuf_bytes(bytes, limits)?;
+    let base_preflight = validate_aab_release(&base_report, opts.min_target_sdk);
+    let mut errors = base_preflight.errors;
+    let mut warnings = base_preflight.warnings;
+
+    let zip = SafeZipArchive::open(bytes, limits)?;
+
+    let split_abi_enabled = base_report
+        .bundle_config
+        .as_ref()
+        .map(|c| c.split_abi_enabled)
+        .unwrap_or(true);
+    let split_density_enabled = base_report
+        .bundle_config
+        .as_ref()
+        .map(|c| c.split_density_enabled)
+        .unwrap_or(true);
+    let split_language_enabled = base_report
+        .bundle_config
+        .as_ref()
+        .map(|c| c.split_language_enabled)
+        .unwrap_or(true);
+
+    // Collect per-module ZIP sizes, ABI slices, density buckets, and language buckets
+    let mut module_stats: BTreeMap<String, ModuleByteStats> = BTreeMap::new();
+    let mut all_densities: BTreeSet<String> = BTreeSet::new();
+    let mut all_languages: BTreeSet<String> = BTreeSet::new();
+
+    for entry in zip.entries() {
+        let parts: Vec<&str> = entry.name.split('/').collect();
+        let Some(&top_dir) = parts.first() else {
+            continue;
+        };
+        if top_dir == "META-INF" || top_dir == "BUNDLE-METADATA" || parts.len() < 2 {
+            continue;
+        }
+        let st = module_stats.entry(top_dir.to_string()).or_default();
+        st.compressed_bytes = st.compressed_bytes.saturating_add(entry.compressed_size);
+        st.uncompressed_bytes = st
+            .uncompressed_bytes
+            .saturating_add(entry.uncompressed_size);
+        st.entry_count += 1;
+
+        // Track lib/<abi>/* for ABI split size estimation
+        if parts.len() >= 4 && parts.get(1).copied() == Some("lib") {
+            if let Some(&abi) = parts.get(2) {
+                if !abi.is_empty() {
+                    let cur = st.abi_compressed_bytes.entry(abi.to_string()).or_insert(0);
+                    *cur = cur.saturating_add(entry.compressed_size);
+                } else {
+                    st.non_abi_compressed_bytes = st
+                        .non_abi_compressed_bytes
+                        .saturating_add(entry.compressed_size);
+                }
+            }
+        } else {
+            st.non_abi_compressed_bytes = st
+                .non_abi_compressed_bytes
+                .saturating_add(entry.compressed_size);
+        }
+
+        // Track res/drawable-<density> and res/values-<lang>
+        if parts.len() >= 4 && parts.get(1).copied() == Some("res") {
+            if let Some(&res_dir) = parts.get(2) {
+                if let Some(qual) = res_dir.strip_prefix("drawable-") {
+                    if matches!(
+                        qual,
+                        "ldpi" | "mdpi" | "hdpi" | "xhdpi" | "xxhdpi" | "xxxhdpi"
+                    ) {
+                        st.density_buckets.insert(qual.to_string());
+                        all_densities.insert(qual.to_string());
+                    }
+                } else if let Some(lang) = res_dir.strip_prefix("values-") {
+                    if lang.len() == 2 && lang.chars().all(|c| c.is_ascii_lowercase()) {
+                        st.languages.insert(lang.to_string());
+                        all_languages.insert(lang.to_string());
+                    }
+                }
+            }
+        }
+    }
+
+    // Parse & validate each module's manifest
+    let known_modules: BTreeSet<String> = base_report.modules.iter().cloned().collect();
+    let mut modules_out: Vec<AabFeatureModuleInfo> = Vec::new();
+    let mut base_download_bytes = 0usize;
+    let mut install_time_download_bytes = 0usize;
+    let mut on_demand_download_bytes = 0usize;
+
+    for mod_name in &base_report.modules {
+        let st = module_stats.get(mod_name);
+        let compressed_bytes = st.map(|s| s.compressed_bytes).unwrap_or(0);
+        let uncompressed_bytes = st.map(|s| s.uncompressed_bytes).unwrap_or(0);
+        let entry_count = st.map(|s| s.entry_count).unwrap_or(0);
+        let native_abis: Vec<String> = st
+            .map(|s| s.abi_compressed_bytes.keys().cloned().collect())
+            .unwrap_or_default();
+        let density_buckets: Vec<String> = st
+            .map(|s| s.density_buckets.iter().cloned().collect())
+            .unwrap_or_default();
+        let languages: Vec<String> = st
+            .map(|s| s.languages.iter().cloned().collect())
+            .unwrap_or_default();
+
+        // Compute realistic per-device download bytes considering ABI split configuration
+        let estimated_download_bytes = match st {
+            Some(s) if split_abi_enabled && !s.abi_compressed_bytes.is_empty() => {
+                let largest_abi = s.abi_compressed_bytes.values().copied().max().unwrap_or(0);
+                s.non_abi_compressed_bytes.saturating_add(largest_abi)
+            }
+            Some(s) => s.compressed_bytes,
+            None => 0,
+        };
+
+        if mod_name == "base" {
+            base_download_bytes = estimated_download_bytes;
+            install_time_download_bytes =
+                install_time_download_bytes.saturating_add(estimated_download_bytes);
+            modules_out.push(AabFeatureModuleInfo {
+                module_name: "base".to_string(),
+                package_name: base_report.manifest.package_name.clone(),
+                split_name: None,
+                delivery_mode: PlayModuleDeliveryMode::Base,
+                removable: None,
+                fusing_include: None,
+                instant: None,
+                conditions: Vec::new(),
+                uses_splits: Vec::new(),
+                compressed_bytes,
+                uncompressed_bytes,
+                estimated_download_bytes,
+                entry_count,
+                native_abis,
+                density_buckets,
+                languages,
+            });
+            continue;
+        }
+
+        // Dynamic feature module manifest
+        let manifest_path = format!("{mod_name}/manifest/AndroidManifest.xml");
+        let manifest_bytes = zip.read_entry(&manifest_path)?;
+        let parsed = parse_feature_module_manifest(&manifest_bytes)?;
+
+        // Check package name matches base
+        if let (Some(ref base_pkg), Some(ref mod_pkg)) =
+            (&base_report.manifest.package_name, &parsed.package_name)
+        {
+            if base_pkg != mod_pkg {
+                errors.push(AabPreflightIssue {
+                    severity: AabPreflightSeverity::Error,
+                    code: "aab_module_package_mismatch".to_string(),
+                    message: format!(
+                        "dynamic feature module '{mod_name}' declares package '{mod_pkg}' which does not match base package '{base_pkg}'"
+                    ),
+                });
+            }
+        }
+
+        // Check split attribute matches ZIP directory name
+        match &parsed.split_name {
+            Some(sn) if sn != mod_name => {
+                errors.push(AabPreflightIssue {
+                    severity: AabPreflightSeverity::Error,
+                    code: "aab_module_split_name_mismatch".to_string(),
+                    message: format!(
+                        "dynamic feature module '{mod_name}' manifest split='{sn}' does not match module directory '{mod_name}'"
+                    ),
+                });
+            }
+            None => {
+                errors.push(AabPreflightIssue {
+                    severity: AabPreflightSeverity::Error,
+                    code: "aab_module_missing_split_attr".to_string(),
+                    message: format!(
+                        "dynamic feature module '{mod_name}' manifest is missing `split` attribute"
+                    ),
+                });
+            }
+            _ => {}
+        }
+
+        // Check delivery mode presence & conflicts
+        let unique_modes: BTreeSet<PlayModuleDeliveryMode> =
+            parsed.delivery_modes_found.iter().copied().collect();
+        let delivery_mode = if unique_modes.is_empty() {
+            errors.push(AabPreflightIssue {
+                severity: AabPreflightSeverity::Error,
+                code: "aab_module_missing_delivery_mode".to_string(),
+                message: format!(
+                    "dynamic feature module '{mod_name}' does not declare <dist:delivery> (install-time, on-demand, or conditional)"
+                ),
+            });
+            PlayModuleDeliveryMode::Unknown
+        } else if unique_modes.len() > 1 {
+            errors.push(AabPreflightIssue {
+                severity: AabPreflightSeverity::Error,
+                code: "aab_module_conflicting_delivery_mode".to_string(),
+                message: format!(
+                    "dynamic feature module '{mod_name}' declares conflicting delivery modes ({unique_modes:?})"
+                ),
+            });
+            parsed
+                .delivery_modes_found
+                .first()
+                .copied()
+                .unwrap_or(PlayModuleDeliveryMode::Unknown)
+        } else {
+            parsed
+                .delivery_modes_found
+                .first()
+                .copied()
+                .unwrap_or(PlayModuleDeliveryMode::Unknown)
+        };
+
+        if parsed.saw_conditions_tag && parsed.conditions.is_empty() {
+            errors.push(AabPreflightIssue {
+                severity: AabPreflightSeverity::Error,
+                code: "aab_module_empty_conditions".to_string(),
+                message: format!(
+                    "dynamic feature module '{mod_name}' declares <dist:conditions> with zero condition rules"
+                ),
+            });
+        }
+
+        // Check <uses-split> references point to existing modules
+        for dep in &parsed.uses_splits {
+            if !known_modules.contains(dep) {
+                errors.push(AabPreflightIssue {
+                    severity: AabPreflightSeverity::Error,
+                    code: "aab_module_unknown_uses_split".to_string(),
+                    message: format!(
+                        "dynamic feature module '{mod_name}' references unknown <uses-split android:name=\"{dep}\">"
+                    ),
+                });
+            }
+        }
+
+        // Check fusing when minSdk < 21 for non-install-time modules
+        if base_report
+            .manifest
+            .min_sdk_version
+            .is_some_and(|sdk| sdk < 21)
+            && parsed.fusing_include.is_none()
+        {
+            warnings.push(AabPreflightIssue {
+                severity: AabPreflightSeverity::Warning,
+                code: "aab_module_missing_fusing".to_string(),
+                message: format!(
+                    "dynamic feature module '{mod_name}' omits <dist:fusing> while minSdkVersion < 21"
+                ),
+            });
+        }
+
+        match delivery_mode {
+            PlayModuleDeliveryMode::InstallTime
+            | PlayModuleDeliveryMode::Conditional
+            | PlayModuleDeliveryMode::Base => {
+                install_time_download_bytes =
+                    install_time_download_bytes.saturating_add(estimated_download_bytes);
+            }
+            PlayModuleDeliveryMode::OnDemand | PlayModuleDeliveryMode::FastFollow => {
+                on_demand_download_bytes =
+                    on_demand_download_bytes.saturating_add(estimated_download_bytes);
+            }
+            PlayModuleDeliveryMode::Unknown => {}
+        }
+
+        modules_out.push(AabFeatureModuleInfo {
+            module_name: mod_name.clone(),
+            package_name: parsed.package_name,
+            split_name: parsed.split_name,
+            delivery_mode,
+            removable: parsed.removable,
+            fusing_include: parsed.fusing_include,
+            instant: parsed.instant,
+            conditions: parsed.conditions,
+            uses_splits: parsed.uses_splits,
+            compressed_bytes,
+            uncompressed_bytes,
+            estimated_download_bytes,
+            entry_count,
+            native_abis,
+            density_buckets,
+            languages,
+        });
+    }
+
+    // Enforce Google Play size budgets
+    if base_download_bytes > opts.max_base_bytes {
+        errors.push(AabPreflightIssue {
+            severity: AabPreflightSeverity::Error,
+            code: "aab_base_size_exceeded".to_string(),
+            message: format!(
+                "base module estimated download size ({base_download_bytes} bytes) exceeds Google Play base budget ({} bytes)",
+                opts.max_base_bytes
+            ),
+        });
+    }
+
+    if install_time_download_bytes > opts.max_install_time_bytes {
+        errors.push(AabPreflightIssue {
+            severity: AabPreflightSeverity::Error,
+            code: "aab_install_time_size_exceeded".to_string(),
+            message: format!(
+                "total install-time download size ({install_time_download_bytes} bytes across base + install-time/conditional modules) exceeds Google Play install-time budget ({} bytes)",
+                opts.max_install_time_bytes
+            ),
+        });
+    }
+
+    // Validate 64-bit native library compliance (Google Play policy)
+    if opts.require_64bit_abi {
+        let has_32bit_arm = base_report
+            .native_abis
+            .iter()
+            .any(|a| a == "armeabi-v7a" || a == "armeabi");
+        let has_64bit_arm = base_report.native_abis.iter().any(|a| a == "arm64-v8a");
+        if has_32bit_arm && !has_64bit_arm {
+            errors.push(AabPreflightIssue {
+                severity: AabPreflightSeverity::Error,
+                code: "aab_missing_64bit_abi".to_string(),
+                message: "Google Play 64-bit requirement: bundle ships 32-bit ARM native libraries (armeabi-v7a) without 64-bit arm64-v8a".to_string(),
+            });
+        }
+    }
+
+    // Validate ABI / density / language split policies
+    if opts.require_abi_splits && !split_abi_enabled {
+        errors.push(AabPreflightIssue {
+            severity: AabPreflightSeverity::Error,
+            code: "aab_abi_splits_required".to_string(),
+            message: "BundleConfig.pb disables ABI splits while ABI splits are required by policy"
+                .to_string(),
+        });
+    }
+    if !split_density_enabled && all_densities.len() > 1 {
+        let issue = AabPreflightIssue {
+            severity: if opts.require_density_splits {
+                AabPreflightSeverity::Error
+            } else {
+                AabPreflightSeverity::Warning
+            },
+            code: "aab_density_splits_disabled".to_string(),
+            message: format!(
+                "BundleConfig.pb disables screen density splits while {} density buckets are present",
+                all_densities.len()
+            ),
+        };
+        if opts.require_density_splits {
+            errors.push(issue);
+        } else {
+            warnings.push(issue);
+        }
+    } else if opts.require_density_splits && !split_density_enabled {
+        errors.push(AabPreflightIssue {
+            severity: AabPreflightSeverity::Error,
+            code: "aab_density_splits_disabled".to_string(),
+            message:
+                "BundleConfig.pb disables screen density splits while density splits are required"
+                    .to_string(),
+        });
+    }
+
+    if !split_language_enabled && all_languages.len() > 1 {
+        let issue = AabPreflightIssue {
+            severity: if opts.require_language_splits {
+                AabPreflightSeverity::Error
+            } else {
+                AabPreflightSeverity::Warning
+            },
+            code: "aab_language_splits_disabled".to_string(),
+            message: format!(
+                "BundleConfig.pb disables language splits while {} localized resource sets are present",
+                all_languages.len()
+            ),
+        };
+        if opts.require_language_splits {
+            errors.push(issue);
+        } else {
+            warnings.push(issue);
+        }
+    } else if opts.require_language_splits && !split_language_enabled {
+        errors.push(AabPreflightIssue {
+            severity: AabPreflightSeverity::Error,
+            code: "aab_language_splits_disabled".to_string(),
+            message: "BundleConfig.pb disables language splits while language splits are required"
+                .to_string(),
+        });
+    }
+
+    Ok(AabFeatureDeliveryReport {
+        valid: errors.is_empty(),
+        base_report,
+        modules: modules_out,
+        base_download_bytes,
+        install_time_download_bytes,
+        on_demand_download_bytes,
+        max_base_bytes: opts.max_base_bytes,
+        max_install_time_bytes: opts.max_install_time_bytes,
+        split_abi_enabled,
+        split_density_enabled,
+        split_language_enabled,
+        errors,
+        warnings,
+    })
+}
+
+/// Inspect and validate a multi-module Android App Bundle (`.aab`) file on disk.
+pub fn validate_aab_feature_delivery_file(
+    path: &Path,
+    limits: ZipLimits,
+    opts: &AabBudgetOptions,
+) -> Result<AabFeatureDeliveryReport, FastlaneError> {
+    let bytes = fs::read(path)?;
+    validate_aab_feature_delivery_bytes(&bytes, limits, opts)
 }

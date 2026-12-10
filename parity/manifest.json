@@ -1094,6 +1094,186 @@
       "category": "e2e-governance",
       "description": "End-to-end dual-platform governance negative test: GPL-3.0 dependency + Android ANR spike blocks BOTH iOS review submission and Android production rollout with zero mutating store requests",
       "fixture": "fixtures/182_e2e_release_governance_blocks_gpl_violation_and_crash_gate.json"
+    },
+    {
+      "id": "183_xcarchive_valid_app_widget_notif_share_dsym_privacy",
+      "category": "xcarchive",
+      "description": "Inspect complete valid .xcarchive with parent .app, WidgetKit, Notification Service, and Share .appex, matching dSYM LC_UUIDs, valid PrivacyInfo.xcprivacy, and release entitlements",
+      "fixture": "fixtures/183_xcarchive_valid_app_widget_notif_share_dsym_privacy.json"
+    },
+    {
+      "id": "184_xcarchive_appex_bundle_id_prefix_violation",
+      "category": "xcarchive",
+      "description": "Detect ITMS-90347 bundle-ID prefix violations on embedded .appex (unrelated bundle ID and exact duplicate of parent app ID)",
+      "fixture": "fixtures/184_xcarchive_appex_bundle_id_prefix_violation.json"
+    },
+    {
+      "id": "185_xcarchive_appex_version_and_min_os_mismatch",
+      "category": "xcarchive",
+      "description": "Catch ITMS-90473 short version mismatch, ITMS-90362 build version mismatch, and MinimumOSVersion lower than parent app on embedded .appex",
+      "fixture": "fixtures/185_xcarchive_appex_version_and_min_os_mismatch.json"
+    },
+    {
+      "id": "186_xcarchive_appex_invalid_extension_point_and_missing_privacy",
+      "category": "xcarchive",
+      "description": "Reject embedded .appex with unrecognized or missing NSExtensionPointIdentifier and missing or invalid PrivacyInfo.xcprivacy",
+      "fixture": "fixtures/186_xcarchive_appex_invalid_extension_point_and_missing_privacy.json"
+    },
+    {
+      "id": "187_xcarchive_appex_dsym_uuid_mismatch_and_missing",
+      "category": "xcarchive",
+      "description": "Catch stale mismatched Mach-O LC_UUID on Widget .appex dSYM and missing .dSYM bundle for Share .appex inside .xcarchive",
+      "fixture": "fixtures/187_xcarchive_appex_dsym_uuid_mismatch_and_missing.json"
+    },
+    {
+      "id": "188_xcarchive_app_clip_and_watch_companion_validation",
+      "category": "xcarchive",
+      "description": "Validate embedded AppClips/*.app (NSAppClip) and Watch/*.app (WKCompanionAppBundleIdentifier, prefix, versions, dSYM) inside .xcarchive",
+      "fixture": "fixtures/188_xcarchive_app_clip_and_watch_companion_validation.json"
+    },
+    {
+      "id": "189_xcarchive_entitlements_and_root_info_plist_mismatch",
+      "category": "xcarchive",
+      "description": "Catch get-task-allow=true debuggable App Store archive entitlements, team mismatch, and root Info.plist ApplicationProperties version drift",
+      "fixture": "fixtures/189_xcarchive_entitlements_and_root_info_plist_mismatch.json"
+    },
+    {
+      "id": "190_xcarchive_binary_bplist00_and_fat_macho_slices",
+      "category": "xcarchive",
+      "description": "Parse binary bplist00 Info.plist files and Universal FAT (arm64 + x86_64) Mach-O binaries & FAT dSYMs inside .xcarchive",
+      "fixture": "fixtures/190_xcarchive_binary_bplist00_and_fat_macho_slices.json"
+    },
+    {
+      "id": "191_xcarchive_malformed_and_missing_root_rejected",
+      "category": "xcarchive",
+      "description": "Reject .xcarchive missing top-level Info.plist cleanly with typed ArchiveError and zero panics",
+      "fixture": "fixtures/191_xcarchive_malformed_and_missing_root_rejected.json"
+    },
+    {
+      "id": "192_storekit_valid_consumables_subscriptions_offers_locales",
+      "category": "storekit-audit",
+      "description": "Audit valid StoreKit 2 v3 .storekit JSON with Consumables, NonConsumables, Subscription Groups, non-overlapping intro & promo offers, consistent USD pricing, and en_US/fr_FR localizations",
+      "fixture": "fixtures/192_storekit_valid_consumables_subscriptions_offers_locales.json"
+    },
+    {
+      "id": "193_storekit_duplicate_product_ids_and_broken_group_integrity",
+      "category": "storekit-audit",
+      "description": "Catch duplicate productID across products & subscriptions, mismatched subscriptionGroupID, invalid recurringSubscriptionPeriod, and groupNumber=0",
+      "fixture": "fixtures/193_storekit_duplicate_product_ids_and_broken_group_integrity.json"
+    },
+    {
+      "id": "194_storekit_overlapping_intro_and_promotional_offer_windows",
+      "category": "storekit-audit",
+      "description": "Detect overlapping date windows between introductory and promotional offers as well as inverted startDate >= endDate windows",
+      "fixture": "fixtures/194_storekit_overlapping_intro_and_promotional_offer_windows.json"
+    },
+    {
+      "id": "195_storekit_currency_inconsistency_and_invalid_offer_prices",
+      "category": "storekit-audit",
+      "description": "Catch mixed currencies ($ vs EUR), non-zero price on free intro offer, and payAsYouGo promo price exceeding base subscription price",
+      "fixture": "fixtures/195_storekit_currency_inconsistency_and_invalid_offer_prices.json"
+    },
+    {
+      "id": "196_storekit_missing_required_and_empty_localizations",
+      "category": "storekit-audit",
+      "description": "Catch missing required fr_FR localization, duplicate en_US locale entries, and empty displayName/description fields",
+      "fixture": "fixtures/196_storekit_missing_required_and_empty_localizations.json"
+    },
+    {
+      "id": "197_storekit_malformed_json_rejected_cleanly",
+      "category": "storekit-audit",
+      "description": "Reject malformed truncated .storekit JSON cleanly with typed StoreKitError and zero panics",
+      "fixture": "fixtures/197_storekit_malformed_json_rejected_cleanly.json"
+    },
+    {
+      "id": "198_aab_pfd_valid_multi_module_install_on_demand_conditional",
+      "category": "aab-feature-delivery",
+      "description": "Validate multi-module Play Feature Delivery .aab with base, install-time, on-demand, and conditional (user-countries + min-sdk) modules, BundleConfig.pb splits, and official 150 MB / 200 MB budgets",
+      "fixture": "fixtures/198_aab_pfd_valid_multi_module_install_on_demand_conditional.json"
+    },
+    {
+      "id": "199_aab_pfd_base_exceeds_size_budget_rejected",
+      "category": "aab-feature-delivery",
+      "description": "Enforce customizable base module download size budget (default 150 MiB) and reject oversized base module with aab_base_size_exceeded",
+      "fixture": "fixtures/199_aab_pfd_base_exceeds_size_budget_rejected.json"
+    },
+    {
+      "id": "200_aab_pfd_install_time_total_exceeds_budget_while_on_demand_exempt",
+      "category": "aab-feature-delivery",
+      "description": "Verify install-time dynamic modules count against the 200 MiB install-time budget (triggering aab_install_time_size_exceeded) while large on-demand modules remain exempt",
+      "fixture": "fixtures/200_aab_pfd_install_time_total_exceeds_budget_while_on_demand_exempt.json"
+    },
+    {
+      "id": "201_aab_pfd_delivery_conflicts_split_mismatch_and_uses_split",
+      "category": "aab-feature-delivery",
+      "description": "Catch conflicting dist:delivery modes, missing delivery mode, split attribute mismatch, package mismatch, empty dist:conditions, and unknown uses-split references",
+      "fixture": "fixtures/201_aab_pfd_delivery_conflicts_split_mismatch_and_uses_split.json"
+    },
+    {
+      "id": "202_aab_pfd_abi_density_language_splits_and_64bit_requirement",
+      "category": "aab-feature-delivery",
+      "description": "Verify disabled ABI/density/language splits inflate estimated download size, emit split policy diagnostics, and block 32-bit-only armeabi-v7a bundles missing arm64-v8a",
+      "fixture": "fixtures/202_aab_pfd_abi_density_language_splits_and_64bit_requirement.json"
+    },
+    {
+      "id": "203_aab_pfd_malformed_module_manifest_and_zip_bomb_rejected",
+      "category": "aab-feature-delivery",
+      "description": "Reject corrupt protobuf inside dynamic feature module manifest cleanly with typed ArchiveError and zero panics",
+      "fixture": "fixtures/203_aab_pfd_malformed_module_manifest_and_zip_bomb_rejected.json"
+    },
+    {
+      "id": "204_ci_gen_github_actions_cross_platform_match_and_keystore",
+      "category": "ci-gen",
+      "description": "Generate deterministic SHA-pinned, secret-safe GitHub Actions workflow from cross-platform iOS (match/gym/pilot) + Android (gradle/supply) Fastfile",
+      "fixture": "fixtures/204_ci_gen_github_actions_cross_platform_match_and_keystore.json"
+    },
+    {
+      "id": "205_ci_gen_gitlab_ci_ios_and_android_stages_caches_artifacts",
+      "category": "ci-gen",
+      "description": "Generate deterministic .gitlab-ci.yml with validate/test/build/deploy stages, lockfile caches, JUnit & binary artifacts, and masked secret guards",
+      "fixture": "fixtures/205_ci_gen_gitlab_ci_ios_and_android_stages_caches_artifacts.json"
+    },
+    {
+      "id": "206_ci_gen_bitrise_workflows_pinned_steps_and_triggers",
+      "category": "ci-gen",
+      "description": "Generate deterministic bitrise.yml (format_version 13) with pinned step versions, trigger_map, cache-pull/cache-push, deploy-to-bitrise-io, and per-lane workflows",
+      "fixture": "fixtures/206_ci_gen_bitrise_workflows_pinned_steps_and_triggers.json"
+    },
+    {
+      "id": "207_ci_gen_strict_shell_quoting_adversarial_lane_and_branch",
+      "category": "ci-gen",
+      "description": "Verify adversarial branch name with shell metacharacters and newlines is strictly quoted/sanitized in generated GitHub Actions YAML with zero injection",
+      "fixture": "fixtures/207_ci_gen_strict_shell_quoting_adversarial_lane_and_branch.json"
+    },
+    {
+      "id": "208_ci_gen_ios_only_test_lane_minimal_secrets",
+      "category": "ci-gen",
+      "description": "Generate minimal-privilege GitHub Actions workflow for iOS test-only Fastfile (no signing secrets, SwiftPM cache, no Android jobs)",
+      "fixture": "fixtures/208_ci_gen_ios_only_test_lane_minimal_secrets.json"
+    },
+    {
+      "id": "209_ci_gen_fastfile_dsl_pass10_actions",
+      "category": "dsl",
+      "description": "Execute Fastfile pre-upload lane orchestrating inspect_xcarchive, validate_storekit, validate_aab & ci_gen with canonical action alias resolution",
+      "fixture": "fixtures/209_ci_gen_fastfile_dsl_pass10_actions.json"
+    },
+    {
+      "id": "210_e2e_ios_preupload_xcarchive_storekit_and_github_ci_gen",
+      "category": "e2e-preupload",
+      "description": "End-to-end iOS pre-upload readiness: inspect .xcarchive (app + WidgetKit + Notification Service + dSYMs + PrivacyInfo) -> audit StoreKit 2 config -> generate & validate GitHub Actions workflow",
+      "fixture": "fixtures/210_e2e_ios_preupload_xcarchive_storekit_and_github_ci_gen.json"
+    },
+    {
+      "id": "211_e2e_android_preupload_pfd_aab_and_gitlab_bitrise_ci_gen",
+      "category": "e2e-preupload",
+      "description": "End-to-end Android pre-upload readiness: validate Play Feature Delivery multi-module .aab (base + install-time + on-demand + conditional + BundleConfig.pb) -> generate & validate GitLab CI and Bitrise workflows",
+      "fixture": "fixtures/211_e2e_android_preupload_pfd_aab_and_gitlab_bitrise_ci_gen.json"
+    },
+    {
+      "id": "212_e2e_preupload_blocks_broken_appex_overlap_storekit_and_oversize_aab",
+      "category": "e2e-preupload",
+      "description": "End-to-end negative pre-upload gate: broken .appex bundle-ID/dSYM mismatch, overlapping StoreKit offer windows, and over-budget Play Feature Delivery .aab all cleanly blocked",
+      "fixture": "fixtures/212_e2e_preupload_blocks_broken_appex_overlap_storekit_and_oversize_aab.json"
     }
   ]
 }

@@ -1,0 +1,12 @@
+{
+  "kind": "xcarchive_inspect",
+  "omit_root_plist": true,
+  "app": {
+    "name": "MyApp.app",
+    "bundle_id": "com.example.app",
+    "short_version": "1.0.0",
+    "build_version": "1",
+    "min_os": "16.0"
+  },
+  "expect_parse_error": true
+}

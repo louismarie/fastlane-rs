@@ -1,0 +1,97 @@
+{
+  "kind": "xcarchive_inspect",
+  "via_zip": true,
+  "archive_wrapper_prefix": "MyApp.xcarchive",
+  "app": {
+    "name": "MyApp.app",
+    "bundle_id": "com.example.app",
+    "short_version": "3.2.0",
+    "build_version": "412",
+    "min_os": "16.0",
+    "uuids": {
+      "arm64": "11111111-2222-3333-4444-555555555555"
+    },
+    "privacy": "valid",
+    "entitlements": {
+      "application_identifier": "TEAM123456.com.example.app",
+      "team_identifier": "TEAM123456",
+      "aps_environment": "production",
+      "get_task_allow": false
+    }
+  },
+  "extensions": [
+    {
+      "name": "MyWidget.appex",
+      "bundle_id": "com.example.app.widget",
+      "short_version": "3.2.0",
+      "build_version": "412",
+      "min_os": "16.0",
+      "extension_point": "com.apple.widgetkit-extension",
+      "uuids": {
+        "arm64": "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"
+      },
+      "privacy": "valid"
+    },
+    {
+      "name": "NotifService.appex",
+      "bundle_id": "com.example.app.notif-service",
+      "short_version": "3.2.0",
+      "build_version": "412",
+      "min_os": "16.4",
+      "extension_point": "com.apple.usernotifications.service",
+      "uuids": {
+        "arm64": "BBBBBBBB-CCCC-DDDD-EEEE-FFFFFFFFFFFF"
+      },
+      "privacy": "valid"
+    },
+    {
+      "name": "ShareExt.appex",
+      "bundle_id": "com.example.app.share",
+      "short_version": "3.2.0",
+      "build_version": "412",
+      "min_os": "17.0",
+      "extension_point": "com.apple.share-services",
+      "uuids": {
+        "arm64": "CCCCCCCC-DDDD-EEEE-FFFF-111111111111"
+      },
+      "privacy": "valid"
+    }
+  ],
+  "dsyms": [
+    {
+      "name": "MyApp.app.dSYM",
+      "binary": "MyApp",
+      "uuids": {
+        "arm64": "11111111-2222-3333-4444-555555555555"
+      }
+    },
+    {
+      "name": "MyWidget.appex.dSYM",
+      "binary": "MyWidget",
+      "uuids": {
+        "arm64": "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"
+      }
+    },
+    {
+      "name": "NotifService.appex.dSYM",
+      "binary": "NotifService",
+      "uuids": {
+        "arm64": "BBBBBBBB-CCCC-DDDD-EEEE-FFFFFFFFFFFF"
+      }
+    },
+    {
+      "name": "ShareExt.appex.dSYM",
+      "binary": "ShareExt",
+      "uuids": {
+        "arm64": "CCCCCCCC-DDDD-EEEE-FFFF-111111111111"
+      }
+    }
+  ],
+  "expected_valid": true,
+  "expected_extension_count": 3,
+  "expected_extension_kinds": [
+    "widgetkit",
+    "notification_service",
+    "share"
+  ]
+}

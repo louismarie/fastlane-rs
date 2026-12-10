@@ -1,0 +1,22 @@
+{
+  "kind": "aab_feature_delivery",
+  "verify_default_budgets": true,
+  "max_base_bytes": 4096,
+  "max_install_time_bytes": 16384,
+  "base": {
+    "package_name": "com.example.heavybase",
+    "dex_bytes": 6144,
+    "abi_sizes": {
+      "arm64-v8a": 1024
+    }
+  },
+  "bundle_config": {
+    "split_abi": true,
+    "split_density": true,
+    "split_language": true
+  },
+  "expected_valid": false,
+  "expected_error_codes": [
+    "aab_base_size_exceeded"
+  ]
+}

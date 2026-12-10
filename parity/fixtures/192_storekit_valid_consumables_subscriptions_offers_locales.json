@@ -1,0 +1,156 @@
+{
+  "kind": "storekit_audit",
+  "storekit": {
+    "identifier": "A1B2C3D4-E5F6-7890-ABCD-EF1234567890",
+    "version": {
+      "major": 3,
+      "minor": 0
+    },
+    "settings": {
+      "_locale": "en_US",
+      "_storefront": "USA"
+    },
+    "products": [
+      {
+        "displayPrice": "$2.99",
+        "familyShareable": false,
+        "internalID": "prod-100",
+        "productID": "com.example.app.coins_100",
+        "referenceName": "100 Coins",
+        "type": "Consumable",
+        "localizations": [
+          {
+            "locale": "en_US",
+            "displayName": "100 Coins",
+            "description": "Get 100 in-app coins"
+          },
+          {
+            "locale": "fr_FR",
+            "displayName": "100 Pièces",
+            "description": "Obtenez 100 pièces"
+          }
+        ]
+      },
+      {
+        "displayPrice": "$14.99",
+        "familyShareable": true,
+        "internalID": "prod-lifetime",
+        "productID": "com.example.app.lifetime_unlock",
+        "referenceName": "Lifetime Unlock",
+        "type": "NonConsumable",
+        "localizations": [
+          {
+            "locale": "en_US",
+            "displayName": "Lifetime Pro",
+            "description": "Unlock all features forever"
+          },
+          {
+            "locale": "fr_FR",
+            "displayName": "Pro à vie",
+            "description": "Débloquez toutes les fonctions"
+          }
+        ]
+      }
+    ],
+    "subscriptionGroups": [
+      {
+        "id": "grp-pro",
+        "name": "Pro Subscriptions",
+        "localizations": [
+          {
+            "locale": "en_US",
+            "displayName": "Pro Tier",
+            "description": "All Pro benefits"
+          }
+        ],
+        "subscriptions": [
+          {
+            "internalID": "sub-monthly",
+            "productID": "com.example.app.pro.monthly",
+            "referenceName": "Pro Monthly",
+            "subscriptionGroupID": "grp-pro",
+            "groupNumber": 1,
+            "type": "RecurringSubscription",
+            "displayPrice": "$9.99",
+            "recurringSubscriptionPeriod": "P1M",
+            "introductoryOffer": {
+              "internalID": "intro-1",
+              "offerID": "intro_free_week",
+              "paymentMode": "free",
+              "displayPrice": "$0.00",
+              "subscriptionPeriod": "P1W",
+              "numberOfPeriods": 1,
+              "startDate": "2026-01-01T00:00:00Z",
+              "endDate": "2026-06-30T23:59:59Z"
+            },
+            "adHocOffers": [
+              {
+                "internalID": "promo-1",
+                "offerID": "summer_promo",
+                "paymentMode": "payAsYouGo",
+                "displayPrice": "$4.99",
+                "subscriptionPeriod": "P1M",
+                "numberOfPeriods": 3,
+                "startDate": "2026-07-01T00:00:00Z",
+                "endDate": "2026-09-30T23:59:59Z"
+              },
+              {
+                "internalID": "promo-2",
+                "offerID": "winter_promo",
+                "paymentMode": "payAsYouGo",
+                "displayPrice": "$5.99",
+                "subscriptionPeriod": "P1M",
+                "numberOfPeriods": 2,
+                "startDate": "2026-10-01T00:00:00Z",
+                "endDate": "2026-12-31T23:59:59Z"
+              }
+            ],
+            "localizations": [
+              {
+                "locale": "en_US",
+                "displayName": "Pro Monthly",
+                "description": "Monthly Pro access"
+              },
+              {
+                "locale": "fr_FR",
+                "displayName": "Pro Mensuel",
+                "description": "Accès Pro mensuel"
+              }
+            ]
+          },
+          {
+            "internalID": "sub-yearly",
+            "productID": "com.example.app.pro.yearly",
+            "referenceName": "Pro Yearly",
+            "subscriptionGroupID": "grp-pro",
+            "groupNumber": 2,
+            "type": "RecurringSubscription",
+            "displayPrice": "$79.99",
+            "recurringSubscriptionPeriod": "P1Y",
+            "localizations": [
+              {
+                "locale": "en_US",
+                "displayName": "Pro Yearly",
+                "description": "Annual Pro access"
+              },
+              {
+                "locale": "fr_FR",
+                "displayName": "Pro Annuel",
+                "description": "Accès Pro annuel"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "required_locales": [
+    "en_US",
+    "fr_FR"
+  ],
+  "expected_currency": "USD",
+  "expected_valid": true,
+  "expected_product_count": 2,
+  "expected_subscription_count": 2,
+  "expected_offer_count": 3
+}

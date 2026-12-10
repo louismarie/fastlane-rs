@@ -1,0 +1,50 @@
+{
+  "kind": "xcarchive_inspect",
+  "app": {
+    "name": "MyApp.app",
+    "bundle_id": "com.example.app",
+    "short_version": "4.1.0",
+    "build_version": "900",
+    "min_os": "16.0",
+    "uuids": {
+      "arm64": "11111111-2222-3333-4444-555555555555"
+    },
+    "privacy": "valid"
+  },
+  "extensions": [
+    {
+      "name": "StaleWidget.appex",
+      "bundle_id": "com.example.app.widget",
+      "short_version": "4.0.9",
+      "build_version": "899",
+      "min_os": "14.5",
+      "extension_point": "com.apple.widgetkit-extension",
+      "uuids": {
+        "arm64": "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"
+      },
+      "privacy": "valid"
+    }
+  ],
+  "dsyms": [
+    {
+      "name": "MyApp.app.dSYM",
+      "binary": "MyApp",
+      "uuids": {
+        "arm64": "11111111-2222-3333-4444-555555555555"
+      }
+    },
+    {
+      "name": "StaleWidget.appex.dSYM",
+      "binary": "StaleWidget",
+      "uuids": {
+        "arm64": "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"
+      }
+    }
+  ],
+  "expected_valid": false,
+  "expected_error_codes": [
+    "appex_short_version_mismatch",
+    "appex_build_version_mismatch",
+    "appex_min_os_below_parent"
+  ]
+}

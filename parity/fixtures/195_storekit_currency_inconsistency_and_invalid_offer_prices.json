@@ -1,0 +1,80 @@
+{
+  "kind": "storekit_audit",
+  "storekit": {
+    "version": {
+      "major": 3,
+      "minor": 0
+    },
+    "products": [
+      {
+        "productID": "com.example.pack_usd",
+        "type": "Consumable",
+        "displayPrice": "$4.99",
+        "localizations": [
+          {
+            "locale": "en_US",
+            "displayName": "Pack",
+            "description": "USD pack"
+          }
+        ]
+      },
+      {
+        "productID": "com.example.pack_eur",
+        "type": "Consumable",
+        "displayPrice": "€4.99",
+        "localizations": [
+          {
+            "locale": "en_US",
+            "displayName": "Pack EUR",
+            "description": "EUR pack"
+          }
+        ]
+      }
+    ],
+    "subscriptionGroups": [
+      {
+        "id": "grp-1",
+        "name": "Plus",
+        "subscriptions": [
+          {
+            "productID": "com.example.plus.monthly",
+            "subscriptionGroupID": "grp-1",
+            "groupNumber": 1,
+            "type": "RecurringSubscription",
+            "displayPrice": "$9.99",
+            "recurringSubscriptionPeriod": "P1M",
+            "introductoryOffer": {
+              "offerID": "bad_free",
+              "paymentMode": "free",
+              "displayPrice": "$1.99",
+              "subscriptionPeriod": "P1W",
+              "numberOfPeriods": 1
+            },
+            "adHocOffers": [
+              {
+                "offerID": "overpriced_promo",
+                "paymentMode": "payAsYouGo",
+                "displayPrice": "$19.99",
+                "subscriptionPeriod": "P1M",
+                "numberOfPeriods": 1
+              }
+            ],
+            "localizations": [
+              {
+                "locale": "en_US",
+                "displayName": "Plus",
+                "description": "Plus sub"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "expected_valid": false,
+  "expected_error_codes": [
+    "storekit_currency_inconsistency",
+    "storekit_free_offer_nonzero_price",
+    "storekit_offer_price_exceeds_base"
+  ]
+}

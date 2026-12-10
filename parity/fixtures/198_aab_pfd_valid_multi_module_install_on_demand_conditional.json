@@ -1,0 +1,72 @@
+{
+  "kind": "aab_feature_delivery",
+  "verify_default_budgets": true,
+  "base": {
+    "package_name": "com.example.modular",
+    "version_code": 420,
+    "version_name": "4.2.0",
+    "min_sdk": 24,
+    "target_sdk": 34,
+    "dex_bytes": 4096,
+    "abi_sizes": {
+      "arm64-v8a": 2048,
+      "armeabi-v7a": 1900
+    },
+    "densities": [
+      "hdpi",
+      "xhdpi",
+      "xxhdpi"
+    ],
+    "languages": [
+      "en",
+      "fr",
+      "de"
+    ]
+  },
+  "bundle_config": {
+    "split_abi": true,
+    "split_density": true,
+    "split_language": true
+  },
+  "feature_modules": [
+    {
+      "dir_name": "feature_core",
+      "delivery": "install_time",
+      "removable": true,
+      "fusing": true,
+      "dex_bytes": 2048
+    },
+    {
+      "dir_name": "feature_ar",
+      "delivery": "on_demand",
+      "fusing": false,
+      "dex_bytes": 8192,
+      "uses_splits": [
+        "feature_core"
+      ]
+    },
+    {
+      "dir_name": "feature_eu_payments",
+      "delivery": "conditional",
+      "fusing": true,
+      "dex_bytes": 1024,
+      "conditions": [
+        {
+          "kind": "min_sdk",
+          "value": 26
+        },
+        {
+          "kind": "user_countries",
+          "exclude": false,
+          "countries": [
+            "FR",
+            "DE",
+            "ES"
+          ]
+        }
+      ]
+    }
+  ],
+  "expected_valid": true,
+  "expected_module_count": 4
+}

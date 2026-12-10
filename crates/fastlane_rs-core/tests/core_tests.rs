@@ -4158,3 +4158,446 @@ proptest! {
         prop_assert!(p1.screenshots_skipped >= 1);
     }
 }
+
+// ===========================================================================
+// Pass 10 Unit & Proptest Suites (xcarchive, StoreKit, Play Feature Delivery AAB, ci-gen)
+// ===========================================================================
+mod pass10_tests {
+    use fastlane_rs_core::*;
+    use proptest::prelude::*;
+    use std::collections::BTreeMap;
+    use std::fs;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn unique_tmp_dir(tag: &str) -> std::path::PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0);
+        let p = std::env::temp_dir().join(format!(
+            "fastlane_rs_pass10_{tag}_{}_{nanos}",
+            std::process::id()
+        ));
+        let _ = fs::create_dir_all(&p);
+        p
+    }
+
+    fn valid_privacy_xml() -> &'static [u8] {
+        br#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+  <key>NSPrivacyTracking</key><false/>
+  <key>NSPrivacyTrackingDomains</key><array/>
+  <key>NSPrivacyCollectedDataTypes</key><array/>
+  <key>NSPrivacyAccessedAPITypes</key>
+  <array>
+    <dict>
+      <key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+      <key>NSPrivacyAccessedAPITypeReasons</key><array><string>CA92.1</string></array>
+    </dict>
+  </array>
+</dict>
+</plist>"#
+    }
+
+    #[test]
+    fn xcarchive_dir_and_zip_roundtrip_with_extensions_dsym_and_privacy() {
+        let dir = unique_tmp_dir("xcarchive_dir");
+        let root_plist = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>ArchiveVersion</key><integer>2</integer>
+  <key>Name</key><string>Demo</string>
+  <key>SchemeName</key><string>Demo</string>
+  <key>ApplicationProperties</key><dict>
+    <key>ApplicationPath</key><string>Applications/Demo.app</string>
+    <key>CFBundleIdentifier</key><string>com.example.demo</string>
+    <key>CFBundleShortVersionString</key><string>2.4.0</string>
+    <key>CFBundleVersion</key><string>240</string>
+    <key>Team</key><string>TEAM987654</string>
+  </dict>
+</dict></plist>"#;
+        let app_plist = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>com.example.demo</string>
+  <key>CFBundleShortVersionString</key><string>2.4.0</string>
+  <key>CFBundleVersion</key><string>240</string>
+  <key>CFBundleExecutable</key><string>Demo</string>
+  <key>MinimumOSVersion</key><string>16.0</string>
+</dict></plist>"#;
+        let widget_plist = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>CFBundleIdentifier</key><string>com.example.demo.widget</string>
+  <key>CFBundleShortVersionString</key><string>2.4.0</string>
+  <key>CFBundleVersion</key><string>240</string>
+  <key>CFBundleExecutable</key><string>DemoWidget</string>
+  <key>MinimumOSVersion</key><string>16.2</string>
+  <key>NSExtension</key><dict>
+    <key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string>
+  </dict>
+</dict></plist>"#;
+        let xcent = r#"<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>application-identifier</key><string>TEAM987654.com.example.demo</string>
+  <key>com.apple.developer.team-identifier</key><string>TEAM987654</string>
+  <key>aps-environment</key><string>production</string>
+  <key>get-task-allow</key><false/>
+</dict></plist>"#;
+
+        let u_app = parse_macho_uuid_str("11111111-2222-3333-4444-555555555555").expect("uuid");
+        let u_wid = parse_macho_uuid_str("AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE").expect("uuid");
+        let app_bin = build_macho_64(&MachoSliceSpec {
+            cputype: CPU_TYPE_ARM64,
+            filetype: MachoFileType::Execute,
+            uuid: Some(u_app),
+            ..MachoSliceSpec::default()
+        });
+        let app_dsym = build_macho_64(&MachoSliceSpec {
+            cputype: CPU_TYPE_ARM64,
+            filetype: MachoFileType::Dsym,
+            uuid: Some(u_app),
+            ..MachoSliceSpec::default()
+        });
+        let wid_bin = build_macho_64(&MachoSliceSpec {
+            cputype: CPU_TYPE_ARM64,
+            filetype: MachoFileType::Execute,
+            uuid: Some(u_wid),
+            ..MachoSliceSpec::default()
+        });
+        let wid_dsym = build_macho_64(&MachoSliceSpec {
+            cputype: CPU_TYPE_ARM64,
+            filetype: MachoFileType::Dsym,
+            uuid: Some(u_wid),
+            ..MachoSliceSpec::default()
+        });
+
+        let files: Vec<(&str, &[u8])> = vec![
+            ("Info.plist", root_plist.as_bytes()),
+            (
+                "Products/Applications/Demo.app/Info.plist",
+                app_plist.as_bytes(),
+            ),
+            ("Products/Applications/Demo.app/Demo", &app_bin),
+            (
+                "Products/Applications/Demo.app/PrivacyInfo.xcprivacy",
+                valid_privacy_xml(),
+            ),
+            (
+                "Products/Applications/Demo.app/archived-expanded-entitlements.xcent",
+                xcent.as_bytes(),
+            ),
+            (
+                "Products/Applications/Demo.app/PlugIns/DemoWidget.appex/Info.plist",
+                widget_plist.as_bytes(),
+            ),
+            (
+                "Products/Applications/Demo.app/PlugIns/DemoWidget.appex/DemoWidget",
+                &wid_bin,
+            ),
+            (
+                "Products/Applications/Demo.app/PlugIns/DemoWidget.appex/PrivacyInfo.xcprivacy",
+                valid_privacy_xml(),
+            ),
+            (
+                "dSYMs/Demo.app.dSYM/Contents/Resources/DWARF/Demo",
+                &app_dsym,
+            ),
+            (
+                "dSYMs/DemoWidget.appex.dSYM/Contents/Resources/DWARF/DemoWidget",
+                &wid_dsym,
+            ),
+        ];
+
+        for (rel, data) in &files {
+            let full = dir.join(rel);
+            if let Some(parent) = full.parent() {
+                fs::create_dir_all(parent).expect("mkdir");
+            }
+            fs::write(full, data).expect("write");
+        }
+
+        let report =
+            inspect_xcarchive_dir(&dir, &XcarchiveOptions::default()).expect("inspect dir");
+        let _ = fs::remove_dir_all(&dir);
+
+        assert!(report.valid, "errors: {:?}", report.errors);
+        assert_eq!(report.extensions.len(), 1);
+        assert!(report.app.dsym_matched);
+        assert!(report.extensions[0].dsym_matched);
+        assert!(report.extensions[0].bundle_id_prefixed);
+        assert!(report.extensions[0].version_matches_parent);
+        assert!(report.extensions[0].min_os_compatible);
+        assert!(report.extensions[0].extension_point_valid);
+        assert_eq!(
+            report.extensions[0].extension_kind.as_deref(),
+            Some("widgetkit")
+        );
+    }
+
+    #[test]
+    fn storekit_audit_edge_cases_and_price_iso_date_parsers() {
+        let p_usd = parse_storekit_price("$9.99").expect("parse usd");
+        assert_eq!(p_usd.scaled_units, 99_900);
+        assert_eq!(p_usd.currency.as_deref(), Some("USD"));
+
+        let p_eur = parse_storekit_price("4.99 EUR").expect("parse eur");
+        assert_eq!(p_eur.scaled_units, 49_900);
+        assert_eq!(p_eur.currency.as_deref(), Some("EUR"));
+
+        assert!(parse_storekit_price("-1.00").is_none());
+        assert!(parse_storekit_price("abc").is_none());
+
+        let t1 = parse_iso8601_timestamp("2026-01-01T00:00:00Z").expect("t1");
+        let t2 = parse_iso8601_timestamp("2026-01-02T00:00:00Z").expect("t2");
+        assert_eq!(t2 - t1, 86_400);
+        assert!(parse_iso8601_timestamp("2026-02-30").is_none());
+
+        assert!(is_valid_storekit_product_id("com.example.pro.monthly"));
+        assert!(!is_valid_storekit_product_id("com..bad"));
+        assert!(is_valid_storekit_locale("en_US"));
+        assert!(is_valid_storekit_locale("zh_Hans"));
+        assert!(!is_valid_storekit_locale(
+            "INVALID_LOCALE_TAG_TOO_LONG_12345"
+        ));
+    }
+
+    #[test]
+    fn aab_play_feature_delivery_multi_module_and_budget_enforcement() {
+        assert_eq!(DEFAULT_PLAY_MAX_BASE_BYTES, 150 * 1024 * 1024);
+        assert_eq!(DEFAULT_PLAY_MAX_INSTALL_TIME_BYTES, 200 * 1024 * 1024);
+
+        let build_aab = |split_abi: bool| -> Vec<u8> {
+            let mut zw = ZipWriter::new();
+            let base_mf = encode_aapt_manifest(&AabManifestSpec {
+                package_name: Some("com.example.pfd".to_string()),
+                version_code: Some(12),
+                version_name: Some("1.2.0".to_string()),
+                min_sdk_version: Some(24),
+                target_sdk_version: Some(34),
+                debuggable: Some(false),
+                ..AabManifestSpec::default()
+            });
+            zw.add_stored("base/manifest/AndroidManifest.xml", &base_mf);
+            zw.add_stored("base/lib/arm64-v8a/liba.so", &vec![0xAB; 3000]);
+            zw.add_stored("base/lib/armeabi-v7a/liba.so", &vec![0xCD; 3000]);
+
+            let bc = encode_bundle_config_detailed(&BundleConfigDetails {
+                bundletool_version: Some("1.17.1".to_string()),
+                bundle_type: BundleType::Regular,
+                split_dimensions: vec![BundleSplitDimension {
+                    dimension: SplitDimensionKind::Abi,
+                    negate: !split_abi,
+                    suffix_stripping_enabled: false,
+                    default_suffix: None,
+                }],
+                split_abi_enabled: split_abi,
+                split_density_enabled: true,
+                split_language_enabled: true,
+                ..BundleConfigDetails::default()
+            });
+            zw.add_stored("BundleConfig.pb", &bc);
+
+            let od_mf = encode_aapt_feature_manifest(&AabFeatureModuleSpec {
+                package_name: "com.example.pfd".to_string(),
+                split_name: "feature_video".to_string(),
+                delivery_mode: Some(PlayModuleDeliveryMode::OnDemand),
+                ..AabFeatureModuleSpec::default()
+            });
+            zw.add_stored("feature_video/manifest/AndroidManifest.xml", &od_mf);
+            zw.add_stored("feature_video/dex/classes.dex", &vec![0xEF; 10_000]);
+            zw.finish()
+        };
+
+        // With ABI splits enabled, base download counts only 1 ABI (~3000 + manifest) < 5000
+        let opts = AabBudgetOptions {
+            max_base_bytes: 5000,
+            max_install_time_bytes: 6000,
+            ..AabBudgetOptions::default()
+        };
+        let rep_split =
+            validate_aab_feature_delivery_bytes(&build_aab(true), ZipLimits::default(), &opts)
+                .expect("split");
+        assert!(rep_split.valid, "errors: {:?}", rep_split.errors);
+        assert!(rep_split.base_download_bytes < 5000);
+        assert!(rep_split.on_demand_download_bytes >= 10_000);
+
+        // With ABI splits disabled, base ships BOTH ABIs (~6000 + manifest) > 5000 -> fails!
+        let rep_nosplit =
+            validate_aab_feature_delivery_bytes(&build_aab(false), ZipLimits::default(), &opts)
+                .expect("nosplit");
+        assert!(!rep_nosplit.valid);
+        assert!(rep_nosplit
+            .errors
+            .iter()
+            .any(|e| e.code == "aab_base_size_exceeded"));
+    }
+
+    #[test]
+    fn ci_gen_all_three_providers_determinism_and_security() {
+        let ff = r#"
+platform :ios do
+  lane :test do
+    scan(scheme: "App")
+  end
+  lane :release do
+    match(type: "appstore")
+    gym(scheme: "App")
+    pilot
+  end
+end
+platform :android do
+  lane :release do
+    gradle(task: "bundleRelease")
+    supply(track: "production")
+  end
+end
+"#;
+        for prov in [
+            CiGenProvider::GitHub,
+            CiGenProvider::GitLab,
+            CiGenProvider::Bitrise,
+        ] {
+            let opts = CiGenOptions {
+                provider: prov,
+                ..CiGenOptions::default()
+            };
+            let r1 = generate_ci_workflow_from_fastfile(ff, &opts).expect("gen 1");
+            let r2 = generate_ci_workflow_from_fastfile(ff, &opts).expect("gen 2");
+            assert_eq!(r1.yaml, r2.yaml, "non-deterministic for {prov:?}");
+            validate_generated_workflow(&r1).expect("workflow security check");
+        }
+        assert_eq!(posix_shell_quote("simple-arg"), "simple-arg");
+        assert_eq!(posix_shell_quote("a b; rm -rf /"), "'a b; rm -rf /'");
+        assert_eq!(posix_shell_quote("it's"), "'it'\"'\"'s'");
+    }
+
+    proptest! {
+        #[test]
+        fn fuzz_xcarchive_and_os_version_parsers_never_panic(
+            raw_zip in prop::collection::vec(any::<u8>(), 0..512),
+            os_ver in ".*",
+            parent_id in "[a-zA-Z0-9._-]{0,32}",
+            child_id in "[a-zA-Z0-9._-]{0,48}",
+        ) {
+            let _ = inspect_xcarchive_zip_bytes(&raw_zip, ZipLimits::default(), &XcarchiveOptions::default());
+            let mut map = BTreeMap::new();
+            map.insert("Info.plist".to_string(), raw_zip);
+            let _ = inspect_xcarchive_map(&map, &XcarchiveOptions::default());
+            let _ = parse_os_version(&os_ver);
+            let is_child = is_strict_bundle_id_child(&parent_id, &child_id);
+            if is_child {
+                let expected_prefix = format!("{parent_id}.");
+                prop_assert!(child_id.len() > parent_id.len() + 1);
+                prop_assert!(child_id.starts_with(&expected_prefix));
+            }
+        }
+
+        #[test]
+        fn fuzz_storekit_config_and_price_date_parsers_never_panic(
+            raw_json in ".*",
+            price_str in ".*",
+            date_str in ".*",
+            pid in ".*",
+            locale in ".*",
+        ) {
+            let _ = validate_storekit_str(&raw_json, &StoreKitValidationOptions::default());
+            if let Some(p) = parse_storekit_price(&price_str) {
+                prop_assert!(p.scaled_units >= 0);
+            }
+            let _ = parse_iso8601_timestamp(&date_str);
+            let _ = is_valid_storekit_product_id(&pid);
+            let _ = is_valid_storekit_locale(&locale);
+        }
+
+        #[test]
+        fn fuzz_aab_feature_delivery_and_manifest_encoder_never_panic(
+            raw_bytes in prop::collection::vec(any::<u8>(), 0..512),
+            split_name in "[a-z][a-z0-9_]{1,16}",
+            mode_idx in 0u8..3u8,
+            dex_len in 16usize..512usize,
+        ) {
+            let _ = validate_aab_feature_delivery_bytes(&raw_bytes, ZipLimits::default(), &AabBudgetOptions::default());
+
+            let mode = match mode_idx {
+                0 => PlayModuleDeliveryMode::InstallTime,
+                1 => PlayModuleDeliveryMode::OnDemand,
+                _ => PlayModuleDeliveryMode::Conditional,
+            };
+            let conds = if mode == PlayModuleDeliveryMode::Conditional {
+                vec![PlayFeatureCondition::MinSdk { value: 26 }]
+            } else {
+                Vec::new()
+            };
+            let mut zw = ZipWriter::new();
+            zw.add_stored(
+                "base/manifest/AndroidManifest.xml",
+                &encode_aapt_manifest(&AabManifestSpec {
+                    package_name: Some("com.example.fuzz".to_string()),
+                    version_code: Some(1),
+                    min_sdk_version: Some(24),
+                    target_sdk_version: Some(34),
+                    debuggable: Some(false),
+                    ..AabManifestSpec::default()
+                }),
+            );
+            zw.add_stored(
+                "BundleConfig.pb",
+                &encode_bundle_config_detailed(&BundleConfigDetails::default()),
+            );
+            zw.add_stored(
+                format!("{split_name}/manifest/AndroidManifest.xml"),
+                &encode_aapt_feature_manifest(&AabFeatureModuleSpec {
+                    package_name: "com.example.fuzz".to_string(),
+                    split_name: split_name.clone(),
+                    delivery_mode: Some(mode),
+                    conditions: conds,
+                    ..AabFeatureModuleSpec::default()
+                }),
+            );
+            zw.add_stored(format!("{split_name}/dex/classes.dex"), &vec![0x55; dex_len]);
+            let rep = validate_aab_feature_delivery_bytes(
+                &zw.finish(),
+                ZipLimits::default(),
+                &AabBudgetOptions::default(),
+            )
+            .expect("valid encoded pfd aab");
+            prop_assert!(rep.valid);
+            prop_assert_eq!(rep.modules.len(), 2);
+            let feat = rep.modules.iter().find(|m| m.module_name == split_name).expect("feat mod");
+            prop_assert_eq!(feat.delivery_mode, mode);
+        }
+
+        #[test]
+        fn fuzz_ci_gen_shell_quoting_and_workflow_security(
+            branch in "[^\0]{1,40}",
+            wf_name in "[^\0]{1,40}",
+            lane_suffix in "[a-z][a-z0-9_]{0,12}",
+            prov_idx in 0u8..3u8,
+        ) {
+            let quoted = posix_shell_quote(&branch);
+            prop_assert!(!quoted.contains('\n'));
+            prop_assert!(!quoted.contains('\r'));
+            let yq = yaml_double_quote(&wf_name);
+            prop_assert!(yq.starts_with('"') && yq.ends_with('"'));
+            prop_assert!(!yq.contains('\n'));
+
+            let prov = match prov_idx {
+                0 => CiGenProvider::GitHub,
+                1 => CiGenProvider::GitLab,
+                _ => CiGenProvider::Bitrise,
+            };
+            let ff = format!(
+                "platform :ios do\n  lane :{lane_suffix} do\n    match(type: \"appstore\")\n    gym(scheme: \"App\")\n  end\nend\n"
+            );
+            let opts = CiGenOptions {
+                provider: prov,
+                workflow_name: wf_name,
+                default_branch: branch,
+                ..CiGenOptions::default()
+            };
+            let r1 = generate_ci_workflow_from_fastfile(&ff, &opts).expect("gen 1");
+            let r2 = generate_ci_workflow_from_fastfile(&ff, &opts).expect("gen 2");
+            prop_assert_eq!(r1.yaml.clone(), r2.yaml);
+            prop_assert!(validate_generated_workflow(&r1).is_ok());
+        }
+    }
+}

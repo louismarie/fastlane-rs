@@ -1,0 +1,66 @@
+{
+  "kind": "storekit_audit",
+  "storekit": {
+    "version": {
+      "major": 3,
+      "minor": 0
+    },
+    "subscriptionGroups": [
+      {
+        "id": "grp-pro",
+        "name": "Pro",
+        "subscriptions": [
+          {
+            "productID": "com.example.pro.monthly",
+            "subscriptionGroupID": "grp-pro",
+            "groupNumber": 1,
+            "type": "RecurringSubscription",
+            "displayPrice": "$9.99",
+            "recurringSubscriptionPeriod": "P1M",
+            "introductoryOffer": {
+              "offerID": "intro_q1",
+              "paymentMode": "free",
+              "displayPrice": "$0.00",
+              "subscriptionPeriod": "P1W",
+              "numberOfPeriods": 1,
+              "startDate": "2026-01-01T00:00:00Z",
+              "endDate": "2026-04-01T00:00:00Z"
+            },
+            "adHocOffers": [
+              {
+                "offerID": "spring_overlap",
+                "paymentMode": "payAsYouGo",
+                "displayPrice": "$4.99",
+                "subscriptionPeriod": "P1M",
+                "numberOfPeriods": 2,
+                "startDate": "2026-03-15T00:00:00Z",
+                "endDate": "2026-05-01T00:00:00Z"
+              },
+              {
+                "offerID": "inverted_window",
+                "paymentMode": "payAsYouGo",
+                "displayPrice": "$5.99",
+                "subscriptionPeriod": "P1M",
+                "numberOfPeriods": 1,
+                "startDate": "2026-08-01T00:00:00Z",
+                "endDate": "2026-07-01T00:00:00Z"
+              }
+            ],
+            "localizations": [
+              {
+                "locale": "en_US",
+                "displayName": "Pro",
+                "description": "Pro monthly"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "expected_valid": false,
+  "expected_error_codes": [
+    "storekit_offer_window_overlap",
+    "storekit_offer_invalid_window"
+  ]
+}

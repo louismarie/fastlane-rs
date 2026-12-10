@@ -1,0 +1,61 @@
+{
+  "kind": "xcarchive_inspect",
+  "app": {
+    "name": "MyApp.app",
+    "bundle_id": "com.example.app",
+    "short_version": "2.1.0",
+    "build_version": "50",
+    "min_os": "16.0",
+    "uuids": {
+      "arm64": "11111111-2222-3333-4444-555555555555"
+    },
+    "privacy": "valid"
+  },
+  "extensions": [
+    {
+      "name": "MyWidget.appex",
+      "bundle_id": "com.example.app.widget",
+      "short_version": "2.1.0",
+      "build_version": "50",
+      "min_os": "16.0",
+      "extension_point": "com.apple.widgetkit-extension",
+      "uuids": {
+        "arm64": "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"
+      },
+      "privacy": "valid"
+    },
+    {
+      "name": "ShareExt.appex",
+      "bundle_id": "com.example.app.share",
+      "short_version": "2.1.0",
+      "build_version": "50",
+      "min_os": "16.0",
+      "extension_point": "com.apple.share-services",
+      "uuids": {
+        "arm64": "CCCCCCCC-DDDD-EEEE-FFFF-111111111111"
+      },
+      "privacy": "valid"
+    }
+  ],
+  "dsyms": [
+    {
+      "name": "MyApp.app.dSYM",
+      "binary": "MyApp",
+      "uuids": {
+        "arm64": "11111111-2222-3333-4444-555555555555"
+      }
+    },
+    {
+      "name": "MyWidget.appex.dSYM",
+      "binary": "MyWidget",
+      "uuids": {
+        "arm64": "99999999-8888-7777-6666-555555555555"
+      }
+    }
+  ],
+  "expected_valid": false,
+  "expected_error_codes": [
+    "appex_dsym_uuid_mismatch",
+    "appex_dsym_missing"
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "kind": "xcarchive_inspect",
+  "use_bplist": true,
+  "via_zip": true,
+  "app": {
+    "name": "UniversalApp.app",
+    "bundle_id": "com.example.universal",
+    "short_version": "1.8.0",
+    "build_version": "180",
+    "min_os": "15.0",
+    "uuids": {
+      "arm64": "11111111-2222-3333-4444-555555555555",
+      "x86_64": "11111111-2222-3333-4444-666666666666"
+    },
+    "privacy": "valid"
+  },
+  "extensions": [
+    {
+      "name": "UniversalWidget.appex",
+      "bundle_id": "com.example.universal.widget",
+      "short_version": "1.8.0",
+      "build_version": "180",
+      "min_os": "16.0",
+      "extension_point": "com.apple.widgetkit-extension",
+      "uuids": {
+        "arm64": "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"
+      },
+      "privacy": "valid"
+    }
+  ],
+  "dsyms": [
+    {
+      "name": "UniversalApp.app.dSYM",
+      "binary": "UniversalApp",
+      "uuids": {
+        "arm64": "11111111-2222-3333-4444-555555555555",
+        "x86_64": "11111111-2222-3333-4444-666666666666"
+      }
+    },
+    {
+      "name": "UniversalWidget.appex.dSYM",
+      "binary": "UniversalWidget",
+      "uuids": {
+        "arm64": "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"
+      }
+    }
+  ],
+  "expected_valid": true,
+  "expected_extension_count": 1
+}

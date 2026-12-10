@@ -1,0 +1,53 @@
+{
+  "kind": "storekit_audit",
+  "storekit": {
+    "version": {
+      "major": 3,
+      "minor": 0
+    },
+    "products": [
+      {
+        "productID": "com.example.dup",
+        "type": "Consumable",
+        "displayPrice": "$1.99",
+        "localizations": [
+          {
+            "locale": "en_US",
+            "displayName": "Coins",
+            "description": "Coins"
+          }
+        ]
+      }
+    ],
+    "subscriptionGroups": [
+      {
+        "id": "grp-alpha",
+        "name": "Alpha",
+        "subscriptions": [
+          {
+            "productID": "com.example.dup",
+            "subscriptionGroupID": "grp-wrong",
+            "groupNumber": 0,
+            "type": "RecurringSubscription",
+            "displayPrice": "$9.99",
+            "recurringSubscriptionPeriod": "P99D",
+            "localizations": [
+              {
+                "locale": "en_US",
+                "displayName": "Pro",
+                "description": "Pro"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "expected_valid": false,
+  "expected_error_codes": [
+    "storekit_duplicate_product_id",
+    "storekit_sub_group_id_mismatch",
+    "storekit_invalid_group_number",
+    "storekit_invalid_subscription_period"
+  ]
+}

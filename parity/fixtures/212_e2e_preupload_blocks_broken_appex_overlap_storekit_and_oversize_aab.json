@@ -1,0 +1,102 @@
+{
+  "kind": "e2e_preupload_readiness",
+  "expect_all_pass": false,
+  "xcarchive": {
+    "app": {
+      "name": "ProApp.app",
+      "bundle_id": "com.example.pro",
+      "short_version": "6.0.0",
+      "build_version": "601",
+      "min_os": "16.0",
+      "uuids": {
+        "arm64": "11111111-2222-3333-4444-555555555555"
+      },
+      "privacy": "valid"
+    },
+    "extensions": [
+      {
+        "name": "BrokenWidget.appex",
+        "bundle_id": "com.wrong.widget",
+        "short_version": "5.9.0",
+        "build_version": "599",
+        "min_os": "14.0",
+        "extension_point": "com.apple.widgetkit-extension",
+        "uuids": {
+          "arm64": "AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE"
+        },
+        "privacy": "missing"
+      }
+    ],
+    "dsyms": [
+      {
+        "name": "ProApp.app.dSYM",
+        "binary": "ProApp",
+        "uuids": {
+          "arm64": "11111111-2222-3333-4444-555555555555"
+        }
+      }
+    ]
+  },
+  "storekit": {
+    "version": {
+      "major": 3,
+      "minor": 0
+    },
+    "subscriptionGroups": [
+      {
+        "id": "grp-pro",
+        "name": "Pro",
+        "subscriptions": [
+          {
+            "productID": "com.example.pro.monthly",
+            "subscriptionGroupID": "grp-pro",
+            "groupNumber": 1,
+            "type": "RecurringSubscription",
+            "displayPrice": "$9.99",
+            "recurringSubscriptionPeriod": "P1M",
+            "introductoryOffer": {
+              "offerID": "intro1",
+              "paymentMode": "free",
+              "displayPrice": "$0.00",
+              "subscriptionPeriod": "P1W",
+              "numberOfPeriods": 1,
+              "startDate": "2026-01-01T00:00:00Z",
+              "endDate": "2026-06-01T00:00:00Z"
+            },
+            "adHocOffers": [
+              {
+                "offerID": "promo1",
+                "paymentMode": "payAsYouGo",
+                "displayPrice": "$4.99",
+                "subscriptionPeriod": "P1M",
+                "numberOfPeriods": 1,
+                "startDate": "2026-05-01T00:00:00Z",
+                "endDate": "2026-08-01T00:00:00Z"
+              }
+            ],
+            "localizations": [
+              {
+                "locale": "en_US",
+                "displayName": "Pro",
+                "description": "Pro"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "aab": {
+    "max_base_bytes": 2048,
+    "max_install_time_bytes": 3072,
+    "base": {
+      "package_name": "com.example.pro",
+      "dex_bytes": 4096
+    },
+    "bundle_config": {
+      "split_abi": true,
+      "split_density": true,
+      "split_language": true
+    }
+  }
+}

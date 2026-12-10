@@ -1,0 +1,19 @@
+{
+  "kind": "aab_feature_delivery",
+  "base": {
+    "package_name": "com.example.corrupt",
+    "dex_bytes": 512
+  },
+  "bundle_config": {
+    "split_abi": true,
+    "split_density": true,
+    "split_language": true
+  },
+  "feature_modules": [
+    {
+      "dir_name": "feature_broken",
+      "corrupt_manifest": true
+    }
+  ],
+  "expect_parse_error": true
+}
