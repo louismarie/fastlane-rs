@@ -1,0 +1,15 @@
+{
+  "kind": "audit_deps",
+  "expected_passed": false,
+  "expected_dep_count": 3,
+  "lockfiles": [
+    {
+      "format": "gradle_lockfile",
+      "file": "gradle.lockfile",
+      "content": "# Gradle dependency lockfile with conflicting versions across build variants\ncom.squareup.okhttp3:okhttp:4.11.0=debugCompileClasspath\ncom.squareup.okhttp3:okhttp:4.12.0=releaseCompileClasspath\ncom.squareup.retrofit2:retrofit:2.11.0=debugCompileClasspath,releaseCompileClasspath\nempty=\n"
+    }
+  ],
+  "expected_finding_codes": [
+    "CONFLICTING_DUPLICATE_VERSION"
+  ]
+}

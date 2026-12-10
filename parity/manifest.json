@@ -914,6 +914,186 @@
       "category": "doctor-preflight",
       "description": "Verify fastlane-rs doctor catches stale .dSYM.zip LC_UUID mismatch and .aab protobuf debuggable blocker together in one preflight run",
       "fixture": "fixtures/152_doctor_dsym_and_aab_protobuf_combined_preflight.json"
+    },
+    {
+      "id": "153_asc_phased_release_lifecycle_active_pause_resume_complete",
+      "category": "asc-release-lifecycle",
+      "description": "Verify live App Store Connect appStoreVersionPhasedReleases ACTIVE -> PAUSED -> ACTIVE -> COMPLETE lifecycle and 409 rejection of post-complete pause",
+      "fixture": "fixtures/153_asc_phased_release_lifecycle_active_pause_resume_complete.json"
+    },
+    {
+      "id": "154_asc_phased_release_delete_and_retry_429",
+      "category": "asc-release-lifecycle",
+      "description": "Verify live App Store Connect phased release recovers from HTTP 429 Retry-After on PATCH and supports DELETE cancellation",
+      "fixture": "fixtures/154_asc_phased_release_delete_and_retry_429.json"
+    },
+    {
+      "id": "155_asc_age_rating_declaration_validation_and_live_patch",
+      "category": "asc-release-lifecycle",
+      "description": "Validate App Store Connect ageRatingDeclarations tier calculation (12+), reject contradictory kidsAgeBand offline, and PATCH live over mock",
+      "fixture": "fixtures/155_asc_age_rating_declaration_validation_and_live_patch.json"
+    },
+    {
+      "id": "156_asc_encryption_declaration_and_build_attachment",
+      "category": "asc-release-lifecycle",
+      "description": "Create App Store Connect appEncryptionDeclarations (exempt TLS + French store) and attach declaration relationship to build over live HTTP",
+      "fixture": "fixtures/156_asc_encryption_declaration_and_build_attachment.json"
+    },
+    {
+      "id": "157_asc_review_submission_poll_to_complete",
+      "category": "asc-release-lifecycle",
+      "description": "Execute full App Store Connect reviewSubmissions state machine: READY_FOR_REVIEW -> WAITING_FOR_REVIEW -> IN_REVIEW -> COMPLETE",
+      "fixture": "fixtures/157_asc_review_submission_poll_to_complete.json"
+    },
+    {
+      "id": "158_asc_review_submission_unresolved_issues_rejection",
+      "category": "asc-release-lifecycle",
+      "description": "Detect Apple App Review rejection (UNRESOLVED_ISSUES) during reviewSubmissions polling and extract actionable rejection guideline reason",
+      "fixture": "fixtures/158_asc_review_submission_unresolved_issues_rejection.json"
+    },
+    {
+      "id": "159_asc_review_submission_cancel_and_503_retry",
+      "category": "asc-release-lifecycle",
+      "description": "Recover from HTTP 503 during reviewSubmissions creation and cancel an in-flight WAITING_FOR_REVIEW submission cleanly",
+      "fixture": "fixtures/159_asc_review_submission_cancel_and_503_retry.json"
+    },
+    {
+      "id": "160_asc_release_ios_blocked_by_release_gate_zero_mutations",
+      "category": "release-gate",
+      "description": "Block iOS release-ios orchestration BEFORE making any App Store Connect HTTP calls when crash-free sessions or code coverage fails gate policy",
+      "fixture": "fixtures/160_asc_release_ios_blocked_by_release_gate_zero_mutations.json"
+    },
+    {
+      "id": "161_play_internal_app_sharing_aab_upload_live_mock",
+      "category": "play-governance",
+      "description": "Upload .aab binary to Google Play internalappsharingartifacts/bundles over live HTTP with SHA-256/MD5 checksum verification",
+      "fixture": "fixtures/161_play_internal_app_sharing_aab_upload_live_mock.json"
+    },
+    {
+      "id": "162_play_internal_app_sharing_apk_upload_429_retry",
+      "category": "play-governance",
+      "description": "Upload .apk to Google Play internalappsharingartifacts/apks and recover cleanly from HTTP 429 Retry-After rate limit",
+      "fixture": "fixtures/162_play_internal_app_sharing_apk_upload_429_retry.json"
+    },
+    {
+      "id": "163_play_country_availability_matrix_validation_pass",
+      "category": "play-governance",
+      "description": "Fetch Google Play countryAvailability/{track}, validate ISO-3166 countryTargeting (US/FR/DE/JP), update track, and commit edit",
+      "fixture": "fixtures/163_play_country_availability_matrix_validation_pass.json"
+    },
+    {
+      "id": "164_play_country_availability_blocks_unavailable_and_invalid_codes",
+      "category": "play-governance",
+      "description": "Abort Google Play edit before tracks.update when countryTargeting contains unavailable country, malformed ISO code, duplicate code, or disallowed restOfWorld",
+      "fixture": "fixtures/164_play_country_availability_blocks_unavailable_and_invalid_codes.json"
+    },
+    {
+      "id": "165_play_release_gate_blocks_production_on_anr_and_crash_free",
+      "category": "release-gate",
+      "description": "Block Google Play production rollout with zero HTTP mutations when Android ANR rate exceeds 0.47% threshold or rollout step exceeds cap",
+      "fixture": "fixtures/165_play_release_gate_blocks_production_on_anr_and_crash_free.json"
+    },
+    {
+      "id": "166_play_release_gate_passes_and_commits_country_targeted_rollout",
+      "category": "release-gate",
+      "description": "Approve Google Play production rollout when crash-free, ANR, coverage & license gates pass and commit country-targeted staged rollout",
+      "fixture": "fixtures/166_play_release_gate_passes_and_commits_country_targeted_rollout.json"
+    },
+    {
+      "id": "167_audit_deps_swiftpm_package_resolved_v1_v2_v3",
+      "category": "supply-chain-audit",
+      "description": "Parse SwiftPM Package.resolved v1, v2, and v3 schemas in pure Rust and verify exact pkg:swift PURLs and clean audit pass",
+      "fixture": "fixtures/167_audit_deps_swiftpm_package_resolved_v1_v2_v3.json"
+    },
+    {
+      "id": "168_audit_deps_swiftpm_detects_branch_unpinned_and_http_url",
+      "category": "supply-chain-audit",
+      "description": "Detect unpinned SwiftPM branch dependency, revision-only pin, localSourceControl path, and insecure plaintext http:// source URL",
+      "fixture": "fixtures/168_audit_deps_swiftpm_detects_branch_unpinned_and_http_url.json"
+    },
+    {
+      "id": "169_audit_deps_cocoapods_podfile_lock_subspecs_and_checksums",
+      "category": "supply-chain-audit",
+      "description": "Parse CocoaPods Podfile.lock with subspecs (FirebaseAnalytics/Core), SPEC CHECKSUMS SHA-1 hashes, and canonical pkg:cocoapods PURLs",
+      "fixture": "fixtures/169_audit_deps_cocoapods_podfile_lock_subspecs_and_checksums.json"
+    },
+    {
+      "id": "170_audit_deps_cocoapods_detects_external_git_branch_and_path",
+      "category": "supply-chain-audit",
+      "description": "Detect CocoaPods EXTERNAL SOURCES / CHECKOUT OPTIONS tracking a mutable :branch or local :path dependency",
+      "fixture": "fixtures/170_audit_deps_cocoapods_detects_external_git_branch_and_path.json"
+    },
+    {
+      "id": "171_audit_deps_gradle_libs_versions_toml_catalog_and_dynamic",
+      "category": "supply-chain-audit",
+      "description": "Parse Android gradle/libs.versions.toml ([versions]/[libraries]/[plugins]) and block dynamic +, -SNAPSHOT, and latest.release versions",
+      "fixture": "fixtures/171_audit_deps_gradle_libs_versions_toml_catalog_and_dynamic.json"
+    },
+    {
+      "id": "172_audit_deps_gradle_lockfile_conflicting_duplicate_versions",
+      "category": "supply-chain-audit",
+      "description": "Parse Android gradle.lockfile and catch duplicate conflicting Maven versions (okhttp 4.11.0 vs 4.12.0) across Gradle configurations",
+      "fixture": "fixtures/172_audit_deps_gradle_lockfile_conflicting_duplicate_versions.json"
+    },
+    {
+      "id": "173_audit_deps_license_policy_blocks_gpl_agpl_copyleft",
+      "category": "supply-chain-audit",
+      "description": "Enforce --deny-licenses GPL,AGPL,LGPL-3.0-only across mixed iOS+Android dependencies, honoring SPDX OR dual-licensing and emitting GitHub CI annotations",
+      "fixture": "fixtures/173_audit_deps_license_policy_blocks_gpl_agpl_copyleft.json"
+    },
+    {
+      "id": "174_audit_deps_malformed_lockfiles_rejected_cleanly",
+      "category": "supply-chain-audit",
+      "description": "Reject malformed Package.resolved JSON, unsupported schema v99, invalid Podfile.lock, broken libs.versions.toml, and corrupt gradle.lockfile without panicking",
+      "fixture": "fixtures/174_audit_deps_malformed_lockfiles_rejected_cleanly.json"
+    },
+    {
+      "id": "175_sbom_cyclonedx_1_5_ios_swiftpm_and_cocoapods_purls",
+      "category": "cyclonedx-sbom",
+      "description": "Generate and validate CycloneDX 1.5 JSON SBOM for iOS combining SwiftPM Package.resolved + CocoaPods Podfile.lock with PURLs, SHA-1 hashes, and dependency edges",
+      "fixture": "fixtures/175_sbom_cyclonedx_1_5_ios_swiftpm_and_cocoapods_purls.json"
+    },
+    {
+      "id": "176_sbom_cyclonedx_1_5_android_gradle_maven_purls",
+      "category": "cyclonedx-sbom",
+      "description": "Generate and validate CycloneDX 1.5 JSON SBOM for Android combining gradle/libs.versions.toml + gradle.lockfile with deduplicated pkg:maven PURLs",
+      "fixture": "fixtures/176_sbom_cyclonedx_1_5_android_gradle_maven_purls.json"
+    },
+    {
+      "id": "177_sbom_cyclonedx_1_5_cross_platform_byte_for_byte_determinism",
+      "category": "cyclonedx-sbom",
+      "description": "Verify CycloneDX 1.5 SBOM output and urn:uuid serialNumber are byte-for-byte identical regardless of input lockfile ordering across all 4 ecosystems",
+      "fixture": "fixtures/177_sbom_cyclonedx_1_5_cross_platform_byte_for_byte_determinism.json"
+    },
+    {
+      "id": "178_sbom_cyclonedx_1_5_validator_catches_invalid_schema_and_purls",
+      "category": "cyclonedx-sbom",
+      "description": "Verify CycloneDX 1.5 validator rejects wrong specVersion, duplicate bom-ref, invalid PURL syntax, and dangling dependency graph references",
+      "fixture": "fixtures/178_sbom_cyclonedx_1_5_validator_catches_invalid_schema_and_purls.json"
+    },
+    {
+      "id": "179_fastfile_enterprise_release_governance_actions",
+      "category": "dsl",
+      "description": "Execute Fastfile enterprise release lane orchestrating audit_deps, generate_sbom, phased_release, internal_app_sharing & submit_for_review with canonical action resolution",
+      "fixture": "fixtures/179_fastfile_enterprise_release_governance_actions.json"
+    },
+    {
+      "id": "180_e2e_ios_governed_release_audit_sbom_gate_phased_review",
+      "category": "e2e-governance",
+      "description": "End-to-end iOS governed release: audit SwiftPM+CocoaPods -> generate/validate CycloneDX 1.5 SBOM -> pass release gate -> PATCH age rating & encryption -> phased release ACTIVE -> poll reviewSubmissions to COMPLETE",
+      "fixture": "fixtures/180_e2e_ios_governed_release_audit_sbom_gate_phased_review.json"
+    },
+    {
+      "id": "181_e2e_android_governed_release_audit_sbom_gate_sharing_country",
+      "category": "e2e-governance",
+      "description": "End-to-end Android governed release: audit Gradle catalog+lockfile -> generate/validate CycloneDX 1.5 SBOM -> pass release gate -> upload .aab to Play Internal App Sharing -> validate countryAvailability & commit rollout",
+      "fixture": "fixtures/181_e2e_android_governed_release_audit_sbom_gate_sharing_country.json"
+    },
+    {
+      "id": "182_e2e_release_governance_blocks_gpl_violation_and_crash_gate",
+      "category": "e2e-governance",
+      "description": "End-to-end dual-platform governance negative test: GPL-3.0 dependency + Android ANR spike blocks BOTH iOS review submission and Android production rollout with zero mutating store requests",
+      "fixture": "fixtures/182_e2e_release_governance_blocks_gpl_violation_and_crash_gate.json"
     }
   ]
 }

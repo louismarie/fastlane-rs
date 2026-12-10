@@ -34,7 +34,9 @@ pub mod plist;
 pub mod privacy_manifest;
 pub mod redact;
 pub mod release;
+pub mod store_release;
 pub mod store_sync;
+pub mod supply_chain;
 pub mod testers;
 pub mod x509;
 pub mod zip;
@@ -263,6 +265,24 @@ pub use release::{
     GitLabReleaseResult, GroupedChangelogOptions, ParsedConventionalCommit, ReleaseAsset,
     ReleaseMockConfig, SemVer, SemVerBumpLevel, SemVerCalculation, SemVerCalculationOptions,
 };
+pub use store_release::{
+    asc_cancel_review_submission, asc_create_and_attach_encryption_declaration,
+    asc_create_phased_release, asc_delete_phased_release, asc_patch_age_rating_declaration,
+    asc_submit_and_poll_review, asc_update_phased_release, evaluate_release_gate,
+    execute_android_governed_release, execute_ios_governed_release, is_valid_iso3166_alpha2,
+    play_fetch_country_availability, play_upload_internal_app_sharing,
+    start_stateful_asc_release_mock, start_stateful_gplay_governance_mock,
+    validate_age_rating_declaration, validate_phased_release_transition,
+    validate_play_country_matrix, AgeRatingDeclarationSpec, AgeRatingFrequency,
+    AgeRatingPatchResult, AgeRatingValidationReport, AndroidGovernedReleaseParams,
+    AndroidGovernedReleaseResult, AppEncryptionDeclarationResult, AppEncryptionDeclarationSpec,
+    AscReleaseMockConfig, AscReviewSubmissionParams, GplayGovernanceMockConfig,
+    IosGovernedReleaseParams, IosGovernedReleaseResult, PhasedReleaseRecord, PhasedReleaseState,
+    PlayArtifactKind, PlayCountryMatrixIssue, PlayCountryMatrixReport, PlayCountryTargetingSpec,
+    PlayInternalSharingUploadParams, PlayInternalSharingUploadResult, PlayTrackCountryAvailability,
+    ReleaseGateCheckResult, ReleaseGateMetrics, ReleaseGatePolicy, ReleaseGateReport,
+    ReviewSubmissionItemIssue, ReviewSubmissionResult, ReviewSubmissionState,
+};
 pub use store_sync::{
     android_metadata_to_field_maps, execute_deliver_incremental_sync,
     execute_supply_incremental_sync, ios_metadata_to_field_maps, plan_deliver_diff,
@@ -271,6 +291,20 @@ pub use store_sync::{
     LocaleSyncAction, RemoteLocaleState, RemoteScreenshotAsset, ScreenshotSyncAction,
     StoreDiffOptions, StoreSyncExecutionResult, StoreSyncMockConfig, StoreSyncPlan,
     SupplyIncrementalSyncParams,
+};
+pub use supply_chain::{
+    audit_dependencies, audit_report_to_annotations, build_cocoapods_purl, build_maven_purl,
+    build_swift_purl, classify_gradle_version, deterministic_cyclonedx_serial_number,
+    discover_mobile_lockfiles, format_audit_annotations, format_audit_gitlab_code_quality,
+    generate_cyclonedx_1_5_sbom, is_valid_purl, license_matches_denied, load_mobile_dependencies,
+    parse_gradle_libs_versions_toml, parse_gradle_lockfile, parse_lockfile_auto,
+    parse_package_resolved, parse_podfile_lock, validate_cyclonedx_1_5_sbom, AuditSeverity,
+    CycloneDxBom, CycloneDxComponent, CycloneDxDependencyNode, CycloneDxHash,
+    CycloneDxLicenseEntry, CycloneDxLicenseInner, CycloneDxMetadata, CycloneDxProperty,
+    CycloneDxRootComponent, CycloneDxSbomOptions, CycloneDxToolComponent, CycloneDxTools,
+    CycloneDxValidationReport, DependencyAuditFinding, DependencyAuditOptions,
+    DependencyAuditReport, DependencyEcosystem, MobileDependency, PinningKind,
+    CYCLONEDX_1_5_SCHEMA, CYCLONEDX_BOM_FORMAT, CYCLONEDX_SPEC_VERSION,
 };
 pub use testers::{
     is_valid_email, parse_rfc4180_csv, parse_testers_csv, sync_testflight_testers_csv,

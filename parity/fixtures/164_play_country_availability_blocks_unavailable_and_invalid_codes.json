@@ -1,0 +1,31 @@
+{
+  "kind": "play_governance_release",
+  "scenario": "country_matrix_reject",
+  "track": "production",
+  "expected_valid": false,
+  "track_availability": {
+    "track": "production",
+    "countries": [
+      "US",
+      "FR",
+      "DE"
+    ],
+    "rest_of_world": false,
+    "sync_with_production": true
+  },
+  "targeting": {
+    "countries": [
+      "US",
+      "US",
+      "USA",
+      "KP"
+    ],
+    "include_rest_of_world": true
+  },
+  "expected_issue_codes": [
+    "REST_OF_WORLD_UNAVAILABLE",
+    "DUPLICATE_COUNTRY_CODE",
+    "INVALID_ISO_COUNTRY_CODE",
+    "COUNTRY_UNAVAILABLE_ON_TRACK"
+  ]
+}

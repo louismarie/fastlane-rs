@@ -1,0 +1,6 @@
+{
+  "kind": "play_governance_release",
+  "scenario": "internal_sharing_aab",
+  "package_name": "com.example.mobile",
+  "artifact_payload": "PK-synthetic-aab-internal-sharing-bundle-v1"
+}

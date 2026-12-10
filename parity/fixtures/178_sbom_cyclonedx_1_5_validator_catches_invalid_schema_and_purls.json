@@ -1,0 +1,61 @@
+{
+  "kind": "cyclonedx_sbom",
+  "invalid_sbom_samples": [
+    {
+      "bomFormat": "CycloneDX",
+      "specVersion": "1.4",
+      "serialNumber": "urn:uuid:11111111-2222-3333-4444-555555555555",
+      "version": 1,
+      "components": []
+    },
+    {
+      "bomFormat": "CycloneDX",
+      "specVersion": "1.5",
+      "serialNumber": "not-a-uuid",
+      "version": 1,
+      "components": []
+    },
+    {
+      "bomFormat": "CycloneDX",
+      "specVersion": "1.5",
+      "serialNumber": "urn:uuid:11111111-2222-3333-4444-555555555555",
+      "version": 1,
+      "components": [
+        {
+          "type": "library",
+          "bom-ref": "dup",
+          "name": "A",
+          "purl": "pkg:swift/github.com/a/A@1.0.0"
+        },
+        {
+          "type": "library",
+          "bom-ref": "dup",
+          "name": "B",
+          "purl": "bad-purl-format"
+        }
+      ]
+    },
+    {
+      "bomFormat": "CycloneDX",
+      "specVersion": "1.5",
+      "serialNumber": "urn:uuid:11111111-2222-3333-4444-555555555555",
+      "version": 1,
+      "components": [
+        {
+          "type": "library",
+          "bom-ref": "pkg:maven/a/b@1.0",
+          "name": "b",
+          "purl": "pkg:maven/a/b@1.0"
+        }
+      ],
+      "dependencies": [
+        {
+          "ref": "pkg:maven/a/b@1.0",
+          "dependsOn": [
+            "pkg:maven/missing/ghost@9.9"
+          ]
+        }
+      ]
+    }
+  ]
+}

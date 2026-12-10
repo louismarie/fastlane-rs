@@ -3317,7 +3317,16 @@ proptest! {
             prop_assert_eq!(format_call_graph_dot(&g1), format_call_graph_dot(&g2));
         }
 
-        if lane_a != lane_b {
+        let is_kw = |s: &str| {
+            matches!(
+                s,
+                "do" | "end" | "if" | "else" | "elsif" | "unless" | "return" | "true" | "false"
+                    | "nil" | "and" | "or" | "not" | "in" | "begin" | "rescue" | "ensure"
+                    | "def" | "class" | "module" | "while" | "until" | "for" | "case" | "when"
+                    | "then" | "yield" | "break" | "next" | "retry" | "super" | "self"
+            )
+        };
+        if lane_a != lane_b && !is_kw(&lane_a) && !is_kw(&lane_b) {
             let ff_src = format!(
                 "platform :ios do\n  lane :{lane_a} do\n    {lane_b}\n  end\n  private_lane :{lane_b} do\n    gym\n  end\nend\n"
             );

@@ -1,0 +1,37 @@
+{
+  "kind": "e2e_governed_release",
+  "platform": "ios",
+  "expect_blocked": false,
+  "lockfiles": [
+    {
+      "format": "package_resolved",
+      "file": "Package.resolved",
+      "content": "{\n  \"pins\": [\n    {\n      \"identity\": \"swift-nio\",\n      \"kind\": \"remoteSourceControl\",\n      \"location\": \"https://github.com/apple/swift-nio.git\",\n      \"state\": {\n        \"revision\": \"e2f8a109c3b8e4f9b7d6a5c4e3f2a1b0c9d8e7f6\",\n        \"version\": \"2.65.0\"\n      }\n    }\n  ],\n  \"version\": 2\n}"
+    },
+    {
+      "format": "podfile_lock",
+      "file": "Podfile.lock",
+      "content": "PODS:\n  - Alamofire (5.9.1)\n  - FirebaseAnalytics/Core (10.24.0):\n    - FirebaseCore (= 10.24.0)\n  - FirebaseCore (10.24.0)\n\nDEPENDENCIES:\n  - Alamofire (= 5.9.1)\n  - FirebaseAnalytics/Core (= 10.24.0)\n\nSPEC CHECKSUMS:\n  Alamofire: 111122223333444455556666777788889999aaaa\n  FirebaseAnalytics: aaaabbbbccccddddeeeeffff0000111122223333\n  FirebaseCore: 9999888877776666555544443333222211110000\n\nCOCOAPODS: 1.15.2\n"
+    }
+  ],
+  "audit_options": {
+    "deny_licenses": [
+      "GPL",
+      "AGPL"
+    ]
+  },
+  "gate_policy": {
+    "min_crash_free_sessions_pct": 99.5,
+    "min_coverage_pct": 80.0,
+    "max_license_violations": 0,
+    "max_unpinned_dependencies": 0,
+    "require_dsym_verified": true,
+    "require_privacy_manifest_valid": true
+  },
+  "gate_metrics": {
+    "crash_free_sessions_pct": 99.91,
+    "coverage_pct": 89.2,
+    "dsym_verified": true,
+    "privacy_manifest_valid": true
+  }
+}

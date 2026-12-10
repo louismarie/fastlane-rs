@@ -1,0 +1,42 @@
+{
+  "kind": "cyclonedx_sbom",
+  "check_order_determinism": true,
+  "expected_component_count": 10,
+  "sbom_options": {
+    "app_name": "AcmeMobile-CrossPlatform",
+    "app_version": "5.0.0",
+    "timestamp": "2026-06-01T12:00:00Z"
+  },
+  "lockfiles": [
+    {
+      "format": "package_resolved",
+      "file": "v1/Package.resolved",
+      "content": "{\n  \"object\": {\n    \"pins\": [\n      {\n        \"package\": \"Alamofire\",\n        \"repositoryURL\": \"https://github.com/Alamofire/Alamofire.git\",\n        \"state\": {\n          \"branch\": null,\n          \"revision\": \"f455c2975872ccd2d9c81594c658af65716e9b9a\",\n          \"version\": \"5.9.1\"\n        }\n      }\n    ]\n  },\n  \"version\": 1\n}"
+    },
+    {
+      "format": "package_resolved",
+      "file": "v2/Package.resolved",
+      "content": "{\n  \"pins\": [\n    {\n      \"identity\": \"swift-nio\",\n      \"kind\": \"remoteSourceControl\",\n      \"location\": \"https://github.com/apple/swift-nio.git\",\n      \"state\": {\n        \"revision\": \"e2f8a109c3b8e4f9b7d6a5c4e3f2a1b0c9d8e7f6\",\n        \"version\": \"2.65.0\"\n      }\n    }\n  ],\n  \"version\": 2\n}"
+    },
+    {
+      "format": "package_resolved",
+      "file": "v3/Package.resolved",
+      "content": "{\n  \"originHash\": \"a1b2c3d4e5f60718293a4b5c6d7e8f90\",\n  \"pins\": [\n    {\n      \"identity\": \"kingfisher\",\n      \"kind\": \"remoteSourceControl\",\n      \"location\": \"https://github.com/onevcat/Kingfisher.git\",\n      \"state\": {\n        \"revision\": \"11223344556677889900aabbccddeeff00112233\",\n        \"version\": \"7.12.0\"\n      }\n    }\n  ],\n  \"version\": 3\n}"
+    },
+    {
+      "format": "podfile_lock",
+      "file": "Podfile.lock",
+      "content": "PODS:\n  - Alamofire (5.9.1)\n  - FirebaseAnalytics/Core (10.24.0):\n    - FirebaseCore (= 10.24.0)\n  - FirebaseCore (10.24.0)\n\nDEPENDENCIES:\n  - Alamofire (= 5.9.1)\n  - FirebaseAnalytics/Core (= 10.24.0)\n\nSPEC CHECKSUMS:\n  Alamofire: 111122223333444455556666777788889999aaaa\n  FirebaseAnalytics: aaaabbbbccccddddeeeeffff0000111122223333\n  FirebaseCore: 9999888877776666555544443333222211110000\n\nCOCOAPODS: 1.15.2\n"
+    },
+    {
+      "format": "libs_versions_toml",
+      "file": "gradle/libs.versions.toml",
+      "content": "# Android Gradle Version Catalog\n[versions]\nokhttp = \"4.12.0\"\nretrofit = \"2.11.0\"\nagp = \"8.5.0\"\n\n[libraries]\nokhttp = { group = \"com.squareup.okhttp3\", name = \"okhttp\", version.ref = \"okhttp\" }\nretrofit = { module = \"com.squareup.retrofit2:retrofit\", version.ref = \"retrofit\" }\ncoil = \"io.coil-kt:coil:2.7.0\"\n\n[plugins]\nandroid-application = { id = \"com.android.application\", version.ref = \"agp\" }\n"
+    },
+    {
+      "format": "gradle_lockfile",
+      "file": "gradle.lockfile",
+      "content": "# This is a Gradle generated file for dependency locking.\ncom.squareup.okhttp3:okhttp:4.12.0=debugCompileClasspath,releaseCompileClasspath\ncom.squareup.retrofit2:retrofit:2.11.0=debugCompileClasspath,releaseCompileClasspath\nempty=\n"
+    }
+  ]
+}

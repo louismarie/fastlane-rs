@@ -1,0 +1,21 @@
+{
+  "kind": "play_governance_release",
+  "scenario": "gate_blocked",
+  "policy": {
+    "min_crash_free_sessions_pct": 99.5,
+    "max_anr_rate_pct": 0.47,
+    "min_coverage_pct": 80.0
+  },
+  "metrics": {
+    "crash_free_sessions_pct": 99.7,
+    "anr_rate_pct": 0.82,
+    "coverage_pct": 86.0
+  },
+  "targeting": {
+    "countries": [
+      "US",
+      "FR"
+    ],
+    "include_rest_of_world": false
+  }
+}

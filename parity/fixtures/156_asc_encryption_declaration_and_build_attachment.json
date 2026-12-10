@@ -1,0 +1,15 @@
+{
+  "kind": "asc_release_lifecycle",
+  "scenario": "encryption_attach",
+  "build_id": "build-9042",
+  "encryption_spec": {
+    "app_id": "app-900",
+    "uses_encryption": true,
+    "exempt": true,
+    "contains_proprietary_cryptography": false,
+    "contains_third_party_cryptography": true,
+    "available_on_french_store": true,
+    "platform": "IOS",
+    "app_description": "Uses standard OS HTTPS/TLS only"
+  }
+}

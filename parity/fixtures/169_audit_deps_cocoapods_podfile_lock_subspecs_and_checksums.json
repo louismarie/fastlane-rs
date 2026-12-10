@@ -1,0 +1,18 @@
+{
+  "kind": "audit_deps",
+  "expected_passed": true,
+  "expected_dep_count": 3,
+  "expected_sha1_checksum_count": 3,
+  "lockfiles": [
+    {
+      "format": "podfile_lock",
+      "file": "Podfile.lock",
+      "content": "PODS:\n  - Alamofire (5.9.1)\n  - FirebaseAnalytics/Core (10.24.0):\n    - FirebaseCore (= 10.24.0)\n  - FirebaseCore (10.24.0)\n\nDEPENDENCIES:\n  - Alamofire (= 5.9.1)\n  - FirebaseAnalytics/Core (= 10.24.0)\n\nSPEC CHECKSUMS:\n  Alamofire: 111122223333444455556666777788889999aaaa\n  FirebaseAnalytics: aaaabbbbccccddddeeeeffff0000111122223333\n  FirebaseCore: 9999888877776666555544443333222211110000\n\nCOCOAPODS: 1.15.2\n"
+    }
+  ],
+  "expected_purls": [
+    "pkg:cocoapods/Alamofire@5.9.1",
+    "pkg:cocoapods/FirebaseAnalytics@10.24.0#Core",
+    "pkg:cocoapods/FirebaseCore@10.24.0"
+  ]
+}

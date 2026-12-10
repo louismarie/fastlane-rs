@@ -1,0 +1,18 @@
+{
+  "kind": "audit_deps",
+  "expected_passed": false,
+  "expected_dep_count": 3,
+  "lockfiles": [
+    {
+      "format": "package_resolved",
+      "file": "Package.resolved",
+      "content": "{\n  \"pins\": [\n    {\n      \"identity\": \"feature-flags\",\n      \"kind\": \"remoteSourceControl\",\n      \"location\": \"https://github.com/acme/feature-flags.git\",\n      \"state\": {\n        \"branch\": \"main\",\n        \"revision\": \"abcdef0123456789abcdef0123456789abcdef01\"\n      }\n    },\n    {\n      \"identity\": \"legacy-net\",\n      \"kind\": \"remoteSourceControl\",\n      \"location\": \"http://git.example.org/mobile/legacy-net.git\",\n      \"state\": {\n        \"revision\": \"1234567890abcdef1234567890abcdef12345678\"\n      }\n    },\n    {\n      \"identity\": \"local-kit\",\n      \"kind\": \"localSourceControl\",\n      \"location\": \"../LocalKit\",\n      \"state\": {\n        \"revision\": \"0000000000000000000000000000000000000000\"\n      }\n    }\n  ],\n  \"version\": 2\n}"
+    }
+  ],
+  "expected_finding_codes": [
+    "UNPINNED_BRANCH_DEPENDENCY",
+    "UNPINNED_REVISION_ONLY",
+    "LOCAL_PATH_DEPENDENCY",
+    "INSECURE_HTTP_SOURCE"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "kind": "lane_plan",
+  "platform": "ios",
+  "lane": "governed_release",
+  "fastfile": "default_platform(:ios)\n\nplatform :ios do\n  desc \"Enterprise governed mobile release\"\n  lane :governed_release do\n    audit_deps(deny_licenses: \"GPL-3.0-only,AGPL-3.0-only\")\n    generate_sbom(output: \"build/sbom.cdx.json\")\n    phased_release(state: \"ACTIVE\")\n    internal_app_sharing(apk: \"build/app-release.aab\")\n    submit_for_review(poll: true)\n  end\nend\n",
+  "expected_steps": [
+    "audit_deps",
+    "generate_sbom",
+    "phased_release",
+    "internal_app_sharing",
+    "submit_for_review"
+  ],
+  "expected_canonical_steps": [
+    "audit_deps",
+    "generate_sbom",
+    "app_store_phased_release",
+    "upload_to_play_store_internal_app_sharing",
+    "submit_for_review"
+  ],
+  "expected_succeeded": true
+}

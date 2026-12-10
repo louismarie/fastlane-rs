@@ -1,0 +1,30 @@
+{
+  "kind": "audit_deps",
+  "expected_passed": false,
+  "check_github_annotations": true,
+  "lockfiles": [
+    {
+      "format": "podfile_lock",
+      "file": "Podfile.lock",
+      "content": "PODS:\n  - Alamofire (5.9.1)\n  - CopyleftVideoCodec (2.3.1)\n\nDEPENDENCIES:\n  - Alamofire (= 5.9.1)\n  - CopyleftVideoCodec (= 2.3.1)\n\nSPEC CHECKSUMS:\n  Alamofire: 111122223333444455556666777788889999aaaa\n  CopyleftVideoCodec: ffffeeeebbbbccccdddd00001111222233334444\n\nCOCOAPODS: 1.15.2\n"
+    },
+    {
+      "format": "gradle_lockfile",
+      "file": "gradle.lockfile",
+      "content": "# This is a Gradle generated file for dependency locking.\ncom.squareup.okhttp3:okhttp:4.12.0=debugCompileClasspath,releaseCompileClasspath\ncom.squareup.retrofit2:retrofit:2.11.0=debugCompileClasspath,releaseCompileClasspath\nempty=\n"
+    }
+  ],
+  "options": {
+    "deny_licenses": [
+      "GPL",
+      "AGPL-3.0-only"
+    ],
+    "license_overrides": {
+      "CopyleftVideoCodec": "GPL-3.0-only",
+      "retrofit": "MIT OR GPL-3.0-only"
+    }
+  },
+  "expected_finding_codes": [
+    "DENIED_LICENSE"
+  ]
+}

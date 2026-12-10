@@ -3,62 +3,76 @@
 use clap::{Parser, Subcommand};
 use fastlane_rs_core::{
     aggregate_cobertura_reports, aggregate_junit_reports, analyze_fastfile_call_graph,
-    analyze_fastfile_migration, base64_decode, base64_encode, build_github_release_payload,
-    build_gitlab_release_payload, build_jar_manifest_and_sf, build_macho_64, build_macho_fat,
-    build_macho_fat_from_slices, build_macho_thin, build_minimal_jpeg, build_minimal_png,
-    build_x509_cert_der, bump_gradle, bump_plist, calculate_next_semver, compile_gradle_command,
-    compile_gym_command, compile_scan_command, decode_jwt, decode_zigzag32, decode_zigzag64,
-    decrypt_match_file_auto, decrypt_openssl_base64, decrypt_openssl_raw, detect_ci_provider,
-    encode_aapt_manifest, encode_android_axml_manifest, encode_android_proto_manifest,
-    encode_axml_manifest, encode_bplist, encode_bundle_config_detailed, encode_bundle_config_pb,
-    encode_zigzag32, encode_zigzag64, encrypt_openssl_base64_with_salt,
-    encrypt_openssl_raw_with_salt, es256_generate_keypair_pem, es256_public_key_pem_from_private,
-    evaluate_coverage_gate, execute_deliver_incremental_sync, execute_fastfile,
-    execute_supply_incremental_sync, format_call_graph_dot, format_changelog_from_commits,
-    format_ci_annotations, format_coverage_annotations, format_coverage_gitlab_code_quality,
-    format_coverage_markdown, format_doctor_annotations, format_doctor_gitlab_code_quality,
-    format_gitlab_code_quality_json, format_migration_report, generate_export_options_plist,
-    generate_grouped_changelog, hex_decode, hex_encode, increment_pbxproj_build_number,
-    increment_pbxproj_version_number, inspect_aab_protobuf_bytes, inspect_android_archive_bytes,
-    inspect_apk_axml_bytes, inspect_archive_privacy_manifests, inspect_ipa_bytes, inspect_pbxproj,
-    is_ci_env, list_lanes, load_fastlane_dotenv_from_map, merge_coverage_reports,
-    parse_aapt_manifest, parse_android_metadata_map, parse_appfile, parse_axml_manifest,
-    parse_build_log, parse_bundle_config_detailed, parse_cobertura_xml, parse_coverage_auto,
+    analyze_fastfile_migration, asc_cancel_review_submission,
+    asc_create_and_attach_encryption_declaration, asc_create_phased_release,
+    asc_delete_phased_release, asc_patch_age_rating_declaration, asc_submit_and_poll_review,
+    asc_update_phased_release, audit_dependencies, base64_decode, base64_encode,
+    build_github_release_payload, build_gitlab_release_payload, build_jar_manifest_and_sf,
+    build_macho_64, build_macho_fat, build_macho_fat_from_slices, build_macho_thin,
+    build_minimal_jpeg, build_minimal_png, build_x509_cert_der, bump_gradle, bump_plist,
+    calculate_next_semver, compile_gradle_command, compile_gym_command, compile_scan_command,
+    decode_jwt, decode_zigzag32, decode_zigzag64, decrypt_match_file_auto, decrypt_openssl_base64,
+    decrypt_openssl_raw, detect_ci_provider, encode_aapt_manifest, encode_android_axml_manifest,
+    encode_android_proto_manifest, encode_axml_manifest, encode_bplist,
+    encode_bundle_config_detailed, encode_bundle_config_pb, encode_zigzag32, encode_zigzag64,
+    encrypt_openssl_base64_with_salt, encrypt_openssl_raw_with_salt, es256_generate_keypair_pem,
+    es256_public_key_pem_from_private, evaluate_coverage_gate, execute_android_governed_release,
+    execute_deliver_incremental_sync, execute_fastfile, execute_ios_governed_release,
+    execute_supply_incremental_sync, format_audit_annotations, format_call_graph_dot,
+    format_changelog_from_commits, format_ci_annotations, format_coverage_annotations,
+    format_coverage_gitlab_code_quality, format_coverage_markdown, format_doctor_annotations,
+    format_doctor_gitlab_code_quality, format_gitlab_code_quality_json, format_migration_report,
+    generate_cyclonedx_1_5_sbom, generate_export_options_plist, generate_grouped_changelog,
+    hex_decode, hex_encode, increment_pbxproj_build_number, increment_pbxproj_version_number,
+    inspect_aab_protobuf_bytes, inspect_android_archive_bytes, inspect_apk_axml_bytes,
+    inspect_archive_privacy_manifests, inspect_ipa_bytes, inspect_pbxproj, is_ci_env, list_lanes,
+    load_fastlane_dotenv_from_map, merge_coverage_reports, parse_aapt_manifest,
+    parse_android_metadata_map, parse_appfile, parse_axml_manifest, parse_build_log,
+    parse_bundle_config_detailed, parse_cobertura_xml, parse_coverage_auto,
     parse_coverage_with_format, parse_deliverfile, parse_dotenv, parse_export_options_plist_bytes,
-    parse_fastfile, parse_fastfile_with_imports, parse_gradle_config, parse_gradle_version,
-    parse_gymfile, parse_ios_metadata_map, parse_iso8601_utc_to_unix, parse_junit_xml,
-    parse_macho_bytes, parse_macho_uuid_str, parse_matchfile, parse_mobileprovision,
-    parse_pluginfile, parse_scanfile, parse_snapfile, parse_supplyfile, parse_testers_csv,
-    parse_x509_der, parse_x509_pem, parse_xml_plist_value, plan_deliver_diff, plan_supply_diff,
-    preflight_android_supply, preflight_ios_deliver, publish_github_release,
-    publish_gitlab_release, render_deliver_html_preview, rs256_public_key_pem_from_private,
-    run_doctor, scaffold_fastlane_project, start_stateful_asc_mock,
-    start_stateful_asc_mock_with_config, start_stateful_deliver_sync_mock,
-    start_stateful_github_release_mock, start_stateful_gitlab_release_mock,
+    parse_fastfile, parse_fastfile_with_imports, parse_gradle_config,
+    parse_gradle_libs_versions_toml, parse_gradle_lockfile, parse_gradle_version, parse_gymfile,
+    parse_ios_metadata_map, parse_iso8601_utc_to_unix, parse_junit_xml, parse_macho_bytes,
+    parse_macho_uuid_str, parse_matchfile, parse_mobileprovision, parse_package_resolved,
+    parse_pluginfile, parse_podfile_lock, parse_scanfile, parse_snapfile, parse_supplyfile,
+    parse_testers_csv, parse_x509_der, parse_x509_pem, parse_xml_plist_value, plan_deliver_diff,
+    plan_supply_diff, play_upload_internal_app_sharing, preflight_android_supply,
+    preflight_ios_deliver, publish_github_release, publish_gitlab_release,
+    render_deliver_html_preview, rs256_public_key_pem_from_private, run_doctor,
+    scaffold_fastlane_project, sha256, start_stateful_asc_mock,
+    start_stateful_asc_mock_with_config, start_stateful_asc_release_mock,
+    start_stateful_deliver_sync_mock, start_stateful_github_release_mock,
+    start_stateful_gitlab_release_mock, start_stateful_gplay_governance_mock,
     start_stateful_gplay_mock, start_stateful_gplay_mock_with_config,
     start_stateful_supply_sync_mock, sync_testflight_testers_csv, update_gradle_config,
     update_pbxproj_app_identifier, update_pbxproj_code_signing, validate_aab_release,
-    validate_android_metadata, validate_appiconset_map, validate_axml_manifest_release,
+    validate_age_rating_declaration, validate_android_metadata, validate_appiconset_map,
+    validate_axml_manifest_release, validate_cyclonedx_1_5_sbom,
     validate_entitlements_against_profile, validate_ios_metadata, validate_ipa_preflight_bytes,
     validate_play_inapp_products, validate_privacy_manifest_bytes, verify_apk_manifest_bytes,
     verify_es256_jwt, verify_ipa_dsym_match_bytes, verify_rs256_jwt, verify_signing_identity,
     wrap_plist_in_cms_envelope, x509_der_to_pem, AabManifestComponent, AabManifestSpec,
-    AnnotationSeverity, AppStoreConnectClient, AppStoreConnectJwtConfig, AscMockConfig,
-    AscMockSeedBuild, AxmlManifestSpec, AxmlStringPoolEncoding, BuildNumberUpdate, BuildTool,
-    BundleConfigDetails, BundleSplitDimension, BundleType, ChangelogOptions,
-    ChunkedTestFlightUploadParams, CiAnnotation, CiProvider, CodeSigningUpdate, CoverageFormat,
-    CoverageGateOptions, DeliverIncrementalSyncParams, DoctorOptions, DsymMatchStatus,
-    EntitlementsVerifyOptions, ExecutionConfig, ExportOptions, FastlaneError,
+    AgeRatingDeclarationSpec, AndroidGovernedReleaseParams, AnnotationSeverity,
+    AppEncryptionDeclarationSpec, AppStoreConnectClient, AppStoreConnectJwtConfig, AscMockConfig,
+    AscMockSeedBuild, AscReleaseMockConfig, AscReviewSubmissionParams, AxmlManifestSpec,
+    AxmlStringPoolEncoding, BuildNumberUpdate, BuildTool, BundleConfigDetails,
+    BundleSplitDimension, BundleType, ChangelogOptions, ChunkedTestFlightUploadParams,
+    CiAnnotation, CiProvider, CodeSigningUpdate, CoverageFormat, CoverageGateOptions,
+    CycloneDxSbomOptions, DeliverIncrementalSyncParams, DependencyAuditOptions, DoctorOptions,
+    DsymMatchStatus, EntitlementsVerifyOptions, ExecutionConfig, ExportOptions, FastlaneError,
     FullTestFlightReleaseParams, GitCommit, GitHubReleaseParams, GitLabAssetLink,
-    GitLabReleaseParams, GooglePlayClient, GoogleServiceAccountJson, GplayMockConfig,
-    GradleConfigUpdate, GroupedChangelogOptions, InitPlatform, IpaPreflightOptions,
-    LocalScreenshotAsset, MachoBuildVersionSpec, MachoFileType, MachoKind, MachoSliceSpec,
-    MergeCommitFiltering, MockRouteResponse, OpenSslKdf, ParsedAndroidManifest, PbxFilter,
-    PlayBinaryReleaseParams, PlayBinaryReleaseWithMappingParams, PlayInAppProduct,
+    GitLabReleaseParams, GooglePlayClient, GoogleServiceAccountJson, GplayGovernanceMockConfig,
+    GplayMockConfig, GradleConfigUpdate, GroupedChangelogOptions, InitPlatform,
+    IosGovernedReleaseParams, IpaPreflightOptions, LocalScreenshotAsset, MachoBuildVersionSpec,
+    MachoFileType, MachoKind, MachoSliceSpec, MergeCommitFiltering, MobileDependency,
+    MockRouteResponse, OpenSslKdf, ParsedAndroidManifest, PbxFilter, PhasedReleaseState,
+    PlayArtifactKind, PlayBinaryReleaseParams, PlayBinaryReleaseWithMappingParams,
+    PlayCountryTargetingSpec, PlayInAppProduct, PlayInternalSharingUploadParams,
     PlayPromoteTrackParams, PlayRolloutAction, PlayRolloutControlParams,
-    PlayStagedRolloutUpdateParams, PlayTrackRelease, ProtoDecoder, ProtoEncoder, ProtoValue,
-    ProvisioningProfileType, RecordingMockServer, ReleaseAsset, ReleaseMockConfig,
-    RemoteLocaleState, RemoteScreenshotAsset, RetryPolicy, SecretRedactor,
+    PlayStagedRolloutUpdateParams, PlayTrackCountryAvailability, PlayTrackRelease, ProtoDecoder,
+    ProtoEncoder, ProtoValue, ProvisioningProfileType, RecordingMockServer, ReleaseAsset,
+    ReleaseGateMetrics, ReleaseGatePolicy, ReleaseMockConfig, RemoteLocaleState,
+    RemoteScreenshotAsset, RetryPolicy, ReviewSubmissionState, SecretRedactor,
     SemVerCalculationOptions, SigningVerifyOptions, SplitDimensionKind, StepPhase,
     StoreDiffOptions, StoreSyncMockConfig, SupplyIncrementalSyncParams, TestFlightBulkSyncParams,
     TestX509Spec, TransientFault, Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate,
@@ -5679,6 +5693,11 @@ fn eval_fixture(
         "semver_changelog" => eval_semver_changelog(&fixture),
         "release_publish_http" => eval_release_publish_http(&fixture),
         "e2e_release_pipeline" => eval_e2e_release_pipeline(&fixture),
+        "asc_release_lifecycle" => eval_asc_release_lifecycle(&fixture),
+        "play_governance_release" => eval_play_governance_release(&fixture),
+        "audit_deps" => eval_audit_deps(&fixture),
+        "cyclonedx_sbom" => eval_cyclonedx_sbom(&fixture),
+        "e2e_governed_release" => eval_e2e_governed_release(&fixture),
         other => Err(format!("unknown fixture kind: {other}").into()),
     }
 }
@@ -7333,6 +7352,875 @@ fn eval_e2e_release_pipeline(
         }
         _ => {
             stages.push(format!("semver({tag})"));
+        }
+    }
+
+    Ok((ok, stages.join(" -> ")))
+}
+
+// ===========================================================================
+// Pass 9 Parity Evaluators
+// ===========================================================================
+
+fn parse_transient_faults(arr: Option<&Vec<serde_json::Value>>) -> Vec<TransientFault> {
+    arr.map(|items| {
+        items
+            .iter()
+            .map(|f| TransientFault {
+                method: f["method"].as_str().unwrap_or("GET").to_string(),
+                path_contains: f["path_contains"].as_str().unwrap_or("").to_string(),
+                status_code: f["status_code"].as_u64().unwrap_or(503) as u16,
+                retry_after: f
+                    .get("retry_after")
+                    .and_then(|v| v.as_str())
+                    .map(String::from),
+                remaining: f["remaining"].as_u64().unwrap_or(1) as usize,
+            })
+            .collect()
+    })
+    .unwrap_or_default()
+}
+
+fn eval_asc_release_lifecycle(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let scenario = fixture["scenario"].as_str().unwrap_or("phased_lifecycle");
+    let retry = RetryPolicy {
+        max_retries: 3,
+        base_backoff_ms: 1,
+        max_backoff_ms: 10,
+        honor_retry_after: true,
+        retry_statuses: vec![429, 502, 503, 504],
+    };
+
+    let faults = parse_transient_faults(fixture.get("transient_faults").and_then(|v| v.as_array()));
+    let poll_states: Vec<ReviewSubmissionState> = fixture
+        .get("review_poll_states")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|s| s.as_str())
+                .filter_map(|s| ReviewSubmissionState::parse_asc_str(s).ok())
+                .collect()
+        })
+        .unwrap_or_default();
+    let rejection_reasons: Vec<String> = fixture
+        .get("rejection_reasons")
+        .and_then(|v| v.as_array())
+        .map(|arr| {
+            arr.iter()
+                .filter_map(|s| s.as_str().map(String::from))
+                .collect()
+        })
+        .unwrap_or_default();
+
+    let (token, pub_pem) = if fixture
+        .get("use_real_es256")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+    {
+        let (priv_pem, pub_pem) = es256_generate_keypair_pem()?;
+        let jwt = AppStoreConnectJwtConfig {
+            key_id: "KIDPASS9".to_string(),
+            issuer_id: "11111111-2222-3333-4444-555555555555".to_string(),
+            issued_at: 1_760_000_000,
+            ttl_seconds: 600,
+            scope: Vec::new(),
+        }
+        .sign_es256_pem(&priv_pem)?;
+        (jwt, Some(pub_pem))
+    } else {
+        ("asc-pass9-token".to_string(), None)
+    };
+
+    let server = start_stateful_asc_release_mock(AscReleaseMockConfig {
+        expected_es256_public_key_pem: pub_pem,
+        review_poll_states: poll_states,
+        rejection_reasons,
+        transient_faults: faults,
+    })?;
+
+    let (ok, detail) = match scenario {
+        "phased_lifecycle" => {
+            let pr = asc_create_phased_release(
+                &server.base_url(),
+                &token,
+                "ver-901",
+                PhasedReleaseState::Active,
+                &retry,
+            )?;
+            let paused = asc_update_phased_release(
+                &server.base_url(),
+                &token,
+                &pr.id,
+                PhasedReleaseState::Paused,
+                &retry,
+            )?;
+            let resumed = asc_update_phased_release(
+                &server.base_url(),
+                &token,
+                &pr.id,
+                PhasedReleaseState::Active,
+                &retry,
+            )?;
+            let completed = asc_update_phased_release(
+                &server.base_url(),
+                &token,
+                &pr.id,
+                PhasedReleaseState::Complete,
+                &retry,
+            )?;
+            let invalid_err = asc_update_phased_release(
+                &server.base_url(),
+                &token,
+                &pr.id,
+                PhasedReleaseState::Paused,
+                &retry,
+            )
+            .is_err();
+            let ok = pr.state == PhasedReleaseState::Active
+                && paused.state == PhasedReleaseState::Paused
+                && paused.total_pause_duration == 1
+                && resumed.state == PhasedReleaseState::Active
+                && completed.state == PhasedReleaseState::Complete
+                && completed.current_day_number == 7
+                && invalid_err;
+            (
+                ok,
+                format!("phased(ACTIVE->PAUSED->ACTIVE->COMPLETE,invalid_pause_409={invalid_err})"),
+            )
+        }
+        "phased_delete_retry" => {
+            let pr = asc_create_phased_release(
+                &server.base_url(),
+                &token,
+                "ver-902",
+                PhasedReleaseState::Active,
+                &retry,
+            )?;
+            let paused = asc_update_phased_release(
+                &server.base_url(),
+                &token,
+                &pr.id,
+                PhasedReleaseState::Paused,
+                &retry,
+            )?;
+            let del_retries =
+                asc_delete_phased_release(&server.base_url(), &token, &pr.id, &retry)?;
+            let post_del_404 = asc_update_phased_release(
+                &server.base_url(),
+                &token,
+                &pr.id,
+                PhasedReleaseState::Complete,
+                &retry,
+            )
+            .is_err();
+            let ok = paused.retries >= 1 && post_del_404;
+            (
+                ok,
+                format!(
+                    "phased_delete(patch_retries={},del_retries={},post_del_404={post_del_404})",
+                    paused.retries, del_retries
+                ),
+            )
+        }
+        "age_rating" => {
+            let valid_spec: AgeRatingDeclarationSpec =
+                serde_json::from_value(fixture["valid_spec"].clone())?;
+            let invalid_spec: AgeRatingDeclarationSpec =
+                serde_json::from_value(fixture["invalid_spec"].clone())?;
+            let expected_tier = fixture["expected_tier"].as_str().unwrap_or("12+");
+            let invalid_rep = validate_age_rating_declaration(&invalid_spec);
+            let patched = asc_patch_age_rating_declaration(
+                &server.base_url(),
+                &token,
+                "age-decl-1",
+                &valid_spec,
+                &retry,
+            )?;
+            let ok = !invalid_rep.valid && patched.computed_age_tier == expected_tier;
+            (
+                ok,
+                format!(
+                    "age_rating(tier={},invalid_caught={})",
+                    patched.computed_age_tier, !invalid_rep.valid
+                ),
+            )
+        }
+        "encryption_attach" => {
+            let spec: AppEncryptionDeclarationSpec =
+                serde_json::from_value(fixture["encryption_spec"].clone())?;
+            let build_id = fixture["build_id"].as_str().unwrap_or("build-900");
+            let res = asc_create_and_attach_encryption_declaration(
+                &server.base_url(),
+                &token,
+                &spec,
+                Some(build_id),
+                &retry,
+            )?;
+            let ok = !res.declaration_id.is_empty()
+                && res.attached_build_id.as_deref() == Some(build_id)
+                && res.code_value.is_some();
+            (
+                ok,
+                format!(
+                    "encryption(id={},state={},build={})",
+                    res.declaration_id, res.state, build_id
+                ),
+            )
+        }
+        "review_poll_complete" | "review_poll_rejected" => {
+            let res = asc_submit_and_poll_review(
+                &server.base_url(),
+                &token,
+                &AscReviewSubmissionParams {
+                    app_id: "app-900".to_string(),
+                    app_store_version_id: "ver-900".to_string(),
+                    platform: "IOS".to_string(),
+                    poll_until_terminal: true,
+                    max_polls: 10,
+                },
+                &retry,
+            )?;
+            let expected_final = ReviewSubmissionState::parse_asc_str(
+                fixture["expected_final_state"]
+                    .as_str()
+                    .unwrap_or("COMPLETE"),
+            )?;
+            let exp_issues = fixture
+                .get("expected_issue_count")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0) as usize;
+            let ok = res.final_state == expected_final
+                && res.unresolved_issues.len() == exp_issues
+                && res.state_history.len() >= 3;
+            (
+                ok,
+                format!(
+                    "review(final={},polls={},issues={},history={})",
+                    res.final_state.as_asc_str(),
+                    res.poll_count,
+                    res.unresolved_issues.len(),
+                    res.state_history.len()
+                ),
+            )
+        }
+        "review_cancel_retry" => {
+            let res = asc_submit_and_poll_review(
+                &server.base_url(),
+                &token,
+                &AscReviewSubmissionParams {
+                    app_id: "app-905".to_string(),
+                    app_store_version_id: "ver-905".to_string(),
+                    platform: "IOS".to_string(),
+                    poll_until_terminal: false,
+                    max_polls: 4,
+                },
+                &retry,
+            )?;
+            let (canceled_state, cancel_retries) = asc_cancel_review_submission(
+                &server.base_url(),
+                &token,
+                &res.submission_id,
+                &retry,
+            )?;
+            let ok = res.final_state == ReviewSubmissionState::WaitingForReview
+                && canceled_state == ReviewSubmissionState::Canceled
+                && (res.retries + cancel_retries) >= 1;
+            (
+                ok,
+                format!(
+                    "review_cancel(state={},retries={})",
+                    canceled_state.as_asc_str(),
+                    res.retries + cancel_retries
+                ),
+            )
+        }
+        "gate_blocked_zero_mutations" => {
+            let policy: ReleaseGatePolicy = serde_json::from_value(fixture["policy"].clone())?;
+            let metrics: ReleaseGateMetrics = serde_json::from_value(fixture["metrics"].clone())?;
+            let res = execute_ios_governed_release(
+                &server.base_url(),
+                &token,
+                &IosGovernedReleaseParams {
+                    app_id: "app-906".to_string(),
+                    app_store_version_id: "ver-906".to_string(),
+                    build_id: Some("build-906".to_string()),
+                    platform: "IOS".to_string(),
+                    phased_release_initial_state: Some(PhasedReleaseState::Active),
+                    age_rating_declaration_id: None,
+                    age_rating: None,
+                    encryption: None,
+                    submit_for_review: true,
+                    poll_until_terminal: true,
+                    max_polls: 5,
+                    release_gate_policy: Some(policy),
+                    release_gate_metrics: Some(metrics),
+                },
+                &retry,
+            )?;
+            let reqs = server.finish();
+            let min_reasons = fixture
+                .get("min_blocking_reasons")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(1) as usize;
+            let reasons = res
+                .gate_report
+                .as_ref()
+                .map(|g| g.blocking_reasons.len())
+                .unwrap_or(0);
+            let ok = res.blocked_by_gate && reqs.is_empty() && reasons >= min_reasons;
+            return Ok((
+                ok,
+                format!(
+                    "ios_gate_blocked(reasons={reasons},http_calls={})",
+                    reqs.len()
+                ),
+            ));
+        }
+        other => return Err(format!("unknown asc_release_lifecycle scenario: {other}").into()),
+    };
+
+    let _ = server.finish();
+    Ok((ok, detail))
+}
+
+fn eval_play_governance_release(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let scenario = fixture["scenario"].as_str().unwrap_or("internal_sharing");
+    let retry = RetryPolicy {
+        max_retries: 3,
+        base_backoff_ms: 1,
+        max_backoff_ms: 10,
+        honor_retry_after: true,
+        retry_statuses: vec![429, 502, 503, 504],
+    };
+
+    let faults = parse_transient_faults(fixture.get("transient_faults").and_then(|v| v.as_array()));
+    let mut avail_map = BTreeMap::new();
+    if let Some(avail_val) = fixture.get("track_availability") {
+        let avail: PlayTrackCountryAvailability = serde_json::from_value(avail_val.clone())?;
+        avail_map.insert(avail.track.clone(), avail);
+    }
+
+    let server = start_stateful_gplay_governance_mock(GplayGovernanceMockConfig {
+        expected_rsa_public_key_pem: None,
+        track_country_availability: avail_map,
+        transient_faults: faults,
+    })?;
+    let token = "ya29.pass9-gov-token";
+
+    let (ok, detail) = match scenario {
+        "internal_sharing_aab" | "internal_sharing_apk_retry" => {
+            let kind = if scenario.contains("apk") {
+                PlayArtifactKind::Apk
+            } else {
+                PlayArtifactKind::Bundle
+            };
+            let bytes = fixture["artifact_payload"]
+                .as_str()
+                .unwrap_or("synthetic-play-binary")
+                .as_bytes()
+                .to_vec();
+            let expected_sha = hex_encode(&sha256(&bytes));
+            let res = play_upload_internal_app_sharing(
+                &server.base_url(),
+                token,
+                &PlayInternalSharingUploadParams {
+                    package_name: fixture["package_name"]
+                        .as_str()
+                        .unwrap_or("com.example.app")
+                        .to_string(),
+                    artifact_kind: kind,
+                    artifact_bytes: bytes,
+                },
+                &retry,
+            )?;
+            let min_retries = fixture
+                .get("min_retries")
+                .and_then(|v| v.as_u64())
+                .unwrap_or(0) as usize;
+            let ok = res
+                .download_url
+                .starts_with("https://play.google.com/apps/test/")
+                && !res.certificate_fingerprint.is_empty()
+                && res.sha256 == expected_sha
+                && res.retries >= min_retries;
+            (
+                ok,
+                format!(
+                    "internal_sharing({:?},bytes={},retries={})",
+                    res.artifact_kind, res.byte_size, res.retries
+                ),
+            )
+        }
+        "country_matrix_pass" | "country_matrix_reject" => {
+            let targeting: PlayCountryTargetingSpec =
+                serde_json::from_value(fixture["targeting"].clone())?;
+            let expected_valid = fixture["expected_valid"].as_bool().unwrap_or(true);
+            let res = execute_android_governed_release(
+                &server.base_url(),
+                token,
+                &AndroidGovernedReleaseParams {
+                    package_name: "com.example.app".to_string(),
+                    track: fixture["track"]
+                        .as_str()
+                        .unwrap_or("production")
+                        .to_string(),
+                    version_code: Some(120),
+                    release_name: Some("2.0.0".to_string()),
+                    user_fraction: Some(0.2),
+                    internal_sharing_artifact: None,
+                    country_targeting: Some(targeting),
+                    release_gate_policy: None,
+                    release_gate_metrics: None,
+                },
+                &retry,
+            )?;
+            let cm = res
+                .country_matrix
+                .as_ref()
+                .ok_or("missing country_matrix report")?;
+            let mut ok = cm.valid == expected_valid && res.committed == expected_valid;
+            if let Some(exp_codes) = fixture
+                .get("expected_issue_codes")
+                .and_then(|v| v.as_array())
+            {
+                let actual_codes: Vec<&str> = cm.issues.iter().map(|i| i.code.as_str()).collect();
+                for c in exp_codes.iter().filter_map(|v| v.as_str()) {
+                    ok &= actual_codes.contains(&c);
+                }
+            }
+            (
+                ok,
+                format!(
+                    "country_matrix(valid={},approved={},issues={},committed={})",
+                    cm.valid,
+                    cm.approved_countries.len(),
+                    cm.issues.len(),
+                    res.committed
+                ),
+            )
+        }
+        "gate_blocked" | "gate_passed_rollout" => {
+            let policy: ReleaseGatePolicy = serde_json::from_value(fixture["policy"].clone())?;
+            let metrics: ReleaseGateMetrics = serde_json::from_value(fixture["metrics"].clone())?;
+            let targeting: PlayCountryTargetingSpec =
+                serde_json::from_value(fixture["targeting"].clone())?;
+            let expect_blocked = scenario == "gate_blocked";
+            let res = execute_android_governed_release(
+                &server.base_url(),
+                token,
+                &AndroidGovernedReleaseParams {
+                    package_name: "com.example.app".to_string(),
+                    track: "production".to_string(),
+                    version_code: Some(121),
+                    release_name: Some("2.1.0".to_string()),
+                    user_fraction: Some(0.1),
+                    internal_sharing_artifact: None,
+                    country_targeting: Some(targeting),
+                    release_gate_policy: Some(policy),
+                    release_gate_metrics: Some(metrics),
+                },
+                &retry,
+            )?;
+            let reqs = server.finish();
+            let ok = if expect_blocked {
+                res.blocked_by_gate && !res.committed && reqs.is_empty()
+            } else {
+                !res.blocked_by_gate
+                    && res.committed
+                    && res
+                        .country_matrix
+                        .as_ref()
+                        .map(|c| c.valid)
+                        .unwrap_or(false)
+            };
+            return Ok((
+                ok,
+                format!(
+                    "play_gate(blocked={},committed={},http_calls={})",
+                    res.blocked_by_gate,
+                    res.committed,
+                    reqs.len()
+                ),
+            ));
+        }
+        other => return Err(format!("unknown play_governance_release scenario: {other}").into()),
+    };
+
+    let _ = server.finish();
+    Ok((ok, detail))
+}
+
+fn parse_inline_lockfiles(
+    fixture: &serde_json::Value,
+) -> Result<Vec<MobileDependency>, FastlaneError> {
+    let mut deps = Vec::new();
+    if let Some(arr) = fixture.get("lockfiles").and_then(|v| v.as_array()) {
+        for item in arr {
+            let format = item["format"].as_str().unwrap_or("");
+            let file = item["file"].as_str().unwrap_or(format);
+            let content = item["content"].as_str().unwrap_or("");
+            let mut parsed = match format {
+                "package_resolved" => parse_package_resolved(content, file)?,
+                "podfile_lock" => parse_podfile_lock(content, file)?,
+                "libs_versions_toml" => parse_gradle_libs_versions_toml(content, file)?,
+                "gradle_lockfile" => parse_gradle_lockfile(content, file)?,
+                other => {
+                    return Err(FastlaneError::SupplyChainError {
+                        message: format!("unknown inline lockfile format '{other}'"),
+                    });
+                }
+            };
+            deps.append(&mut parsed);
+        }
+    }
+    Ok(deps)
+}
+
+fn eval_audit_deps(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    if fixture
+        .get("expect_parse_errors")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+    {
+        let mut rejected = 0usize;
+        let mut total = 0usize;
+        if let Some(arr) = fixture.get("malformed_cases").and_then(|v| v.as_array()) {
+            for item in arr {
+                total += 1;
+                let format = item["format"].as_str().unwrap_or("");
+                let content = item["content"].as_str().unwrap_or("");
+                let res = match format {
+                    "package_resolved" => parse_package_resolved(content, "bad.resolved"),
+                    "podfile_lock" => parse_podfile_lock(content, "Podfile.lock"),
+                    "libs_versions_toml" => {
+                        parse_gradle_libs_versions_toml(content, "libs.versions.toml")
+                    }
+                    "gradle_lockfile" => parse_gradle_lockfile(content, "gradle.lockfile"),
+                    _ => Err(FastlaneError::SupplyChainError {
+                        message: "bad format".to_string(),
+                    }),
+                };
+                if res.is_err() {
+                    rejected += 1;
+                }
+            }
+        }
+        let ok = total > 0 && rejected == total;
+        return Ok((
+            ok,
+            format!("malformed_lockfiles_rejected={rejected}/{total}"),
+        ));
+    }
+
+    let deps = parse_inline_lockfiles(fixture)?;
+    let opts: DependencyAuditOptions = fixture
+        .get("options")
+        .cloned()
+        .map(serde_json::from_value)
+        .transpose()?
+        .unwrap_or_default();
+    let report = audit_dependencies(&deps, &opts);
+
+    let mut ok = true;
+    if let Some(exp_passed) = fixture.get("expected_passed").and_then(|v| v.as_bool()) {
+        ok &= report.passed == exp_passed;
+    }
+    if let Some(exp_count) = fixture.get("expected_dep_count").and_then(|v| v.as_u64()) {
+        ok &= report.total_dependencies == exp_count as usize;
+    }
+    if let Some(exp_purls) = fixture.get("expected_purls").and_then(|v| v.as_array()) {
+        let actual_purls: Vec<&str> = report
+            .dependencies
+            .iter()
+            .map(|d| d.purl.as_str())
+            .collect();
+        for p in exp_purls.iter().filter_map(|v| v.as_str()) {
+            ok &= actual_purls.contains(&p);
+        }
+    }
+    if let Some(exp_codes) = fixture
+        .get("expected_finding_codes")
+        .and_then(|v| v.as_array())
+    {
+        let actual_codes: Vec<&str> = report.findings.iter().map(|f| f.code.as_str()).collect();
+        for c in exp_codes.iter().filter_map(|v| v.as_str()) {
+            ok &= actual_codes.contains(&c);
+        }
+    }
+    if let Some(exp_sha1_count) = fixture
+        .get("expected_sha1_checksum_count")
+        .and_then(|v| v.as_u64())
+    {
+        let actual_sha1 = report
+            .dependencies
+            .iter()
+            .filter(|d| d.checksum_sha1.is_some())
+            .count();
+        ok &= actual_sha1 == exp_sha1_count as usize;
+    }
+    if fixture
+        .get("check_github_annotations")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+    {
+        let redactor = SecretRedactor::default();
+        let anns = format_audit_annotations(&report, CiProvider::GitHubActions, &redactor);
+        ok &= anns.contains("::error");
+    }
+
+    Ok((
+        ok,
+        format!(
+            "audit_deps(deps={},errors={},unpinned={},lic_viol={},dups={},passed={})",
+            report.total_dependencies,
+            report.error_count,
+            report.unpinned_count,
+            report.license_violation_count,
+            report.duplicate_conflict_count,
+            report.passed
+        ),
+    ))
+}
+
+fn eval_cyclonedx_sbom(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    if let Some(invalid_samples) = fixture
+        .get("invalid_sbom_samples")
+        .and_then(|v| v.as_array())
+    {
+        let mut caught = 0usize;
+        for sample in invalid_samples {
+            let rendered = sample.to_string();
+            let rep = validate_cyclonedx_1_5_sbom(&rendered);
+            if !rep.valid {
+                caught += 1;
+            }
+        }
+        let ok = !invalid_samples.is_empty() && caught == invalid_samples.len();
+        return Ok((
+            ok,
+            format!("invalid_sboms_caught={caught}/{}", invalid_samples.len()),
+        ));
+    }
+
+    let deps = parse_inline_lockfiles(fixture)?;
+    let opts: CycloneDxSbomOptions = fixture
+        .get("sbom_options")
+        .cloned()
+        .map(serde_json::from_value)
+        .transpose()?
+        .unwrap_or_default();
+
+    let bom1 = generate_cyclonedx_1_5_sbom(&deps, &opts);
+    let json1 = serde_json::to_string_pretty(&bom1)?;
+    let val = validate_cyclonedx_1_5_sbom(&json1);
+
+    let mut ok = val.valid
+        && bom1.bom_format == "CycloneDX"
+        && bom1.spec_version == "1.5"
+        && bom1.serial_number.starts_with("urn:uuid:");
+
+    if fixture
+        .get("check_order_determinism")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+    {
+        let mut rev = deps.clone();
+        rev.reverse();
+        let bom2 = generate_cyclonedx_1_5_sbom(&rev, &opts);
+        let json2 = serde_json::to_string_pretty(&bom2)?;
+        ok &= json1 == json2;
+    }
+
+    if let Some(exp_count) = fixture
+        .get("expected_component_count")
+        .and_then(|v| v.as_u64())
+    {
+        ok &= bom1.components.len() == exp_count as usize;
+    }
+    if let Some(exp_purls) = fixture.get("expected_purls").and_then(|v| v.as_array()) {
+        let actual: Vec<&str> = bom1.components.iter().map(|c| c.purl.as_str()).collect();
+        for p in exp_purls.iter().filter_map(|v| v.as_str()) {
+            ok &= actual.contains(&p);
+        }
+    }
+    if let Some(min_edges) = fixture.get("min_dependency_edges").and_then(|v| v.as_u64()) {
+        ok &= val.dependency_edge_count >= min_edges as usize;
+    }
+
+    Ok((
+        ok,
+        format!(
+            "cyclonedx_1_5(components={},edges={},valid={})",
+            bom1.components.len(),
+            val.dependency_edge_count,
+            val.valid
+        ),
+    ))
+}
+
+fn eval_e2e_governed_release(
+    fixture: &serde_json::Value,
+) -> Result<(bool, String), Box<dyn std::error::Error>> {
+    let retry = RetryPolicy {
+        max_retries: 2,
+        base_backoff_ms: 1,
+        max_backoff_ms: 5,
+        honor_retry_after: true,
+        retry_statuses: vec![429, 502, 503, 504],
+    };
+
+    let deps = parse_inline_lockfiles(fixture)?;
+    let audit_opts: DependencyAuditOptions = fixture
+        .get("audit_options")
+        .cloned()
+        .map(serde_json::from_value)
+        .transpose()?
+        .unwrap_or_default();
+    let audit = audit_dependencies(&deps, &audit_opts);
+
+    let sbom = generate_cyclonedx_1_5_sbom(&deps, &CycloneDxSbomOptions::default());
+    let sbom_json = serde_json::to_string(&sbom)?;
+    let sbom_val = validate_cyclonedx_1_5_sbom(&sbom_json);
+
+    let policy: ReleaseGatePolicy = serde_json::from_value(fixture["gate_policy"].clone())?;
+    let mut metrics: ReleaseGateMetrics = serde_json::from_value(fixture["gate_metrics"].clone())?;
+    metrics.license_violations = audit.license_violation_count;
+    metrics.unpinned_dependencies = audit.unpinned_count;
+
+    let platform = fixture["platform"].as_str().unwrap_or("ios");
+    let expect_blocked = fixture["expect_blocked"].as_bool().unwrap_or(false);
+    let mut ok = sbom_val.valid;
+    let mut stages = vec![
+        format!(
+            "audit(deps={},lic_viol={})",
+            audit.total_dependencies, audit.license_violation_count
+        ),
+        format!("sbom(1.5,comps={})", sbom.components.len()),
+    ];
+
+    if platform == "ios" || platform == "both" {
+        let server = start_stateful_asc_release_mock(AscReleaseMockConfig {
+            review_poll_states: vec![
+                ReviewSubmissionState::WaitingForReview,
+                ReviewSubmissionState::InReview,
+                ReviewSubmissionState::Complete,
+            ],
+            ..AscReleaseMockConfig::default()
+        })?;
+        let res = execute_ios_governed_release(
+            &server.base_url(),
+            "asc-e2e-token",
+            &IosGovernedReleaseParams {
+                app_id: "app-e2e".to_string(),
+                app_store_version_id: "ver-e2e".to_string(),
+                build_id: Some("build-e2e".to_string()),
+                platform: "IOS".to_string(),
+                phased_release_initial_state: Some(PhasedReleaseState::Active),
+                age_rating_declaration_id: Some("age-e2e".to_string()),
+                age_rating: Some(AgeRatingDeclarationSpec::default()),
+                encryption: Some(AppEncryptionDeclarationSpec {
+                    app_id: "app-e2e".to_string(),
+                    uses_encryption: true,
+                    exempt: true,
+                    contains_proprietary_cryptography: false,
+                    contains_third_party_cryptography: true,
+                    available_on_french_store: true,
+                    platform: "IOS".to_string(),
+                    app_description: Some("Standard TLS".to_string()),
+                }),
+                submit_for_review: true,
+                poll_until_terminal: true,
+                max_polls: 10,
+                release_gate_policy: Some(policy.clone()),
+                release_gate_metrics: Some(metrics.clone()),
+            },
+            &retry,
+        )?;
+        let reqs = server.finish();
+        if expect_blocked {
+            ok &= res.blocked_by_gate && reqs.is_empty();
+            stages.push(format!("ios_blocked(http={})", reqs.len()));
+        } else {
+            ok &= !res.blocked_by_gate
+                && res
+                    .phased_release
+                    .as_ref()
+                    .map(|p| p.state == PhasedReleaseState::Active)
+                    .unwrap_or(false)
+                && res
+                    .review_submission
+                    .as_ref()
+                    .map(|r| r.final_state == ReviewSubmissionState::Complete)
+                    .unwrap_or(false);
+            stages.push("ios_released(ACTIVE,COMPLETE)".to_string());
+        }
+    }
+
+    if platform == "android" || platform == "both" {
+        let mut avail = BTreeMap::new();
+        avail.insert(
+            "production".to_string(),
+            PlayTrackCountryAvailability {
+                track: "production".to_string(),
+                countries: vec![
+                    "US".to_string(),
+                    "FR".to_string(),
+                    "DE".to_string(),
+                    "JP".to_string(),
+                ],
+                rest_of_world: false,
+                sync_with_production: true,
+            },
+        );
+        let server = start_stateful_gplay_governance_mock(GplayGovernanceMockConfig {
+            track_country_availability: avail,
+            ..GplayGovernanceMockConfig::default()
+        })?;
+        let res = execute_android_governed_release(
+            &server.base_url(),
+            "ya29.e2e",
+            &AndroidGovernedReleaseParams {
+                package_name: "com.example.app".to_string(),
+                track: "production".to_string(),
+                version_code: Some(300),
+                release_name: Some("3.0.0".to_string()),
+                user_fraction: Some(0.1),
+                internal_sharing_artifact: Some(PlayInternalSharingUploadParams {
+                    package_name: "com.example.app".to_string(),
+                    artifact_kind: PlayArtifactKind::Bundle,
+                    artifact_bytes: b"e2e-aab-binary-bytes".to_vec(),
+                }),
+                country_targeting: Some(PlayCountryTargetingSpec {
+                    countries: vec!["US".to_string(), "FR".to_string(), "DE".to_string()],
+                    include_rest_of_world: false,
+                }),
+                release_gate_policy: Some(policy),
+                release_gate_metrics: Some(metrics),
+            },
+            &retry,
+        )?;
+        let reqs = server.finish();
+        if expect_blocked {
+            ok &= res.blocked_by_gate && !res.committed && reqs.is_empty();
+            stages.push(format!("android_blocked(http={})", reqs.len()));
+        } else {
+            ok &= !res.blocked_by_gate
+                && res.committed
+                && res.internal_sharing.is_some()
+                && res
+                    .country_matrix
+                    .as_ref()
+                    .map(|c| c.valid)
+                    .unwrap_or(false);
+            stages.push("android_released(IAS+country+commit)".to_string());
         }
     }
 

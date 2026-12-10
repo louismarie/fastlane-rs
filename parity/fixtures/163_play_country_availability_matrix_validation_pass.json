@@ -1,0 +1,27 @@
+{
+  "kind": "play_governance_release",
+  "scenario": "country_matrix_pass",
+  "track": "production",
+  "expected_valid": true,
+  "track_availability": {
+    "track": "production",
+    "countries": [
+      "US",
+      "FR",
+      "DE",
+      "GB",
+      "JP"
+    ],
+    "rest_of_world": false,
+    "sync_with_production": true
+  },
+  "targeting": {
+    "countries": [
+      "US",
+      "FR",
+      "DE",
+      "JP"
+    ],
+    "include_rest_of_world": false
+  }
+}

@@ -2,35 +2,45 @@
 
 use clap::{Parser, Subcommand};
 use fastlane_rs_core::{
-    analyze_fastfile_call_graph, analyze_fastfile_migration, build_github_release_payload,
-    build_gitlab_release_payload, bump_gradle, bump_plist, calculate_next_semver,
-    decrypt_match_file_auto, detect_ci_provider, encrypt_openssl_base64, encrypt_openssl_raw,
-    evaluate_coverage_gate, execute_fastfile, format_call_graph_dot, format_coverage_annotations,
-    format_coverage_gitlab_code_quality, format_coverage_markdown, format_doctor_annotations,
-    format_doctor_gitlab_code_quality, format_migration_report, format_pct_x100,
-    generate_grouped_changelog, increment_pbxproj_build_number, increment_pbxproj_version_number,
-    inspect_aab_protobuf_file, inspect_apk_axml_bytes, inspect_archive_file,
-    inspect_archive_privacy_manifests, inspect_pbxproj, inspect_xcframework_dir_privacy_manifests,
-    list_lanes, load_android_metadata, load_fastfile_with_imports, load_fastlane_dotenv,
-    load_ios_metadata, merge_coverage_reports, parse_appfile, parse_axml_manifest, parse_build_log,
+    analyze_fastfile_call_graph, analyze_fastfile_migration, asc_cancel_review_submission,
+    asc_delete_phased_release, asc_update_phased_release, audit_dependencies,
+    build_github_release_payload, build_gitlab_release_payload, bump_gradle, bump_plist,
+    calculate_next_semver, decrypt_match_file_auto, detect_ci_provider, encrypt_openssl_base64,
+    encrypt_openssl_raw, evaluate_coverage_gate, evaluate_release_gate,
+    execute_android_governed_release, execute_fastfile, execute_ios_governed_release,
+    format_audit_annotations, format_audit_gitlab_code_quality, format_call_graph_dot,
+    format_coverage_annotations, format_coverage_gitlab_code_quality, format_coverage_markdown,
+    format_doctor_annotations, format_doctor_gitlab_code_quality, format_migration_report,
+    format_pct_x100, generate_cyclonedx_1_5_sbom, generate_grouped_changelog,
+    increment_pbxproj_build_number, increment_pbxproj_version_number, inspect_aab_protobuf_file,
+    inspect_apk_axml_bytes, inspect_archive_file, inspect_archive_privacy_manifests,
+    inspect_pbxproj, inspect_xcframework_dir_privacy_manifests, list_lanes, load_android_metadata,
+    load_fastfile_with_imports, load_fastlane_dotenv, load_ios_metadata, load_mobile_dependencies,
+    merge_coverage_reports, parse_appfile, parse_axml_manifest, parse_build_log,
     parse_coverage_auto, parse_coverage_pct_x100, parse_coverage_with_format, parse_deliverfile,
     parse_export_options_plist_file, parse_fastfile, parse_git_log_records, parse_gymfile,
     parse_matchfile, parse_mobileprovision, parse_pluginfile, parse_scanfile, parse_snapfile,
     parse_supplyfile, parse_testers_csv, parse_x509_auto, plan_deliver_diff, plan_supply_diff,
     preflight_android_dir, preflight_ios_dir, render_deliver_html_preview, run_doctor,
     scaffold_fastlane_project, sync_testflight_testers_csv, update_pbxproj_app_identifier,
-    update_pbxproj_code_signing, validate_aab_release, validate_android_metadata,
-    validate_appiconset_dir, validate_axml_manifest_release, validate_entitlements_against_profile,
-    validate_ios_metadata, validate_ipa_preflight_file, validate_privacy_manifest_file,
+    update_pbxproj_code_signing, validate_aab_release, validate_age_rating_declaration,
+    validate_android_metadata, validate_appiconset_dir, validate_axml_manifest_release,
+    validate_cyclonedx_1_5_sbom, validate_entitlements_against_profile, validate_ios_metadata,
+    validate_ipa_preflight_file, validate_play_country_matrix, validate_privacy_manifest_file,
     verify_apk_manifest_file, verify_ipa_dsym_match_files, verify_signing_identity,
-    write_scaffold_to_dir, AppStoreConnectClient, AppStoreConnectJwtConfig, BuildNumberUpdate,
-    BuildTool, CiProvider, CodeSigningUpdate, CoverageFormat, CoverageGateOptions, DoctorOptions,
+    write_scaffold_to_dir, AgeRatingDeclarationSpec, AndroidGovernedReleaseParams,
+    AppEncryptionDeclarationSpec, AppStoreConnectClient, AppStoreConnectJwtConfig,
+    BuildNumberUpdate, BuildTool, CiProvider, CodeSigningUpdate, CoverageFormat,
+    CoverageGateOptions, CycloneDxSbomOptions, DependencyAuditOptions, DoctorOptions,
     EntitlementsVerifyOptions, ExecutionConfig, GitHubReleaseParams, GitLabReleaseParams,
-    GoogleServiceAccountJson, GroupedChangelogOptions, InitPlatform, IpaPreflightOptions,
-    MobileArchiveReport, OpenSslKdf, PbxFilter, ProvisioningProfileType, RemoteLocaleState,
-    RemoteScreenshotAsset, SecretRedactor, SemVerCalculationOptions, SigningVerifyOptions,
-    StoreDiffOptions, TestFlightBulkSyncParams, Value, VersionBumpKind, VersionCodeUpdate,
-    VersionUpdate, ZipLimits, DEFAULT_MIN_PLAY_TARGET_SDK,
+    GoogleServiceAccountJson, GroupedChangelogOptions, InitPlatform, IosGovernedReleaseParams,
+    IpaPreflightOptions, MobileArchiveReport, OpenSslKdf, PbxFilter, PhasedReleaseState,
+    PlayArtifactKind, PlayCountryTargetingSpec, PlayInternalSharingUploadParams,
+    PlayTrackCountryAvailability, ProvisioningProfileType, ReleaseGateMetrics, ReleaseGatePolicy,
+    RemoteLocaleState, RemoteScreenshotAsset, RetryPolicy, SecretRedactor,
+    SemVerCalculationOptions, SigningVerifyOptions, StoreDiffOptions, TestFlightBulkSyncParams,
+    Value, VersionBumpKind, VersionCodeUpdate, VersionUpdate, ZipLimits,
+    DEFAULT_MIN_PLAY_TARGET_SDK,
 };
 use std::collections::BTreeMap;
 use std::fs;
@@ -739,6 +749,206 @@ enum Command {
         /// Output as JSON
         #[arg(long)]
         json: bool,
+    },
+    /// App Store Connect phased release, age rating, encryption declaration & reviewSubmissions lifecycle orchestrator
+    ReleaseIos {
+        /// App Store Connect API base URL (defaults to https://api.appstoreconnect.apple.com)
+        #[arg(long)]
+        api_base_url: Option<String>,
+
+        /// App Store Connect bearer JWT token (alternative to `--key-file` signing)
+        #[arg(long)]
+        token: Option<String>,
+
+        /// Path to App Store Connect `.p8` ES256 private key
+        #[arg(long)]
+        key_file: Option<PathBuf>,
+
+        /// App Store Connect Key ID (`kid`)
+        #[arg(long)]
+        key_id: Option<String>,
+
+        /// App Store Connect Issuer ID (`iss`)
+        #[arg(long)]
+        issuer_id: Option<String>,
+
+        /// App Store Connect App ID
+        #[arg(long)]
+        app_id: Option<String>,
+
+        /// App Store Version ID
+        #[arg(long)]
+        version_id: Option<String>,
+
+        /// Optional Build ID to attach encryption declaration
+        #[arg(long)]
+        build_id: Option<String>,
+
+        /// Phased release action (`active`, `inactive`, `pause`, `resume`, `complete`, `delete`)
+        #[arg(long)]
+        phased_release: Option<String>,
+
+        /// Existing `appStoreVersionPhasedReleases` ID (for `pause`, `resume`, `complete`, `delete`)
+        #[arg(long)]
+        phased_release_id: Option<String>,
+
+        /// Age rating declaration JSON file (`AgeRatingDeclarationSpec`)
+        #[arg(long)]
+        age_rating_json: Option<PathBuf>,
+
+        /// Existing `ageRatingDeclarations` ID to PATCH
+        #[arg(long)]
+        age_rating_id: Option<String>,
+
+        /// App encryption declaration JSON file (`AppEncryptionDeclarationSpec`)
+        #[arg(long)]
+        encryption_json: Option<PathBuf>,
+
+        /// Submit for App Review via `reviewSubmissions` and poll state machine
+        #[arg(long)]
+        submit_review: bool,
+
+        /// Cancel an in-flight `reviewSubmissions` ID
+        #[arg(long)]
+        cancel_submission: Option<String>,
+
+        /// Maximum `GET /v1/reviewSubmissions/{id}` polls (default 16)
+        #[arg(long, default_value_t = 16)]
+        max_polls: usize,
+
+        /// Optional release-gate policy+metrics JSON (`{"policy":{...},"metrics":{...}}`)
+        #[arg(long)]
+        gate_json: Option<PathBuf>,
+
+        /// Validate age rating / release gate locally without making HTTP calls
+        #[arg(long)]
+        dry_run: bool,
+
+        /// Output structured JSON report
+        #[arg(long)]
+        json: bool,
+    },
+    /// Google Play Internal App Sharing upload, `countryAvailability` matrix validation & release-gate rollout orchestrator
+    ReleaseAndroid {
+        /// Google Play API base URL (defaults to https://androidpublisher.googleapis.com)
+        #[arg(long)]
+        api_base_url: Option<String>,
+
+        /// OAuth2 Bearer access token
+        #[arg(long)]
+        token: Option<String>,
+
+        /// Android application package name (e.g. `com.example.app`)
+        #[arg(long)]
+        package_name: String,
+
+        /// Target Play track (`production`, `beta`, `alpha`, `internal`)
+        #[arg(long, default_value = "production")]
+        track: String,
+
+        /// Optional `.aab` or `.apk` path to upload to Play Internal App Sharing (`internalappsharingartifacts`)
+        #[arg(long)]
+        internal_sharing_artifact: Option<PathBuf>,
+
+        /// Version code to release on `--track`
+        #[arg(long)]
+        version_code: Option<i64>,
+
+        /// Optional staged rollout user fraction (`0.0`..`1.0`, e.g. `0.1`)
+        #[arg(long)]
+        user_fraction: Option<f64>,
+
+        /// Comma-separated ISO 3166-1 alpha-2 country codes for `countryTargeting` (e.g. `US,FR,DE`)
+        #[arg(long)]
+        countries: Option<String>,
+
+        /// Include `restOfWorld` in `countryTargeting`
+        #[arg(long)]
+        rest_of_world: bool,
+
+        /// Offline `countryAvailability` JSON snapshot (for `--dry-run` validation)
+        #[arg(long)]
+        availability_json: Option<PathBuf>,
+
+        /// Optional release-gate policy+metrics JSON (`{"policy":{...},"metrics":{...}}`)
+        #[arg(long)]
+        gate_json: Option<PathBuf>,
+
+        /// Validate country matrix & release gate locally without making HTTP calls
+        #[arg(long)]
+        dry_run: bool,
+
+        /// Output structured JSON report
+        #[arg(long)]
+        json: bool,
+    },
+    /// Audit mobile dependencies (`Package.resolved` v1/v2/v3, `Podfile.lock`, `gradle/libs.versions.toml`, `gradle.lockfile`) for unpinned pins, copyleft licenses & duplicate versions
+    AuditDeps {
+        /// Project directory to auto-discover mobile lockfiles (defaults to `.`)
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+
+        /// Explicit lockfile path(s) (repeatable; overrides auto-discovery)
+        #[arg(long = "file", value_name = "PATH")]
+        files: Vec<PathBuf>,
+
+        /// Comma-separated denied SPDX licenses or families (e.g. `GPL-3.0-only,AGPL-3.0-only,GPL`)
+        #[arg(long = "deny-licenses", value_name = "SPDX_LIST")]
+        deny_licenses: Option<String>,
+
+        /// Optional JSON map of package/canonical_id/purl -> SPDX license ID
+        #[arg(long = "licenses-json", value_name = "PATH")]
+        licenses_json: Option<PathBuf>,
+
+        /// Treat unpinned/branch/dynamic dependencies as warnings instead of errors
+        #[arg(long)]
+        allow_unpinned: bool,
+
+        /// Fail when a dependency has no known/declared SPDX license
+        #[arg(long)]
+        fail_on_unknown_license: bool,
+
+        /// Emit native CI annotations (`auto`, `github`, `gitlab`, `gitlab-json`, `bitrise`, `circleci`, `none`)
+        #[arg(long, default_value = "none")]
+        annotations: String,
+
+        /// Output structured JSON audit report
+        #[arg(long)]
+        json: bool,
+    },
+    /// Generate a deterministic CycloneDX 1.5 JSON SBOM (`pkg:swift`, `pkg:cocoapods`, `pkg:maven`) from mobile lockfiles
+    Sbom {
+        /// Project directory to auto-discover mobile lockfiles (defaults to `.`)
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+
+        /// Explicit lockfile path(s) (repeatable; overrides auto-discovery)
+        #[arg(long = "file", value_name = "PATH")]
+        files: Vec<PathBuf>,
+
+        /// Root mobile application name
+        #[arg(long = "app-name", default_value = "mobile-app")]
+        app_name: String,
+
+        /// Root mobile application version
+        #[arg(long = "app-version", default_value = "1.0.0")]
+        app_version: String,
+
+        /// Optional JSON map of package/canonical_id/purl -> SPDX license ID
+        #[arg(long = "licenses-json", value_name = "PATH")]
+        licenses_json: Option<PathBuf>,
+
+        /// Optional deterministic ISO-8601 timestamp
+        #[arg(long)]
+        timestamp: Option<String>,
+
+        /// Optional file path to write CycloneDX 1.5 JSON (prints to stdout when omitted)
+        #[arg(long, short)]
+        output: Option<PathBuf>,
+
+        /// Validate the emitted CycloneDX 1.5 SBOM structure and PURLs before returning
+        #[arg(long)]
+        validate: bool,
     },
 }
 
@@ -2430,6 +2640,551 @@ fn run(cli: Cli) -> Result<(), String> {
             }
             Ok(())
         }
+        Some(Command::ReleaseIos {
+            api_base_url,
+            token,
+            key_file,
+            key_id,
+            issuer_id,
+            app_id,
+            version_id,
+            build_id,
+            phased_release,
+            phased_release_id,
+            age_rating_json,
+            age_rating_id,
+            encryption_json,
+            submit_review,
+            cancel_submission,
+            max_polls,
+            gate_json,
+            dry_run,
+            json,
+        }) => {
+            let age_rating: Option<AgeRatingDeclarationSpec> = if let Some(ref p) = age_rating_json
+            {
+                let raw = fs::read_to_string(p)
+                    .map_err(|e| format!("failed reading {}: {e}", p.display()))?;
+                Some(
+                    serde_json::from_str(&raw)
+                        .map_err(|e| format!("invalid age rating JSON: {e}"))?,
+                )
+            } else {
+                None
+            };
+            let encryption: Option<AppEncryptionDeclarationSpec> =
+                if let Some(ref p) = encryption_json {
+                    let raw = fs::read_to_string(p)
+                        .map_err(|e| format!("failed reading {}: {e}", p.display()))?;
+                    Some(
+                        serde_json::from_str(&raw)
+                            .map_err(|e| format!("invalid encryption JSON: {e}"))?,
+                    )
+                } else {
+                    None
+                };
+            let (gate_policy, gate_metrics): (
+                Option<ReleaseGatePolicy>,
+                Option<ReleaseGateMetrics>,
+            ) = if let Some(ref p) = gate_json {
+                let raw = fs::read_to_string(p)
+                    .map_err(|e| format!("failed reading {}: {e}", p.display()))?;
+                let v: serde_json::Value =
+                    serde_json::from_str(&raw).map_err(|e| format!("invalid gate JSON: {e}"))?;
+                let pol: ReleaseGatePolicy = v
+                    .get("policy")
+                    .cloned()
+                    .map(serde_json::from_value)
+                    .transpose()
+                    .map_err(|e| format!("invalid gate policy: {e}"))?
+                    .unwrap_or_default();
+                let met: ReleaseGateMetrics = v
+                    .get("metrics")
+                    .cloned()
+                    .map(serde_json::from_value)
+                    .transpose()
+                    .map_err(|e| format!("invalid gate metrics: {e}"))?
+                    .unwrap_or_default();
+                (Some(pol), Some(met))
+            } else {
+                (None, None)
+            };
+
+            if dry_run {
+                let gate_report = gate_policy
+                    .as_ref()
+                    .map(|p| evaluate_release_gate(p, &gate_metrics.clone().unwrap_or_default()));
+                let age_report = age_rating.as_ref().map(validate_age_rating_declaration);
+                let ok = gate_report.as_ref().map(|g| g.passed).unwrap_or(true)
+                    && age_report.as_ref().map(|a| a.valid).unwrap_or(true);
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "dry_run": true,
+                            "passed": ok,
+                            "gate_report": gate_report,
+                            "age_rating_validation": age_report,
+                        }))
+                        .map_err(|e| e.to_string())?
+                    );
+                } else {
+                    println!(
+                        "release-ios dry-run: {}",
+                        if ok { "PASS" } else { "BLOCKED" }
+                    );
+                    if let Some(ref ar) = age_report {
+                        println!("  Age rating tier: {}", ar.computed_age_tier);
+                    }
+                    if let Some(ref gr) = gate_report {
+                        for r in &gr.blocking_reasons {
+                            println!("  - {r}");
+                        }
+                    }
+                }
+                if !ok {
+                    return Err("release-ios preflight/gate checks failed".to_string());
+                }
+                return Ok(());
+            }
+
+            let bearer = if let Some(t) = token {
+                t
+            } else if let (Some(kf), Some(kid), Some(iss)) = (key_file, key_id, issuer_id) {
+                let pem = fs::read_to_string(&kf)
+                    .map_err(|e| format!("failed reading {}: {e}", kf.display()))?;
+                let now = SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .map(|d| d.as_secs())
+                    .unwrap_or(0);
+                let cfg = AppStoreConnectJwtConfig {
+                    key_id: kid,
+                    issuer_id: iss,
+                    issued_at: now,
+                    ttl_seconds: 600,
+                    scope: Vec::new(),
+                };
+                cfg.sign_es256_pem(&pem).map_err(|e| e.to_string())?
+            } else {
+                return Err(
+                    "release-ios requires --token or (--key-file, --key-id, --issuer-id) unless --dry-run is set"
+                        .to_string(),
+                );
+            };
+            let base =
+                api_base_url.unwrap_or_else(|| "https://api.appstoreconnect.apple.com".to_string());
+            let retry = RetryPolicy::default();
+
+            if let Some(sub_id) = cancel_submission {
+                let (st, retries) = asc_cancel_review_submission(&base, &bearer, &sub_id, &retry)
+                    .map_err(|e| e.to_string())?;
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "submission_id": sub_id,
+                            "state": st,
+                            "retries": retries,
+                        }))
+                        .map_err(|e| e.to_string())?
+                    );
+                } else {
+                    println!("Canceled review submission {sub_id} -> {}", st.as_asc_str());
+                }
+                return Ok(());
+            }
+
+            if let (Some(ref action), Some(ref pr_id)) = (&phased_release, &phased_release_id) {
+                match action.to_ascii_lowercase().as_str() {
+                    "delete" => {
+                        let retries = asc_delete_phased_release(&base, &bearer, pr_id, &retry)
+                            .map_err(|e| e.to_string())?;
+                        if json {
+                            println!(
+                                "{}",
+                                serde_json::to_string_pretty(&serde_json::json!({
+                                    "deleted": true,
+                                    "phased_release_id": pr_id,
+                                    "retries": retries,
+                                }))
+                                .map_err(|e| e.to_string())?
+                            );
+                        } else {
+                            println!("Deleted phased release {pr_id}");
+                        }
+                        return Ok(());
+                    }
+                    "pause" | "paused" | "resume" | "active" | "complete" => {
+                        let target = match action.to_ascii_lowercase().as_str() {
+                            "pause" | "paused" => PhasedReleaseState::Paused,
+                            "resume" | "active" => PhasedReleaseState::Active,
+                            _ => PhasedReleaseState::Complete,
+                        };
+                        let rec = asc_update_phased_release(&base, &bearer, pr_id, target, &retry)
+                            .map_err(|e| e.to_string())?;
+                        if json {
+                            println!(
+                                "{}",
+                                serde_json::to_string_pretty(&rec).map_err(|e| e.to_string())?
+                            );
+                        } else {
+                            println!(
+                                "Phased release {} -> {} (day {})",
+                                rec.id,
+                                rec.state.as_asc_str(),
+                                rec.current_day_number
+                            );
+                        }
+                        return Ok(());
+                    }
+                    _ => {}
+                }
+            }
+
+            let pr_initial = match phased_release.as_deref() {
+                Some("active") | Some("ACTIVE") => Some(PhasedReleaseState::Active),
+                Some("inactive") | Some("INACTIVE") => Some(PhasedReleaseState::Inactive),
+                _ => None,
+            };
+            let res = execute_ios_governed_release(
+                &base,
+                &bearer,
+                &IosGovernedReleaseParams {
+                    app_id: app_id.unwrap_or_else(|| "app-default".to_string()),
+                    app_store_version_id: version_id.unwrap_or_else(|| "ver-default".to_string()),
+                    build_id,
+                    platform: "IOS".to_string(),
+                    phased_release_initial_state: pr_initial,
+                    age_rating_declaration_id: age_rating_id,
+                    age_rating,
+                    encryption,
+                    submit_for_review: submit_review,
+                    poll_until_terminal: true,
+                    max_polls,
+                    release_gate_policy: gate_policy,
+                    release_gate_metrics: gate_metrics,
+                },
+                &retry,
+            )
+            .map_err(|e| e.to_string())?;
+
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&res).map_err(|e| e.to_string())?
+                );
+            } else if res.blocked_by_gate {
+                println!("release-ios BLOCKED by release gate");
+            } else {
+                println!("release-ios completed successfully");
+            }
+            if res.blocked_by_gate {
+                return Err("release-ios blocked by release-gate policy".to_string());
+            }
+            Ok(())
+        }
+        Some(Command::ReleaseAndroid {
+            api_base_url,
+            token,
+            package_name,
+            track,
+            internal_sharing_artifact,
+            version_code,
+            user_fraction,
+            countries,
+            rest_of_world,
+            availability_json,
+            gate_json,
+            dry_run,
+            json,
+        }) => {
+            let country_targeting = countries.as_ref().map(|csv| PlayCountryTargetingSpec {
+                countries: csv
+                    .split(',')
+                    .map(str::trim)
+                    .filter(|s| !s.is_empty())
+                    .map(String::from)
+                    .collect(),
+                include_rest_of_world: rest_of_world,
+            });
+            let (gate_policy, gate_metrics): (
+                Option<ReleaseGatePolicy>,
+                Option<ReleaseGateMetrics>,
+            ) = if let Some(ref p) = gate_json {
+                let raw = fs::read_to_string(p)
+                    .map_err(|e| format!("failed reading {}: {e}", p.display()))?;
+                let v: serde_json::Value =
+                    serde_json::from_str(&raw).map_err(|e| format!("invalid gate JSON: {e}"))?;
+                let pol: ReleaseGatePolicy = v
+                    .get("policy")
+                    .cloned()
+                    .map(serde_json::from_value)
+                    .transpose()
+                    .map_err(|e| format!("invalid gate policy: {e}"))?
+                    .unwrap_or_default();
+                let met: ReleaseGateMetrics = v
+                    .get("metrics")
+                    .cloned()
+                    .map(serde_json::from_value)
+                    .transpose()
+                    .map_err(|e| format!("invalid gate metrics: {e}"))?
+                    .unwrap_or_default();
+                (Some(pol), Some(met))
+            } else {
+                (None, None)
+            };
+
+            if dry_run {
+                let gate_report = gate_policy
+                    .as_ref()
+                    .map(|p| evaluate_release_gate(p, &gate_metrics.clone().unwrap_or_default()));
+                let country_report = match (&availability_json, &country_targeting) {
+                    (Some(avail_path), Some(targeting)) => {
+                        let raw = fs::read_to_string(avail_path)
+                            .map_err(|e| format!("failed reading {}: {e}", avail_path.display()))?;
+                        let avail: PlayTrackCountryAvailability = serde_json::from_str(&raw)
+                            .map_err(|e| format!("invalid availability JSON: {e}"))?;
+                        Some(validate_play_country_matrix(&avail, targeting))
+                    }
+                    _ => None,
+                };
+                let ok = gate_report.as_ref().map(|g| g.passed).unwrap_or(true)
+                    && country_report.as_ref().map(|c| c.valid).unwrap_or(true);
+                if json {
+                    println!(
+                        "{}",
+                        serde_json::to_string_pretty(&serde_json::json!({
+                            "dry_run": true,
+                            "passed": ok,
+                            "gate_report": gate_report,
+                            "country_matrix": country_report,
+                        }))
+                        .map_err(|e| e.to_string())?
+                    );
+                } else {
+                    println!(
+                        "release-android dry-run: {}",
+                        if ok { "PASS" } else { "BLOCKED" }
+                    );
+                }
+                if !ok {
+                    return Err("release-android preflight/gate checks failed".to_string());
+                }
+                return Ok(());
+            }
+
+            let bearer = token.ok_or_else(|| {
+                "release-android requires --token (or --dry-run for offline validation)".to_string()
+            })?;
+            let base = api_base_url
+                .unwrap_or_else(|| "https://androidpublisher.googleapis.com".to_string());
+
+            let ias_params = if let Some(ref art_path) = internal_sharing_artifact {
+                let bytes = fs::read(art_path)
+                    .map_err(|e| format!("failed reading {}: {e}", art_path.display()))?;
+                let kind = if art_path
+                    .extension()
+                    .and_then(|s| s.to_str())
+                    .map(|s| s.eq_ignore_ascii_case("apk"))
+                    .unwrap_or(false)
+                {
+                    PlayArtifactKind::Apk
+                } else {
+                    PlayArtifactKind::Bundle
+                };
+                Some(PlayInternalSharingUploadParams {
+                    package_name: package_name.clone(),
+                    artifact_kind: kind,
+                    artifact_bytes: bytes,
+                })
+            } else {
+                None
+            };
+
+            let res = execute_android_governed_release(
+                &base,
+                &bearer,
+                &AndroidGovernedReleaseParams {
+                    package_name,
+                    track,
+                    version_code,
+                    release_name: None,
+                    user_fraction,
+                    internal_sharing_artifact: ias_params,
+                    country_targeting,
+                    release_gate_policy: gate_policy,
+                    release_gate_metrics: gate_metrics,
+                },
+                &RetryPolicy::default(),
+            )
+            .map_err(|e| e.to_string())?;
+
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&res).map_err(|e| e.to_string())?
+                );
+            } else if res.blocked_by_gate {
+                println!("release-android BLOCKED by release gate");
+            } else if let Some(ref cm) = res.country_matrix {
+                if !cm.valid {
+                    println!(
+                        "release-android BLOCKED by countryAvailability ({} issues)",
+                        cm.issues.len()
+                    );
+                } else {
+                    println!("release-android committed={}", res.committed);
+                }
+            } else {
+                println!("release-android completed (committed={})", res.committed);
+            }
+            if res.blocked_by_gate
+                || res
+                    .country_matrix
+                    .as_ref()
+                    .map(|c| !c.valid)
+                    .unwrap_or(false)
+            {
+                return Err("release-android blocked by governance check".to_string());
+            }
+            Ok(())
+        }
+        Some(Command::AuditDeps {
+            path,
+            files,
+            deny_licenses,
+            licenses_json,
+            allow_unpinned,
+            fail_on_unknown_license,
+            annotations,
+            json,
+        }) => {
+            let deps = load_mobile_dependencies(Some(&path), &files).map_err(|e| e.to_string())?;
+            let license_overrides: BTreeMap<String, String> = if let Some(ref lp) = licenses_json {
+                let raw = fs::read_to_string(lp)
+                    .map_err(|e| format!("failed reading {}: {e}", lp.display()))?;
+                serde_json::from_str(&raw).map_err(|e| format!("invalid licenses JSON: {e}"))?
+            } else {
+                BTreeMap::new()
+            };
+            let deny_list: Vec<String> = deny_licenses
+                .as_deref()
+                .map(|s| {
+                    s.split(',')
+                        .map(str::trim)
+                        .filter(|x| !x.is_empty())
+                        .map(String::from)
+                        .collect()
+                })
+                .unwrap_or_default();
+
+            let report = audit_dependencies(
+                &deps,
+                &DependencyAuditOptions {
+                    deny_licenses: deny_list,
+                    license_overrides,
+                    allow_unpinned,
+                    allow_local_paths: false,
+                    fail_on_unknown_license,
+                    fail_on_warnings: false,
+                },
+            );
+
+            let redactor = SecretRedactor::from_process_env();
+            if json {
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&report).map_err(|e| e.to_string())?
+                );
+            } else if annotations != "none" {
+                if annotations == "gitlab-json" {
+                    let out = format_audit_gitlab_code_quality(&report, &redactor)
+                        .map_err(|e| e.to_string())?;
+                    println!("{out}");
+                } else {
+                    let provider = match annotations.as_str() {
+                        "github" => CiProvider::GitHubActions,
+                        "gitlab" => CiProvider::GitLabCi,
+                        "bitrise" => CiProvider::Bitrise,
+                        "circleci" => CiProvider::CircleCi,
+                        _ => {
+                            let env_map: BTreeMap<String, String> = std::env::vars().collect();
+                            detect_ci_provider(&env_map)
+                        }
+                    };
+                    println!("{}", format_audit_annotations(&report, provider, &redactor));
+                }
+            } else {
+                println!(
+                    "audit-deps: {} dependencies scanned — {} error(s), {} warning(s) [{}]",
+                    report.total_dependencies,
+                    report.error_count,
+                    report.warning_count,
+                    if report.passed { "PASS" } else { "FAIL" }
+                );
+                for f in &report.findings {
+                    println!("  [{:?}] {}: {}", f.severity, f.code, f.message);
+                }
+            }
+            if !report.passed {
+                return Err(format!(
+                    "audit-deps failed with {} error(s)",
+                    report.error_count
+                ));
+            }
+            Ok(())
+        }
+        Some(Command::Sbom {
+            path,
+            files,
+            app_name,
+            app_version,
+            licenses_json,
+            timestamp,
+            output,
+            validate,
+        }) => {
+            let deps = load_mobile_dependencies(Some(&path), &files).map_err(|e| e.to_string())?;
+            let license_overrides: BTreeMap<String, String> = if let Some(ref lp) = licenses_json {
+                let raw = fs::read_to_string(lp)
+                    .map_err(|e| format!("failed reading {}: {e}", lp.display()))?;
+                serde_json::from_str(&raw).map_err(|e| format!("invalid licenses JSON: {e}"))?
+            } else {
+                BTreeMap::new()
+            };
+            let bom = generate_cyclonedx_1_5_sbom(
+                &deps,
+                &CycloneDxSbomOptions {
+                    app_name,
+                    app_version,
+                    timestamp,
+                    serial_number: None,
+                    license_overrides,
+                },
+            );
+            let rendered = serde_json::to_string_pretty(&bom).map_err(|e| e.to_string())?;
+            if validate {
+                let val = validate_cyclonedx_1_5_sbom(&rendered);
+                if !val.valid {
+                    return Err(format!(
+                        "generated CycloneDX 1.5 SBOM failed validation: {}",
+                        val.issues.join("; ")
+                    ));
+                }
+            }
+            if let Some(out_path) = output {
+                fs::write(&out_path, &rendered)
+                    .map_err(|e| format!("failed writing {}: {e}", out_path.display()))?;
+                println!(
+                    "Wrote CycloneDX 1.5 SBOM ({} components) to {}",
+                    bom.components.len(),
+                    out_path.display()
+                );
+            } else {
+                println!("{rendered}");
+            }
+            Ok(())
+        }
         None => {
             let (Some(platform), Some(lane)) = (cli.platform, cli.lane) else {
                 println!(
@@ -3076,6 +3831,95 @@ mod tests {
         assert!(matches!(
             rn.command,
             Some(Command::ReleaseNotes { json: true, .. })
+        ));
+    }
+
+    #[test]
+    fn cli_parses_pass9_subcommands() {
+        let rios = Cli::try_parse_from([
+            "fastlane-rs",
+            "release-ios",
+            "--app-id",
+            "app-123",
+            "--version-id",
+            "ver-456",
+            "--phased-release",
+            "active",
+            "--submit-review",
+            "--gate-json",
+            "gate.json",
+            "--dry-run",
+            "--json",
+        ])
+        .expect("parse release-ios");
+        assert!(matches!(
+            rios.command,
+            Some(Command::ReleaseIos {
+                submit_review: true,
+                dry_run: true,
+                json: true,
+                ..
+            })
+        ));
+
+        let rand = Cli::try_parse_from([
+            "fastlane-rs",
+            "release-android",
+            "--package-name",
+            "com.example.app",
+            "--track",
+            "production",
+            "--countries",
+            "US,FR,DE",
+            "--user-fraction",
+            "0.1",
+            "--dry-run",
+            "--json",
+        ])
+        .expect("parse release-android");
+        assert!(matches!(
+            rand.command,
+            Some(Command::ReleaseAndroid {
+                dry_run: true,
+                json: true,
+                ..
+            })
+        ));
+
+        let audit = Cli::try_parse_from([
+            "fastlane-rs",
+            "audit-deps",
+            "--file",
+            "Package.resolved",
+            "--file",
+            "Podfile.lock",
+            "--deny-licenses",
+            "GPL-3.0-only,AGPL-3.0-only",
+            "--annotations",
+            "github",
+            "--json",
+        ])
+        .expect("parse audit-deps");
+        assert!(matches!(
+            audit.command,
+            Some(Command::AuditDeps { json: true, .. })
+        ));
+
+        let sbom = Cli::try_parse_from([
+            "fastlane-rs",
+            "sbom",
+            "--app-name",
+            "MyApp",
+            "--app-version",
+            "2.1.0",
+            "--validate",
+            "--output",
+            "sbom.cdx.json",
+        ])
+        .expect("parse sbom");
+        assert!(matches!(
+            sbom.command,
+            Some(Command::Sbom { validate: true, .. })
         ));
     }
 }

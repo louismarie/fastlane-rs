@@ -1,0 +1,26 @@
+{
+  "kind": "audit_deps",
+  "expect_parse_errors": true,
+  "malformed_cases": [
+    {
+      "format": "package_resolved",
+      "content": "{not valid json"
+    },
+    {
+      "format": "package_resolved",
+      "content": "{\"version\": 99, \"pins\": []}"
+    },
+    {
+      "format": "podfile_lock",
+      "content": "NOT_A_PODFILE_LOCK"
+    },
+    {
+      "format": "libs_versions_toml",
+      "content": "[versions\nunclosed = \"1.0"
+    },
+    {
+      "format": "gradle_lockfile",
+      "content": "broken_coord_without_equals"
+    }
+  ]
+}

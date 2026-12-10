@@ -1,0 +1,28 @@
+{
+  "kind": "cyclonedx_sbom",
+  "expected_component_count": 4,
+  "min_dependency_edges": 4,
+  "sbom_options": {
+    "app_name": "AcmeMobile-Android",
+    "app_version": "4.2.0",
+    "timestamp": "2026-06-01T12:00:00Z"
+  },
+  "lockfiles": [
+    {
+      "format": "libs_versions_toml",
+      "file": "gradle/libs.versions.toml",
+      "content": "# Android Gradle Version Catalog\n[versions]\nokhttp = \"4.12.0\"\nretrofit = \"2.11.0\"\nagp = \"8.5.0\"\n\n[libraries]\nokhttp = { group = \"com.squareup.okhttp3\", name = \"okhttp\", version.ref = \"okhttp\" }\nretrofit = { module = \"com.squareup.retrofit2:retrofit\", version.ref = \"retrofit\" }\ncoil = \"io.coil-kt:coil:2.7.0\"\n\n[plugins]\nandroid-application = { id = \"com.android.application\", version.ref = \"agp\" }\n"
+    },
+    {
+      "format": "gradle_lockfile",
+      "file": "gradle.lockfile",
+      "content": "# This is a Gradle generated file for dependency locking.\ncom.squareup.okhttp3:okhttp:4.12.0=debugCompileClasspath,releaseCompileClasspath\ncom.squareup.retrofit2:retrofit:2.11.0=debugCompileClasspath,releaseCompileClasspath\nempty=\n"
+    }
+  ],
+  "expected_purls": [
+    "pkg:maven/com.squareup.okhttp3/okhttp@4.12.0",
+    "pkg:maven/com.squareup.retrofit2/retrofit@2.11.0",
+    "pkg:maven/io.coil-kt/coil@2.7.0",
+    "pkg:maven/com.android.application/com.android.application.gradle.plugin@8.5.0"
+  ]
+}

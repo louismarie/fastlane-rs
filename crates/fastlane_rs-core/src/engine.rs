@@ -116,6 +116,8 @@ pub fn canonical_action_name(action: &str) -> &str {
         "sigh" => "get_provisioning_profile",
         "snapshot" => "capture_ios_screenshots",
         "screengrab" => "capture_android_screenshots",
+        "internal_app_sharing" => "upload_to_play_store_internal_app_sharing",
+        "phased_release" => "app_store_phased_release",
         other => other,
     }
 }

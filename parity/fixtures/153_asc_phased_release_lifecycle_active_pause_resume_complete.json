@@ -1,0 +1,5 @@
+{
+  "kind": "asc_release_lifecycle",
+  "scenario": "phased_lifecycle",
+  "use_real_es256": true
+}

@@ -1,0 +1,13 @@
+{
+  "kind": "asc_release_lifecycle",
+  "scenario": "review_poll_rejected",
+  "review_poll_states": [
+    "IN_REVIEW",
+    "UNRESOLVED_ISSUES"
+  ],
+  "rejection_reasons": [
+    "Guideline 5.1.1 - Legal - Privacy - Data Collection and Storage"
+  ],
+  "expected_final_state": "UNRESOLVED_ISSUES",
+  "expected_issue_count": 1
+}

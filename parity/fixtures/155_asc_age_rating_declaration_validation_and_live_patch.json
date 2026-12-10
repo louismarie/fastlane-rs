@@ -1,0 +1,13 @@
+{
+  "kind": "asc_release_lifecycle",
+  "scenario": "age_rating",
+  "expected_tier": "12+",
+  "valid_spec": {
+    "profanity_or_crude_humor": "INFREQUENT_OR_MILD",
+    "violence_cartoon_or_fantasy": "INFREQUENT_OR_MILD"
+  },
+  "invalid_spec": {
+    "gambling": true,
+    "kids_age_band": "SIX_TO_EIGHT"
+  }
+}

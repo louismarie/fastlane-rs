@@ -1,0 +1,16 @@
+{
+  "kind": "play_governance_release",
+  "scenario": "internal_sharing_apk_retry",
+  "package_name": "com.example.mobile",
+  "artifact_payload": "PK-synthetic-apk-internal-sharing-v2",
+  "min_retries": 1,
+  "transient_faults": [
+    {
+      "method": "POST",
+      "path_contains": "/internalappsharingartifacts/apks",
+      "status_code": 429,
+      "retry_after": "0",
+      "remaining": 1
+    }
+  ]
+}

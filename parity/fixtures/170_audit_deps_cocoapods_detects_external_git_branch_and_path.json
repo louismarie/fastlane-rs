@@ -1,0 +1,16 @@
+{
+  "kind": "audit_deps",
+  "expected_passed": false,
+  "expected_dep_count": 2,
+  "lockfiles": [
+    {
+      "format": "podfile_lock",
+      "file": "Podfile.lock",
+      "content": "PODS:\n  - InternalAuth (0.4.0)\n  - LocalDesignSystem (1.0.0)\n\nDEPENDENCIES:\n  - InternalAuth (from `https://github.com/acme/InternalAuth.git`, branch `develop`)\n  - LocalDesignSystem (from `../DesignSystem`)\n\nEXTERNAL SOURCES:\n  InternalAuth:\n    :branch: develop\n    :git: https://github.com/acme/InternalAuth.git\n  LocalDesignSystem:\n    :path: ../DesignSystem\n\nCHECKOUT OPTIONS:\n  InternalAuth:\n    :branch: develop\n    :commit: deadbeef00112233445566778899aabbccddeeff\n    :git: https://github.com/acme/InternalAuth.git\n\nCOCOAPODS: 1.15.2\n"
+    }
+  ],
+  "expected_finding_codes": [
+    "UNPINNED_BRANCH_DEPENDENCY",
+    "LOCAL_PATH_DEPENDENCY"
+  ]
+}

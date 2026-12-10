@@ -1,0 +1,27 @@
+{
+  "kind": "audit_deps",
+  "expected_passed": true,
+  "expected_dep_count": 3,
+  "lockfiles": [
+    {
+      "format": "package_resolved",
+      "file": "v1/Package.resolved",
+      "content": "{\n  \"object\": {\n    \"pins\": [\n      {\n        \"package\": \"Alamofire\",\n        \"repositoryURL\": \"https://github.com/Alamofire/Alamofire.git\",\n        \"state\": {\n          \"branch\": null,\n          \"revision\": \"f455c2975872ccd2d9c81594c658af65716e9b9a\",\n          \"version\": \"5.9.1\"\n        }\n      }\n    ]\n  },\n  \"version\": 1\n}"
+    },
+    {
+      "format": "package_resolved",
+      "file": "v2/Package.resolved",
+      "content": "{\n  \"pins\": [\n    {\n      \"identity\": \"swift-nio\",\n      \"kind\": \"remoteSourceControl\",\n      \"location\": \"https://github.com/apple/swift-nio.git\",\n      \"state\": {\n        \"revision\": \"e2f8a109c3b8e4f9b7d6a5c4e3f2a1b0c9d8e7f6\",\n        \"version\": \"2.65.0\"\n      }\n    }\n  ],\n  \"version\": 2\n}"
+    },
+    {
+      "format": "package_resolved",
+      "file": "v3/Package.resolved",
+      "content": "{\n  \"originHash\": \"a1b2c3d4e5f60718293a4b5c6d7e8f90\",\n  \"pins\": [\n    {\n      \"identity\": \"kingfisher\",\n      \"kind\": \"remoteSourceControl\",\n      \"location\": \"https://github.com/onevcat/Kingfisher.git\",\n      \"state\": {\n        \"revision\": \"11223344556677889900aabbccddeeff00112233\",\n        \"version\": \"7.12.0\"\n      }\n    }\n  ],\n  \"version\": 3\n}"
+    }
+  ],
+  "expected_purls": [
+    "pkg:swift/github.com/Alamofire/Alamofire@5.9.1",
+    "pkg:swift/github.com/apple/swift-nio@2.65.0",
+    "pkg:swift/github.com/onevcat/Kingfisher@7.12.0"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "kind": "asc_release_lifecycle",
+  "scenario": "review_poll_complete",
+  "use_real_es256": true,
+  "review_poll_states": [
+    "WAITING_FOR_REVIEW",
+    "IN_REVIEW",
+    "COMPLETE"
+  ],
+  "expected_final_state": "COMPLETE",
+  "expected_issue_count": 0
+}

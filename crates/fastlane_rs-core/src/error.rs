@@ -91,6 +91,9 @@ pub enum FastlaneError {
     #[error("migration error: {message}")]
     MigrationError { message: String },
 
+    #[error("supply-chain error: {message}")]
+    SupplyChainError { message: String },
+
     #[error("i/o error: {0}")]
     IoError(#[from] std::io::Error),
 

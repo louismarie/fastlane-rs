@@ -1,0 +1,15 @@
+{
+  "kind": "asc_release_lifecycle",
+  "scenario": "gate_blocked_zero_mutations",
+  "min_blocking_reasons": 2,
+  "policy": {
+    "min_crash_free_sessions_pct": 99.5,
+    "min_coverage_pct": 80.0,
+    "require_dsym_verified": true
+  },
+  "metrics": {
+    "crash_free_sessions_pct": 98.1,
+    "coverage_pct": 72.4,
+    "dsym_verified": false
+  }
+}

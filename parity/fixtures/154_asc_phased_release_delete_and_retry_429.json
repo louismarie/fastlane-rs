@@ -1,0 +1,13 @@
+{
+  "kind": "asc_release_lifecycle",
+  "scenario": "phased_delete_retry",
+  "transient_faults": [
+    {
+      "method": "PATCH",
+      "path_contains": "/v1/appStoreVersionPhasedReleases/",
+      "status_code": 429,
+      "retry_after": "0",
+      "remaining": 1
+    }
+  ]
+}

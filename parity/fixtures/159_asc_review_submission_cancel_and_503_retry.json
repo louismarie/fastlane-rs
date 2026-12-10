@@ -1,0 +1,12 @@
+{
+  "kind": "asc_release_lifecycle",
+  "scenario": "review_cancel_retry",
+  "transient_faults": [
+    {
+      "method": "POST",
+      "path_contains": "/v1/reviewSubmissions",
+      "status_code": 503,
+      "remaining": 1
+    }
+  ]
+}

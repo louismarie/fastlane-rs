@@ -1,0 +1,35 @@
+{
+  "kind": "e2e_governed_release",
+  "platform": "both",
+  "expect_blocked": true,
+  "lockfiles": [
+    {
+      "format": "podfile_lock",
+      "file": "Podfile.lock",
+      "content": "PODS:\n  - Alamofire (5.9.1)\n  - CopyleftVideoCodec (2.3.1)\n\nDEPENDENCIES:\n  - Alamofire (= 5.9.1)\n  - CopyleftVideoCodec (= 2.3.1)\n\nSPEC CHECKSUMS:\n  Alamofire: 111122223333444455556666777788889999aaaa\n  CopyleftVideoCodec: ffffeeeebbbbccccdddd00001111222233334444\n\nCOCOAPODS: 1.15.2\n"
+    },
+    {
+      "format": "gradle_lockfile",
+      "file": "gradle.lockfile",
+      "content": "# This is a Gradle generated file for dependency locking.\ncom.squareup.okhttp3:okhttp:4.12.0=debugCompileClasspath,releaseCompileClasspath\ncom.squareup.retrofit2:retrofit:2.11.0=debugCompileClasspath,releaseCompileClasspath\nempty=\n"
+    }
+  ],
+  "audit_options": {
+    "deny_licenses": [
+      "GPL-3.0-only",
+      "AGPL-3.0-only"
+    ],
+    "license_overrides": {
+      "CopyleftVideoCodec": "GPL-3.0-only"
+    }
+  },
+  "gate_policy": {
+    "min_crash_free_sessions_pct": 99.5,
+    "max_anr_rate_pct": 0.47,
+    "max_license_violations": 0
+  },
+  "gate_metrics": {
+    "crash_free_sessions_pct": 99.8,
+    "anr_rate_pct": 0.91
+  }
+}
