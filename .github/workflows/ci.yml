@@ -28,3 +28,8 @@ jobs:
         run: cargo run --locked -p fastlane_rs-parity -- verify --strict
       - name: Release build check
         run: cargo build --release --workspace
+      - name: Verify the README example
+        run: |
+          ./target/release/fastlane-rs lanes --fastfile examples/Fastfile > target/demo.txt
+          grep -w beta target/demo.txt
+          grep -w release target/demo.txt

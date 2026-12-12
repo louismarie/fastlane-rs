@@ -1,0 +1,73 @@
+{
+  "program": "fastlane-rs",
+  "workload": "Fastfile lane discovery",
+  "unit": "lanes",
+  "utc": "2026-12-12T16:54:30+00:00",
+  "source": "2c56cc502a673585c36e0385ab77c986110624c3",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "system": "Linux",
+  "cpu": "AMD EPYC 7763 64-Core Processor",
+  "arch": "x86_64",
+  "kernel": "7.0.0-1020-azure",
+  "runs": 9,
+  "warmups": 1,
+  "results": [
+    {
+      "size": 10,
+      "args": [
+        "lanes",
+        "--fastfile",
+        "Fastfile"
+      ],
+      "wall_ns": [
+        1688059,
+        1679675,
+        1682660,
+        1667351,
+        1656150,
+        1692248,
+        1687379,
+        1637164,
+        1717445
+      ]
+    },
+    {
+      "size": 100,
+      "args": [
+        "lanes",
+        "--fastfile",
+        "Fastfile"
+      ],
+      "wall_ns": [
+        2023807,
+        1940749,
+        1971367,
+        1941662,
+        2079308,
+        2000110,
+        1985953,
+        2003186,
+        1953803
+      ]
+    },
+    {
+      "size": 1000,
+      "args": [
+        "lanes",
+        "--fastfile",
+        "Fastfile"
+      ],
+      "wall_ns": [
+        6238102,
+        6115674,
+        6115173,
+        6069418,
+        6000229,
+        6136723,
+        6163854,
+        6072204,
+        6113880
+      ]
+    }
+  ]
+}
